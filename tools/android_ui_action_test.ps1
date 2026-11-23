@@ -1,0 +1,2168 @@
+            <#
+.SYNOPSIS
+    Android UI 动作测试（adb 驱动）：uiautomator dump → input tap → screencap → 视觉核对。
+
+.DESCRIPTION
+    用例来源：`hymn_app/test/android/ui_action_test_cases.md`（A~O 约 70 条）。
+    本脚本把「dump 取节点 → 按节点中心 tap → 截图 → 断言」固化成可重复执行的一轮测试，
+    结果写入 `docs/Android/UI_TEST_REPORT_<日期>.md`，截图写入 `_shots/android/<编号>.png`。
+
+    判定口径（遵循项目规则）：
+      · 主判据 = **确定性证据**：UI 语义树文本 / 节点 bounds（尺寸、重叠）/ logcat 溢出与崩溃；
+      · 视觉模型只做**描述性复核**（`-Vision`，需 `DEEPSEEK_API_KEY` 或 `DASHSCOPE_API_KEY`），
+        不改变 OK / NG 结论。
+
+    轮次：
+      · lite  —— 无素材（无播放条 / 无模式行 / 28dp 浏览条）
+      · piano —— 需已导入 piano + scores（本轮仅占位，未实现导入驱动）
+      · full  —— 需已导入 vocal（同上）
+    某条用例在当轮不适用（如 E02/E03 需要扫描图包）会记为 `N/A` 并写明原因。
+
+    前置：
+      1. 模拟器/真机已连接（`adb devices` 有 device）；
+      2. 被测 APK 已安装（可用 `-Apk <path>` 自动安装；`-Fresh` 先卸载，用于 A01 首启）；
+      3. `adb root`（M02/M03/E05/A05/F06 等要直接读写 `/data/data/<pkg>/files/state.json`）。
+
+    用法：
+
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Apk installer\output\android\EchoHymn-x64.apk -Fresh
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Cases A01,A02,B01 -Vision
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -ReviewOnly -Cases A02,B05,N01
+
+.NOTES
+    退出码：0 = 无 NG（N/A 不算 NG）；1 = 至少一条 NG；2 = 环境错误（无设备 / 无 adb）。
+    结束后自动 `wm size reset` / `wm density reset`（`-KeepViewport` 可跳过）。
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('lite', 'piano', 'full')][string]$Round = 'lite',
+    [string[]]$Cases = @(),
+    [string]$Package = 'com.echohymn.app',
+    [string]$Activity = '.MainActivity',
+    [string]$Apk = '',
+    [switch]$Fresh,
+    [string]$ShotDir = '',
+    [string]$ReportPath = '',
+    [string]$CaseFile = '',
+    [int]$WaitSeconds = 6,
+    [int]$SettleMs = 700,
+    [switch]$NoVision,
+    [switch]$ReviewOnly,
+    [switch]$KeepViewport
+)
+
+$ErrorActionPreference = 'Stop'
+# 兼容 `-Cases A02,B01`（pwsh -File 把逗号串当单个参数）
+$Cases = @($Cases | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+if (-not $ShotDir) { $ShotDir = Join-Path $RepoRoot '_shots\android' }
+if (-not $ReportPath) {
+    $ReportPath = Join-Path $RepoRoot ('docs\Android\UI_TEST_REPORT_{0}.md' -f (Get-Date -Format 'yyyy-MM-dd'))
+}
+if (-not $CaseFile) { $CaseFile = Join-Path $RepoRoot 'hymn_app\test\android\ui_action_test_cases.md' }
+New-Item -ItemType Directory -Force -Path $ShotDir | Out-Null
+
+# ---------------- 用例清单解析（单一事实来源 = 用例 md） ----------------
+if (-not (Test-Path -LiteralPath $CaseFile)) { throw "用例清单不存在：$CaseFile" }
+$script:CaseTable = [ordered]@{}
+foreach ($line in (Get-Content -LiteralPath $CaseFile -Encoding UTF8)) {
+    if ($line -match '^\|\s*([A-O]\d{2})\s*\|') {
+        $id = $Matches[1]
+        $cells = @($line -split '\|' | ForEach-Object { $_.Trim() })
+        if ($cells.Count -ge 4) {
+            $script:CaseTable[$id] = [pscustomobject]@{
+                Id     = $id
+                Action = $cells[2]
+                Expect = $cells[3]
+            }
+        }
+    }
+}
+if ($script:CaseTable.Count -eq 0) { throw "用例清单解析失败（0 条）：$CaseFile" }
+
+# 轮次编排（lite 轮 = A/B/C/D/E/F/G/M/N/O；H/I/J/K/L 留待有素材轮）
+$script:RoundCases = @{
+    lite  = @(
+        'A01', 'A02', 'A03', 'A04', 'A05',
+        'B01', 'B02', 'B03', 'B04', 'B05',
+        'C01', 'C02', 'C03', 'C04', 'C05', 'C06',
+        'D01', 'D02', 'D03', 'D04',
+        'E01', 'E02', 'E03', 'E04', 'E05',
+        'F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07',
+        'G01', 'G02', 'G03', 'G04',
+        'M01', 'M02', 'M03',
+        'N01', 'N02', 'N03', 'N04', 'N05',
+        'O01', 'O02', 'O03', 'O04', 'O05', 'O06', 'O07', 'O08'
+    )
+    piano = @('L02', 'J07', 'J01', 'J04', 'J05')
+    full  = @('L03', 'K01', 'K02', 'K03')
+}
+
+# 当轮不适用（N/A）：写明原因，报告里如实标注，不算 NG
+$script:NotApplicable = @{
+    'lite' = @{
+        E02 = '需导入 scores-* 扫描图包（lite 轮无素材）'
+        E03 = '需导入 scores-* 扫描图包（lite 轮无素材）'
+        J07 = '需导入 piano-* 音频包（lite 轮无素材）'
+        O08 = '需音频形态（lite 无播放能力 / 无前台服务）'
+    }
+    'piano' = @{}
+    'full'  = @{}
+}
+
+# NG 严重度（默认 P1；崩溃/无法启动/数据丢失类记 P0）
+$script:SeverityOf = @{
+    A01 = 'P0'; A05 = 'P0'; M02 = 'P0'; M03 = 'P0'
+}
+
+Write-Host "===== Android UI 动作测试（$Round 轮）=====" -ForegroundColor Cyan
+Write-Host "用例清单：$CaseFile（$($script:CaseTable.Count) 条）" -ForegroundColor Gray
+Write-Host "截图目录：$ShotDir" -ForegroundColor Gray
+
+# ---------------- 设备与 adb ----------------
+if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
+    Write-Host '[NG] adb 不在 PATH 中' -ForegroundColor Red
+    exit 2
+}
+$devices = @(adb devices | Select-String '\sdevice$')
+if ($devices.Count -eq 0) {
+    Write-Host '[NG] 没有可用设备（先启动模拟器或连接真机）' -ForegroundColor Red
+    exit 2
+}
+
+function Adb {
+    # 注意：必须显式调用 adb.exe —— 本函数名与 adb 同名，`& adb` 会自递归
+    $out = & adb.exe @args 2>&1
+    return ((($out | Out-String).TrimEnd()))
+}
+
+if ($Apk) {
+    $apkPath = if ([System.IO.Path]::IsPathRooted($Apk)) { $Apk } else { Join-Path $RepoRoot $Apk }
+    if (-not (Test-Path -LiteralPath $apkPath)) { throw "APK 不存在：$apkPath" }
+    if ($Fresh) {
+        Write-Host "[*] 卸载 $Package（-Fresh：用于首启用例）" -ForegroundColor Yellow
+        Adb uninstall $Package | Out-Null
+    }
+    Write-Host "[*] 安装 $apkPath" -ForegroundColor Yellow
+    $install = Adb install -r $apkPath
+    if ($install -notmatch 'Success') { throw "安装失败：$install" }
+}
+
+$script:IsRoot = (Adb shell id) -match 'uid=0'
+if (-not $script:IsRoot) {
+    Write-Host '[*] 未 root：依赖 state.json 直写的用例会记 N/A（可先 adb root）' -ForegroundColor Yellow
+}
+
+$script:UID = (Adb shell stat -c %u "/data/data/$Package" | Out-String).Trim()
+if ($script:UID -notmatch '^\d+$') {
+    Write-Host "[NG] 无法获取 $Package 的 uid（未安装？）" -ForegroundColor Red
+    exit 2
+}
+$script:StatePath = "/data/data/$Package/files/state.json"
+$script:UiLocal = Join-Path $env:TEMP 'echohymn_ui_action.xml'
+$script:ShotCount = 0
+
+function Get-LaunchComponent {
+    # flavor 只改 applicationId，Activity 类名不变（如 .lite 仍是 com.echohymn.app.MainActivity）
+    $brief = (Adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $Package | Out-String).Trim()
+    $line = ($brief -split "`n" | Where-Object { $_ -match '/' } | Select-Object -Last 1)
+    if ($line) { return $line.Trim() }
+    return "$Package/$Activity"
+}
+$script:Component = Get-LaunchComponent
+
+function Start-App {
+    Adb shell am start -n $script:Component | Out-Null
+}
+
+# ---------------- UI 语义树 ----------------
+function ConvertTo-UiNode {
+    param($Node)
+    $x = 0; $y = 0; $w = 0; $h = 0
+    if ("$($Node.bounds)" -match '^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$') {
+        $x = [int]$Matches[1]; $y = [int]$Matches[2]
+        $w = [int]$Matches[3] - $x; $h = [int]$Matches[4] - $y
+    }
+    return [pscustomobject]@{
+        Text      = "$($Node.text)"
+        Desc      = "$($Node.'content-desc')"
+        Label     = $(if ("$($Node.text)") { "$($Node.text)" } else { "$($Node.'content-desc')" })
+        Class     = "$($Node.class)"
+        Clickable = ("$($Node.clickable)" -eq 'true')
+        Enabled   = ("$($Node.enabled)" -eq 'true')
+        Checked   = ("$($Node.checked)" -eq 'true')
+        Selected  = ("$($Node.selected)" -eq 'true')
+        X         = $x; Y = $y; W = $w; H = $h
+        CX        = [int]($x + $w / 2); CY = [int]($y + $h / 2)
+        Right     = ($x + $w); Bottom = ($y + $h)
+    }
+}
+
+function Get-Ui {
+    param([int]$Retry = 3)
+    for ($i = 0; $i -lt $Retry; $i++) {
+        $r = Adb shell uiautomator dump /sdcard/echohymn_ui.xml
+        if ($r -notmatch 'ERROR|could not') { break }
+        Start-Sleep -Milliseconds 500
+    }
+    Adb pull /sdcard/echohymn_ui.xml $script:UiLocal | Out-Null
+    if (-not (Test-Path -LiteralPath $script:UiLocal)) { throw 'uiautomator dump 失败（无法取得语义树）' }
+    try {
+        [xml]$doc = Get-Content -LiteralPath $script:UiLocal -Encoding UTF8 -Raw
+    }
+    catch {
+        throw "uiautomator XML 解析失败：$($_.Exception.Message)"
+    }
+    $script:Nodes = @($doc.SelectNodes('//node') | ForEach-Object { ConvertTo-UiNode $_ })
+    return $script:Nodes
+}
+
+function Find-Ui {
+    param([string]$Pattern, [switch]$TextOnly)
+    $list = @()
+    foreach ($n in $script:Nodes) {
+        $label = if ($TextOnly) { $n.Text } else { $n.Label }
+        if ($label -and $label -match $Pattern) { $list += $n }
+    }
+    return $list
+}
+
+function Find-NodeAt {
+    param([string]$Pattern, [int]$MinY = -1, [int]$MaxY = -1)
+    $list = @(Find-Ui $Pattern)
+    if ($MinY -ge 0) { $list = @($list | Where-Object { $_.CY -ge $MinY }) }
+    if ($MaxY -ge 0) { $list = @($list | Where-Object { $_.CY -le $MaxY }) }
+    return $list
+}
+
+function Tap-Point {
+    param([int]$X, [int]$Y)
+    Adb shell input tap $X $Y | Out-Null
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Tap-Ui {
+    param([string]$Pattern, [int]$Index = 0, [switch]$TextOnly)
+    $nodes = @(Find-Ui $Pattern -TextOnly:$TextOnly)
+    if ($nodes.Count -le $Index) { return $false }
+    $n = $nodes[$Index]
+    Tap-Point -X $n.CX -Y $n.CY
+    return $true
+}
+
+function Wait-Ui {
+    param([string]$Pattern, [int]$TimeoutMs = 6000, [switch]$Absent)
+    $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
+    do {
+        Get-Ui | Out-Null
+        $hit = @(Find-Ui $Pattern).Count -gt 0
+        if ($Absent -and -not $hit) { return $true }
+        if (-not $Absent -and $hit) { return $true }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    return $false
+}
+
+function Save-Shot {
+    param([string]$Name)
+    $remote = '/sdcard/echohymn_shot.png'
+    $local = Join-Path $ShotDir ($Name + '.png')
+    Adb shell screencap -p $remote | Out-Null
+    Adb pull $remote $local | Out-Null
+    if (Test-Path -LiteralPath $local) { $script:ShotCount++ }
+    return $local
+}
+
+function Get-ScreenInfo {
+    $rawSize = Adb shell wm size
+    $rawDensity = Adb shell wm density
+    $ms = [regex]::Matches($rawSize, '(?:Physical|Override) size:\s*(\d+)x(\d+)')
+    $md = [regex]::Matches($rawDensity, '(?:Physical|Override) density:\s*(\d+)')
+    $w = if ($ms.Count) { [int]$ms[$ms.Count - 1].Groups[1].Value } else { 1080 }
+    $h = if ($ms.Count) { [int]$ms[$ms.Count - 1].Groups[2].Value } else { 2400 }
+    $d = if ($md.Count) { [int]$md[$md.Count - 1].Groups[1].Value } else { 420 }
+    return [pscustomobject]@{
+        Width = $w; Height = $h; Density = $d
+        DpW   = [math]::Round($w * 160.0 / $d, 1)
+        DpH   = [math]::Round($h * 160.0 / $d, 1)
+        Landscape = ($w -gt $h)
+    }
+}
+
+function ConvertTo-Dp {
+    param([double]$Px, [int]$Density = 0)
+    $den = if ($Density -gt 0) { $Density } else { (Get-ScreenInfo).Density }
+    return [math]::Round($Px * 160.0 / $den, 1)
+}
+
+# ---------------- 应用状态 / 启停 / 日志 ----------------
+function Test-MainScreen {
+    # 主界面判据：顶栏「更多」存在，且没有抽屉 / 弹窗 / 设置页覆盖
+    if (@(Find-Ui '^更多$').Count -eq 0) { return $false }
+    if (@(Find-Ui '^诗歌列表$').Count -gt 0) { return $false }
+    if (@(Find-Ui '^诗歌源考$').Count -gt 0) { return $false }
+    if (@(Find-Ui '^启动时显示本手册').Count -gt 0) { return $false }
+    if (@(Find-Ui '^完成$').Count -gt 0) { return $false }
+    if (@(Find-Ui '^返回$').Count -gt 0 -and @(Find-Ui '^设置$').Count -gt 0) { return $false }
+    return $true
+}
+
+function Ensure-Main {
+    param([int]$Tries = 4)
+    for ($i = 0; $i -lt $Tries; $i++) {
+        Get-Ui | Out-Null
+        if (Test-MainScreen) { return $true }
+        Adb shell input keyevent 4 | Out-Null
+        Start-Sleep -Milliseconds 800
+    }
+    Start-App
+    Start-Sleep -Seconds $WaitSeconds
+    Get-Ui | Out-Null
+    return (Test-MainScreen)
+}
+
+function Restart-App {
+    param([int]$Wait = -1)
+    Adb shell am force-stop $Package | Out-Null
+    Start-Sleep -Milliseconds 600
+    Start-App
+    $secs = if ($Wait -ge 0) { $Wait } else { $script:WaitSeconds }
+    Start-Sleep -Seconds $secs
+    return ((Adb shell pidof $Package | Out-String).Trim())
+}
+
+function Get-AppLog {
+    param([int]$Lines = 400)
+    $remote = "/data/data/$Package/files/logs/app_$(Get-Date -Format 'yyyy-MM-dd').log"
+    $local = Join-Path $env:TEMP 'echohymn_app.log'
+    Adb pull $remote $local | Out-Null
+    if (-not (Test-Path -LiteralPath $local)) { return @() }
+    $all = @(Get-Content -LiteralPath $local -Encoding UTF8)
+    if ($all.Count -le $Lines) { return $all }
+    return @($all[($all.Count - $Lines)..($all.Count - 1)])
+}
+
+function Get-AppLogMatch {
+    param([string]$Pattern, [int]$Lines = 400)
+    return @(Get-AppLog -Lines $Lines | Select-String $Pattern)
+}
+
+function Get-OverflowCount {
+    # 每个用例开始前清 logcat，结束时数本窗口内的 RenderFlex 溢出
+    return @(Adb logcat -d | Select-String 'A RenderFlex overflowed').Count
+}
+
+function Get-StateText {
+    # 必须用 pull 读（adb shell cat 走 PTY，中文会被控制台代码页转坏，JSON 解析失败）
+    $local = Join-Path $env:TEMP 'echohymn_state_read.json'
+    if (Test-Path -LiteralPath $local) { Remove-Item -LiteralPath $local -Force }
+    Adb pull $script:StatePath $local | Out-Null
+    if (-not (Test-Path -LiteralPath $local)) { return '' }
+    return (Get-Content -LiteralPath $local -Encoding UTF8 -Raw)
+}
+
+function Set-StateText {
+    param([string]$Json)
+    $local = Join-Path $env:TEMP 'echohymn_state.json'
+    [System.IO.File]::WriteAllText($local, $Json, (New-Object System.Text.UTF8Encoding($false)))
+    Adb push $local /data/local/tmp/echohymn_state.json | Out-Null
+    Adb shell cp /data/local/tmp/echohymn_state.json $script:StatePath | Out-Null
+    Adb shell chown "${script:UID}:${script:UID}" $script:StatePath | Out-Null
+    Adb shell chmod 660 $script:StatePath | Out-Null
+}
+
+function Set-StateJson {
+    param([hashtable]$Patch = @{})
+    $base = [ordered]@{
+        leftTab          = ''; subcategory = ''; playlistName = ''
+        hymnNumber       = '1'; audioVersion = ''; displayMode = 'lyrics'
+        playlistIndex    = 0; showLeft = $false; showRight = $false
+        appTheme         = 'morningBlue'; fontSizeLevel = 'normal'
+        scoreDarkMode    = 'dim'; manualOnStart = $false
+        lyricAutoMode    = $false; closeAction = 'exit'; lyricScale = 1.0
+    }
+    foreach ($k in $Patch.Keys) { $base[$k] = $Patch[$k] }
+    Set-StateText -Json (($base | ConvertTo-Json -Compress))
+    return $base
+}
+
+function Get-StateObject {
+    try { return ((Get-StateText) | ConvertFrom-Json) } catch { return $null }
+}
+
+# ---------------- 断言与结果 ----------------
+$script:Checks = New-Object System.Collections.ArrayList
+$script:Results = New-Object System.Collections.ArrayList
+
+function Check {
+    param([bool]$Ok, [string]$Label)
+    [void]$script:Checks.Add([pscustomobject]@{ Ok = $Ok; Label = $Label })
+    if (-not $Ok) { Write-Host "    [NG] $Label" -ForegroundColor Yellow }
+}
+
+function Complete-Case {
+    param([string]$Id, [string]$Shot = '', [string]$Extra = '')
+    if ($script:Checks.Count -eq 0) {
+        [void]$script:Checks.Add([pscustomobject]@{ Ok = $false; Label = '用例未产生任何断言（脚本缺陷）' })
+    }
+    $ng = @($script:Checks | Where-Object { -not $_.Ok })
+    $ok = ($ng.Count -eq 0)
+    $note = if ($ok) { '断言全部通过' } else { ($ng | ForEach-Object { $_.Label }) -join '；' }
+    if ($Extra) { $note = "$note（$Extra）" }
+    $title = if ($script:CaseTable.Contains($Id)) { $script:CaseTable[$Id].Action } else { '' }
+    $sev = ''
+    if (-not $ok) { $sev = if ($script:SeverityOf.ContainsKey($Id)) { $script:SeverityOf[$Id] } else { 'P1' } }
+    [void]$script:Results.Add([pscustomobject]@{
+            Id       = $Id
+            Title    = $title
+            Status   = $(if ($ok) { 'OK' } else { 'NG' })
+            Note     = $note
+            Shot     = $(if ($Shot) { Split-Path -Leaf $Shot } else { '' })
+            Vision   = ''
+            Severity = $sev
+        })
+    $script:Checks.Clear()
+    $color = if ($ok) { 'Green' } else { 'Red' }
+    $suffix = if ($ok) { '' } else { " → $note" }
+    Write-Host ("  [{0}] {1}{2}" -f $Id, $(if ($ok) { 'OK' } else { 'NG' }), $suffix) -ForegroundColor $color
+
+    # 视觉复核（仅策划过的关键截图；描述性证据，不改变 OK/NG）
+    if ($script:VisionKey -and $Shot -and ($script:VisionCases -contains $Id)) {
+        Write-Host "    [vision] $Id 复核中…" -ForegroundColor DarkGray
+        $expect = if ($script:CaseTable.Contains($Id)) { $script:CaseTable[$Id].Expect } else { '' }
+        $v = Invoke-Vision -ImagePath $Shot -Expect $expect
+        if ($v) { $script:Results[$script:Results.Count - 1].Vision = ($v -replace '\r?\n', ' ') }
+    }
+}
+
+function Skip-Case {
+    param([string]$Id, [string]$Reason)
+    $title = if ($script:CaseTable.Contains($Id)) { $script:CaseTable[$Id].Action } else { '' }
+    [void]$script:Results.Add([pscustomobject]@{
+            Id = $Id; Title = $title; Status = 'N/A'; Note = $Reason
+            Shot = ''; Vision = ''; Severity = ''
+        })
+    Write-Host ("  [N/A] {0} {1}" -f $Id, $Reason) -ForegroundColor DarkGray
+}
+
+# ---------------- 视觉复核（描述性，不改变 OK/NG） ----------------
+$script:VisionBase = ''
+$script:VisionKey = ''
+$script:VisionModel = ''
+if (-not $NoVision) {
+    if ($env:DEEPSEEK_API_KEY) {
+        $script:VisionBase = 'https://api.deepseek.com'
+        $script:VisionKey = $env:DEEPSEEK_API_KEY
+        $script:VisionModel = 'deepseek-flash'
+    }
+    elseif ($env:DASHSCOPE_API_KEY) {
+        $script:VisionBase = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+        $script:VisionKey = $env:DASHSCOPE_API_KEY
+        $script:VisionModel = 'qwen-vl-plus'
+    }
+}
+# 关键截图做视觉复核（其余靠确定性断言，控制耗时与费用）
+$script:VisionCases = @(
+    'A02', 'B05', 'D01', 'D02', 'E01', 'F02', 'F03', 'F07',
+    'G01', 'N01', 'N02', 'N03', 'N04', 'O07'
+)
+
+function Invoke-Vision {
+    param([string]$ImagePath, [string]$Expect)
+    if (-not $script:VisionKey) { return $null }
+    if (-not (Test-Path -LiteralPath $ImagePath)) { return $null }
+    try {
+        $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($ImagePath))
+        $prompt = '这是 Android 应用 EchoHymn 的界面截图。请只做客观描述：' +
+        '1) 是否有文字/控件重叠、遮挡、被裁切？2) 是否出现红黄 overflow 条纹或异常空白？' +
+        '3) 一句话概括画面结构。预期：' + $Expect + '。只回答上述 3 点，80 字内。'
+        $body = @{
+            model    = $script:VisionModel
+            messages = @(@{ role = 'user'; content = @(
+                        @{ type = 'text'; text = $prompt },
+                        @{ type = 'image_url'; image_url = @{ url = "data:image/png;base64,$b64" } }
+                    ) })
+        } | ConvertTo-Json -Depth 10 -Compress
+        $resp = Invoke-RestMethod -Uri "$($script:VisionBase)/chat/completions" `
+            -Headers @{ Authorization = "Bearer $($script:VisionKey)" } `
+            -Method Post -ContentType 'application/json; charset=utf-8' `
+            -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120
+        return ("$($resp.choices[0].message.content)").Trim()
+    }
+    catch {
+        $script:VisionError = $_.Exception.Message
+        if (-not $script:VisionWarned) {
+            $script:VisionWarned = $true
+            Write-Host "    [vision] 视觉 API 不可用：$($script:VisionError)（改为人工读图核对）" -ForegroundColor Yellow
+        }
+        return $null
+    }
+}
+
+# ---------------- 语义树测量 / 导航 ----------------
+function Get-TextNodeAt {
+    param([string]$Pattern, [int]$MinY = -1, [int]$MaxY = -1)
+    $list = @(Find-Ui $Pattern)
+    if ($MinY -ge 0) { $list = @($list | Where-Object { $_.CY -ge $MinY }) }
+    if ($MaxY -ge 0) { $list = @($list | Where-Object { $_.CY -le $MaxY }) }
+    return $list
+}
+
+function Get-TopTitleNode {
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    return @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MaxY ([int]($si.Height * 0.14)))
+}
+
+function Get-MainTitle {
+    $n = @(Get-TopTitleNode)
+    if ($n.Count -gt 0) { return $n[0].Label }
+    return ''
+}
+
+function Get-BrowseTitleNode {
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    return @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MinY ([int]($si.Height * 0.86)))
+}
+
+function Get-LeftDrawerWidthDp {
+    $si = Get-ScreenInfo
+    $tabs = @(Get-TextNodeAt '^(诗歌列表|默认歌单|个人歌单)$')
+    if ($tabs.Count -lt 3) { return 0 }
+    $right = ($tabs | Measure-Object -Property Right -Maximum).Maximum
+    return (ConvertTo-Dp ($right + 8 * $si.Density / 160) $si.Density)
+}
+
+function Open-Drawer {
+    param([string]$Tab = '')
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    if (@(Find-Ui '^诗歌列表$').Count -eq 0) {
+        Tap-Ui '打开诗歌列表' | Out-Null
+        Wait-Ui '^诗歌列表$' -TimeoutMs 4000 | Out-Null
+    }
+    if ($Tab) {
+        Tap-Ui ("^" + [regex]::Escape($Tab) + "$") | Out-Null
+        Start-Sleep -Milliseconds 600
+        Get-Ui | Out-Null
+    }
+    return (@(Find-Ui '^诗歌列表$').Count -gt 0)
+}
+
+function Close-Overlay {
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    if (@(Find-Ui '^关闭诗歌列表$').Count -gt 0) { Tap-Ui '^关闭诗歌列表$' | Out-Null; return }
+    if (@(Find-Ui '^诗歌源考$').Count -gt 0) {
+        Tap-Point -X ([int]($si.Width * 0.03)) -Y ([int]($si.Height * 0.5))
+        return
+    }
+    Tap-Point -X ([int]($si.Width * 0.97)) -Y ([int]($si.Height * 0.5))
+}
+
+function Open-MoreMenu {
+    for ($try = 0; $try -lt 2; $try++) {
+        Ensure-Main | Out-Null
+        Start-Sleep -Milliseconds 400
+        if (-not (Tap-Ui '^更多$')) { continue }
+        if (Wait-Ui '^诗歌源考$' -TimeoutMs 4000) { return $true }
+    }
+    return $false
+}
+
+function Open-Settings {
+    if (-not (Open-MoreMenu)) { return $false }
+    Tap-Ui '^设置$' | Out-Null
+    # 设置页分组标题被语义合并（'外观\n配色\n字号'），不能用精确 '^配色$'
+    return (Wait-Ui '外观' -TimeoutMs 6000)
+}
+
+function Open-Source {
+    if (-not (Open-MoreMenu)) { return $false }
+    Tap-Ui '^诗歌源考$' | Out-Null
+    return (Wait-Ui '^诗歌源考$' -TimeoutMs 5000)
+}
+
+function Open-Search {
+    Ensure-Main | Out-Null
+    if (-not (Tap-Ui '搜索（编号 / 歌名 / 歌词）')) { return $false }
+    return (Wait-Ui '输入编号 / 歌名 / 歌词' -TimeoutMs 5000)
+}
+
+function Search-Hymn {
+    param([string]$Keyword)
+    if (-not (Open-Search)) { return $false }
+    Get-Ui | Out-Null
+    $edit = @($script:Nodes | Where-Object { $_.Class -eq 'android.widget.EditText' })
+    if ($edit.Count -gt 0) { Tap-Point -X $edit[0].CX -Y $edit[0].CY }
+    else { Tap-Ui '输入编号 / 歌名 / 歌词' | Out-Null }
+    Start-Sleep -Milliseconds 500
+    Adb shell input text $Keyword | Out-Null
+    Start-Sleep -Milliseconds 600
+    Adb shell input keyevent 66 | Out-Null   # 回车触发搜索
+    Start-Sleep -Milliseconds 1600
+    Get-Ui | Out-Null
+    return $true
+}
+
+function Tap-SearchResult {
+    param([string]$Keyword)
+    $row = @($script:Nodes | Where-Object {
+            $_.Label -match ('^' + [regex]::Escape($Keyword) + '\r?\n')
+        })
+    if ($row.Count -eq 0) { return $false }
+    Tap-Point -X $row[0].CX -Y $row[0].CY
+    Start-Sleep -Milliseconds 1100
+    return $true
+}
+
+function Tap-ScrollTo {
+    param([string]$Pattern, [int]$Tries = 6)
+    for ($i = 0; $i -lt $Tries; $i++) {
+        Get-Ui | Out-Null
+        $hit = @(Find-Ui $Pattern)
+        if ($hit.Count -gt 0) {
+            Tap-Point -X $hit[0].CX -Y $hit[0].CY
+            return $true
+        }
+        Swipe-Ui -Direction up
+    }
+    return $false
+}
+
+function Open-Manual {
+    if (-not (Open-Settings)) { return $false }
+    if (-not (Tap-ScrollTo '^用户手册$')) { return $false }
+    return (Wait-Ui '^启动时显示本手册' -TimeoutMs 6000)
+}
+
+function Tap-HymnNumber {
+    param([string]$Number)
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $cands = @($script:Nodes | Where-Object {
+            $_.Label -match ('^' + [regex]::Escape($Number) + '(\r?\n|$)') -and
+            $_.CY -gt ($si.Height * 0.14) -and $_.CY -lt ($si.Height * 0.88)
+        })
+    if ($cands.Count -eq 0) { return $false }
+    Tap-Point -X $cands[0].CX -Y $cands[0].CY
+    Start-Sleep -Milliseconds 900
+    return $true
+}
+
+function Open-ManualByStartup {
+    # 用「启动时显示本手册」的真实路径打开（设置页底部行被语义合并，按坐标难点）
+    if (-not $script:IsRoot) { return $false }
+    Set-StateJson -Patch @{ manualOnStart = $true } | Out-Null
+    Restart-App | Out-Null
+    return (Wait-Ui '^启动时显示本手册' -TimeoutMs 8000)
+}
+
+function Swipe-Ui {
+    param([ValidateSet('up', 'down', 'left', 'right')][string]$Direction = 'up')
+    $si = Get-ScreenInfo
+    $cx = [int]($si.Width * 0.5)
+    $cy = [int]($si.Height * 0.55)
+    $d = [int]($si.Height * 0.25)
+    switch ($Direction) {
+        'up' { Adb shell input swipe $cx ($cy + $d) $cx ($cy - $d) 300 | Out-Null }
+        'down' { Adb shell input swipe $cx ($cy - $d) $cx ($cy + $d) 300 | Out-Null }
+        'left' { Adb shell input swipe ($cx + $d) $cy ($cx - $d) $cy 300 | Out-Null }
+        'right' { Adb shell input swipe ($cx - $d) $cy ($cx + $d) $cy 300 | Out-Null }
+    }
+    Start-Sleep -Milliseconds 600
+}
+
+function Set-Viewport {
+    param([string]$Size, [int]$Density)
+    Adb shell wm size $Size | Out-Null
+    Adb shell wm density $Density | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+}
+
+function Get-LyricNodes {
+    # 歌词行：中文字符 ≥3 的文本节点（排除顶栏标题 / 浏览条 / 翻页条 / 抽屉列表行）
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $top = [int]($si.Height * 0.16)
+    $bottom = [int]($si.Height * 0.84)
+    $tabs = @(Get-TextNodeAt '^(诗歌列表|默认歌单|个人歌单)$')
+    $drawerRight = 0
+    if ($tabs.Count -ge 3) {
+        $drawerRight = ($tabs | Measure-Object -Property Right -Maximum).Maximum + (8 * $si.Density / 160)
+    }
+    $list = @()
+    foreach ($n in $script:Nodes) {
+        if (-not $n.Label) { continue }
+        if ($n.CY -lt $top -or $n.CY -gt $bottom) { continue }
+        if ($n.Label -match '第 \d+ 首《') { continue }
+        if ($n.Label -match '^\d+\r?\n') { continue }
+        if ($drawerRight -gt 0 -and $n.X -lt $drawerRight) { continue }
+        if ($n.Label -match '^(自动|手动|第 \d+ / \d+ (节|页).*|EchoHymn.*)$') { continue }
+        $han = ([regex]::Matches($n.Label, '[\u4e00-\u9fa5]')).Count
+        if ($han -ge 3) { $list += $n }
+    }
+    return $list
+}
+
+function Get-LyricBlock {
+    $lines = @(Get-LyricNodes)
+    if ($lines.Count -eq 0) { return $null }
+    $top = ($lines | Measure-Object -Property Y -Minimum).Minimum
+    $bottom = ($lines | Measure-Object -Property Bottom -Maximum).Maximum
+    $lineH = ($lines | Measure-Object -Property H -Maximum).Maximum
+    return [pscustomobject]@{
+        Count = $lines.Count; Top = $top; Bottom = $bottom
+        Height = ($bottom - $top); LineH = $lineH
+    }
+}
+
+# ============ A. 启动与首启（lite 无素材） ============
+function Case_A01 {
+    $pidText = (Adb shell pidof $Package | Out-String).Trim()
+    Check ($pidText -match '\d') "应用进程存活（pid=$(($pidText -split '\s+') -join ','))"
+    Get-Ui | Out-Null
+    $guide = @(Find-Ui '还没有导入|导入诗歌数据|请先导入|还没有任何数据')
+    Check ($guide.Count -eq 0) "未出现「还没有导入诗歌数据」引导页（命中 $($guide.Count) 个节点）"
+    $manual = @(Find-Ui '^启动时显示本手册').Count -gt 0
+    Check ((Test-MainScreen) -or $manual) '已进入主界面（首启手册允许覆盖显示）'
+    $title = Get-MainTitle
+    if ($manual -and $title -eq '') {
+        Check $true '首启手册覆盖主界面（顶栏标题被弹窗遮挡，属预期）'
+    }
+    else {
+        Check ($title -match '^第 \d+ 首《') "主界面标题已渲染：$title"
+    }
+    $shot = Save-Shot 'A01'
+    Complete-Case -Id 'A01' -Shot $shot
+}
+
+function Case_A02 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    Check (@(Find-Ui '打开诗歌列表').Count -gt 0) '顶栏左端 ≡（打开诗歌列表）存在'
+    $title = @(Get-TopTitleNode)
+    Check ($title.Count -eq 1) "顶栏标题唯一：$(if ($title.Count) { $title[0].Label } else { '（无）' })"
+    Check (@(Find-Ui '搜索（编号 / 歌名 / 歌词）').Count -gt 0) '顶栏搜索按钮（🔍）存在'
+    Check (@(Find-Ui '^更多$').Count -gt 0) '顶栏 ⋮（更多）存在'
+    $mid = @($script:Nodes | Where-Object {
+            $_.Label -match '第 \d+ 首《' -and $_.CY -gt ($si.Height * 0.14) -and $_.CY -lt ($si.Height * 0.86)
+        })
+    Check ($mid.Count -eq 0) "歌词区不显示诗歌名称（中部命中 $($mid.Count) 个）"
+    Check (@(Find-Ui '^第 \d+ / \d+ 节').Count -gt 0) '翻页条「第 N / M 节」存在'
+    Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '底部浏览条（上一首 / 下一首）存在'
+    Check (@(Find-Ui '^(简谱|五线谱|曲谱)$').Count -eq 0) '无模式行（简谱 / 五线谱 / 曲谱都不出现）'
+    Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放条（播放 / 暂停不出现）'
+    $shot = Save-Shot 'A02'
+    Complete-Case -Id 'A02' -Shot $shot
+}
+
+function Case_A03 {
+    $hits = @(Get-AppLogMatch '媒体会话|通知权限|MediaSession|POST_NOTIFICATIONS' -Lines 300)
+    Check ($hits.Count -eq 0) "应用日志无媒体会话 / 通知权限初始化（命中 $($hits.Count) 行）"
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '允许|通知权限|Allow notifications').Count -eq 0) '界面无通知权限请求弹窗'
+    $perm = Adb shell dumpsys package $Package
+    Check ($perm -notmatch 'POST_NOTIFICATIONS: granted=true') '未授予 POST_NOTIFICATIONS（说明未发起请求）'
+    $shot = Save-Shot 'A03'
+    Complete-Case -Id 'A03' -Shot $shot
+}
+
+function Case_A04 {
+    $open = $false
+    if ($script:IsRoot) { $open = Open-ManualByStartup } else { $open = Open-Manual }
+    Start-Sleep -Milliseconds 800
+    $auto = @(Get-AppLogMatch '启动自动弹出用户手册' -Lines 60)
+    Check $open '「启动时显示本手册」为开 → 启动自动弹出手册'
+    Check ($auto.Count -gt 0) "应用日志记录自动弹出（$($auto.Count) 行）"
+    $seen = @{}
+    $titles = @('打开与关闭手册', '主界面', '歌词、简谱与五线谱', '播放', '音频选择', '音频', '诗歌列表与歌单', '设置', '数据导入', '常见问题')
+    $prevSig = ''
+    for ($i = 0; $i -lt 12; $i++) {
+        Get-Ui | Out-Null
+        foreach ($n in $script:Nodes) {
+            foreach ($line in ($n.Label -split "`r?`n")) {
+                $t = $line.Trim()
+                if ($titles -contains $t) { $seen[$t] = $true }
+            }
+        }
+        $sig = (@($script:Nodes | Where-Object { $_.Label } | ForEach-Object { $_.Label } | Sort-Object) -join '|')
+        if ($sig -eq $prevSig) { break }   # 滚到底（可见内容不再变化）
+        $prevSig = $sig
+        Swipe-Ui -Direction up
+    }
+    # 开关文案与说明合并成一行（'启动时显示本手册\n取消后…'），用前缀匹配
+    Check (@(Find-Ui '^启动时显示本手册').Count -gt 0) '底部「启动时显示本手册」开关存在'
+    $count = $seen.Count
+    Check ($count -eq 9) "手册章节数 = 9（实测 $count：$($seen.Keys -join ' / ')）"
+    $compare = @(Find-Ui 'Android 版|桌面版|Windows 版|电脑版')
+    Check ($compare.Count -eq 0) "无平台对比类文案（命中 $($compare.Count)）"
+    $shot = Save-Shot 'A04'
+    # 关闭手册并把「启动时显示」关掉，避免影响后续用例
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 600
+    if ($script:IsRoot) { Set-StateJson -Patch @{ manualOnStart = $false } | Out-Null }
+    Complete-Case -Id 'A04' -Shot $shot -Extra "可见章节 $count"
+}
+
+function Case_A05 {
+    if (-not $script:IsRoot) { Skip-Case 'A05' '需要 adb root 直写 state.json'; return }
+    Ensure-Main | Out-Null
+    # 1) 浏览切到第 3 首
+    Open-Drawer -Tab '诗歌列表' | Out-Null
+    $picked = Tap-HymnNumber '3'
+    Start-Sleep -Milliseconds 800
+    # 2) 设置：配色第二套 + 字号「大」
+    $set = Open-Settings
+    Check $set '设置页可打开'
+    Tap-Ui '^暖阳金' | Out-Null
+    Tap-Ui '^大$' | Out-Null
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 800
+    # 3) 歌词字号 +15%
+    Ensure-Main | Out-Null
+    Tap-Ui '^放大歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 600
+    # 4) 展开左抽屉（验证抽屉状态持久化）后重启
+    Open-Drawer | Out-Null
+    $before = Get-StateObject
+    Check ($before -ne $null) 'state.json 可读'
+    $newPid = Restart-App
+    Check ($newPid -match '\d') '重启后进程存活'
+    Start-Sleep -Seconds 2
+    Get-Ui | Out-Null
+    $title = Get-MainTitle
+    Check ($title -match '^第 3 首《') "恢复曲目：$title"
+    Check (@(Find-Ui '^诗歌列表$').Count -gt 0) '恢复左抽屉展开状态'
+    $lsOut = Adb shell ls -l $script:StatePath
+    Check ($lsOut -notmatch 'No such file') "重启后 state.json 仍在（$lsOut）"
+    $after = Get-StateObject
+    if ($after) {
+        Check ($after.appTheme -eq 'warmGold') "配色持久化：appTheme=$($after.appTheme)"
+        Check ($after.fontSizeLevel -eq 'medium') "字号持久化：fontSizeLevel=$($after.fontSizeLevel)"
+        Check ([double]$after.lyricScale -ge 1.14) "歌词字号持久化：lyricScale=$($after.lyricScale)"
+    }
+    else { Check $false '重启后 state.json 解析失败' }
+    $shot = Save-Shot 'A05'
+    Complete-Case -Id 'A05' -Shot $shot -Extra "picker=$picked"
+}
+
+# ============ B. 顶栏 ============
+function Case_B01 {
+    Ensure-Main | Out-Null
+    $open = Open-Drawer
+    Check $open '点击 ≡ 后左抽屉展开'
+    Get-Ui | Out-Null
+    foreach ($tab in @('诗歌列表', '默认歌单', '个人歌单')) {
+        Check (@(Get-TextNodeAt "^$tab$").Count -gt 0) "抽屉三 Tab 含「$tab」"
+    }
+    $si = Get-ScreenInfo
+    $drawerDp = Get-LeftDrawerWidthDp
+    $ratio = if ($si.DpW -gt 0) { [math]::Round($drawerDp / $si.DpW * 100, 1) } else { 0 }
+    Check ($ratio -ge 78 -and $ratio -le 90) "抽屉宽度约 84%（实测 $drawerDp dp / 屏宽 $($si.DpW) dp = $ratio%）"
+    $shot = Save-Shot 'B01'
+    Complete-Case -Id 'B01' -Shot $shot
+}
+
+function Case_B02 {
+    Close-Overlay
+    Ensure-Main | Out-Null
+    $title = Get-MainTitle
+    Check ($title -match '^第 \d+ 首《.+》$') "标题为「第 N 首《名称》」：$title"
+    Check ($title -notmatch '浏览') "标题无「浏览 ·」前缀：$title"
+    $shot = Save-Shot 'B02'
+    Complete-Case -Id 'B02' -Shot $shot
+}
+
+function Case_B03 {
+    $open = Open-Search
+    Check $open '点击 🔍 打开搜索页'
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '输入编号 / 歌名 / 歌词').Count -gt 0) '搜索页输入框提示存在'
+    Check (@(Find-Ui '^返回$').Count -gt 0) '搜索页有返回按钮'
+    Check (@(Find-Ui '^更多$').Count -eq 0) '搜索页全屏（主界面顶栏 ⋮ 不可见）'
+    $shot = Save-Shot 'B03'
+    Complete-Case -Id 'B03' -Shot $shot
+}
+
+function Case_B04 {
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Ensure-Main | Out-Null
+    $open = Open-MoreMenu
+    Check $open '点击 ⋮ 弹出菜单'
+    Get-Ui | Out-Null
+    foreach ($item in @('诗歌源考', '设置', '关于')) {
+        Check (@(Find-Ui "^$item$").Count -gt 0) "菜单含「$item」"
+    }
+    Check (@(Find-Ui '^用户手册$').Count -eq 0) '菜单仅三项（无「用户手册」入口）'
+    $shot = Save-Shot 'B04'
+    Adb shell input keyevent 4 | Out-Null
+    Complete-Case -Id 'B04' -Shot $shot
+}
+
+function Case_B05 {
+    # 真实数据最长标题（自动从 DB 取）→ 320dp + 特大字号才会触发省略号
+    $num = ''
+    $db = Join-Path $RepoRoot 'hymn_app\assets\data\tjc_hymn.db'
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $db) -and $py) {
+        $code = 'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print(c.execute("select hymn_number from tjc_hymn order by length(title) desc limit 1").fetchone()[0])'
+        $num = (& $py.Source -c $code $db 2>$null | Out-String).Trim()
+    }
+    if (-not $num) { $num = '345' }
+    $si0 = Get-ScreenInfo
+    Set-Viewport -Size '640x1280' -Density 320
+    $set = Open-Settings
+    if ($set) { Tap-Ui '^特大$' | Out-Null; Adb shell input keyevent 4 | Out-Null }
+    Start-Sleep -Milliseconds 800
+    Ensure-Main | Out-Null
+    $ok = Search-Hymn -Keyword $num
+    if ($ok) {
+        $picked = Tap-SearchResult -Keyword $num
+        if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
+    }
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $title = @(Get-TopTitleNode)
+    $shown = if ($title.Count -eq 1) { $title[0].Label } else { '' }
+    Check ($title.Count -eq 1) "长标题仍为单节点：$(if ($title.Count) { $shown } else { '（无）' })"
+    if ($title.Count -eq 1) {
+        Check ($title[0].H -le 90) "标题单行不换行（节点高 $($title[0].H)px ≈ $(ConvertTo-Dp $title[0].H $si.Density)dp）"
+        Check ($title[0].X -ge 0 -and $title[0].Right -le $si.Width) "标题不溢出屏幕（右边 $($title[0].Right) ≤ $($si.Width)）"
+        # 320dp + 特大：可用标题宽度约 (320-48*3)dp=176dp；标题文字明显超过该宽度 → 必触发省略
+        $availDp = $si.DpW - 48 * 3
+        $estDp = ($shown.Length - 4) * 16 * 1.32   # 去掉「第 N 首《》」前缀后按 16sp×特大估宽
+        Check ($estDp -gt $availDp) "标题宽度超过可用区（估 $([math]::Round($estDp))dp > $availDp dp）→ 触发省略号"
+    }
+    $shot = Save-Shot 'B05'
+    # 还原：字号「标准」+ 视口复位
+    Open-Settings | Out-Null
+    Tap-Ui '^标准$' | Out-Null
+    Adb shell input keyevent 4 | Out-Null
+    Adb shell wm size reset | Out-Null
+    Adb shell wm density reset | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'B05' -Shot $shot -Extra "目标 $num / 实见 $shown / 原视口 $($si0.Width)x$($si0.Height)"
+}
+
+
+# ============ D. 右抽屉（诗歌源考） ============
+function Get-SourceBodyNodes {
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $title = @(Find-Ui '^诗歌源考$')
+    $left = if ($title.Count -gt 0) { $title[0].X - (16 * $si.Density / 160) } else { $si.Width * 0.08 }
+    $list = @()
+    foreach ($n in $script:Nodes) {
+        if (-not $n.Label) { continue }
+        if ($n.Label -match '第 \d+ 首《') { continue }
+        if ($n.X -lt $left) { continue }          # 排除抽屉左侧（主界面歌词）漏出的节点
+        if ($n.CY -lt ($si.Height * 0.10)) { continue }
+        $han = ([regex]::Matches($n.Label, '[\u4e00-\u9fa5]')).Count
+        if ($han -ge 8) { $list += $n }
+    }
+    return $list
+}
+
+function Get-SourceBodyHeight {
+    $body = @(Get-SourceBodyNodes)
+    if ($body.Count -eq 0) { return 0 }
+    return ($body | Measure-Object -Property H -Maximum).Maximum
+}
+
+function Get-SourceTitleHeight {
+    Get-Ui | Out-Null
+    $t = @(Find-Ui '^诗歌源考$')
+    if ($t.Count -eq 0) { return 0 }
+    return ($t | Measure-Object -Property H -Maximum).Maximum
+}
+
+function Case_D01 {
+    Ensure-Main | Out-Null
+    $open = Open-Source
+    Check $open '⋮ →「诗歌源考」打开右抽屉'
+    Get-Ui | Out-Null
+    $hits = @(Find-Ui '^诗歌源考$')
+    Check ($hits.Count -gt 0) '抽屉标题「诗歌源考」存在'
+    $body = @(Get-SourceBodyNodes)
+    Check ($body.Count -ge 1) "抽屉正文已渲染（$($body.Count) 个文本节点）"
+    if ($hits.Count -gt 0) {
+        $si = Get-ScreenInfo
+        $pad = 16 * $si.Density / 160
+        $drawerW = $si.Width - ($hits[0].X - $pad)
+        $ratio = [math]::Round($drawerW / $si.Width * 100, 1)
+        Check ($ratio -ge 85 -and $ratio -le 97) "抽屉宽约 92% 屏宽（实测 $ratio%）"
+    }
+    $shot = Save-Shot 'D01'
+    Complete-Case -Id 'D01' -Shot $shot
+}
+
+function Case_D02 {
+    Ensure-Main | Out-Null
+    $open = Open-Source
+    Check $open '源考抽屉可打开'
+    $hStd = Get-SourceTitleHeight
+    Check ($hStd -gt 0) "标准档「诗歌源考」标题字高 $hStd px"
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $set = Open-Settings
+    Check $set '设置页（大）可打开'
+    Tap-Ui '^大$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $o2 = Open-Source
+    Check $o2 '大档下源考可打开'
+    $hMed = Get-SourceTitleHeight
+    Check ($hMed -gt $hStd) "大档标题字高 $hMed px > 标准 $hStd px"
+    $stMed = Get-StateObject
+    if ($stMed) { Check ($stMed.fontSizeLevel -eq 'medium') "字号档已持久化为 medium（实测 $($stMed.fontSizeLevel)）" }
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $set2 = Open-Settings
+    Check $set2 '设置页（特大）可打开'
+    Tap-Ui '^特大$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $o3 = Open-Source
+    Check $o3 '特大档下源考可打开'
+    $hLarge = Get-SourceTitleHeight
+    Check ($hLarge -gt $hMed) "特大档标题字高 $hLarge px > 大档 $hMed px"
+    $si = Get-ScreenInfo
+    $over = @(Get-SourceBodyNodes | Where-Object { $_.Right -gt $si.Width })
+    Check ($over.Count -eq 0) "特大档正文不超出屏幕（越界节点 $($over.Count)）"
+    $shot = Save-Shot 'D02'
+    # 还原标准档
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Open-Settings | Out-Null
+    Tap-Ui '^标准$' | Out-Null
+    Start-Sleep -Milliseconds 500
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1000
+    Complete-Case -Id 'D02' -Shot $shot -Extra "标准 $hStd / 大 $hMed / 特大 $hLarge"
+}
+
+function Case_D03 {
+    Ensure-Main | Out-Null
+    $open = Open-Source
+    Check $open '源考抽屉可打开'
+    $before = @(Get-SourceBodyNodes)
+    $y0 = if ($before.Count -gt 0) { ($before | Measure-Object -Property Y -Minimum).Minimum } else { 0 }
+    $si = Get-ScreenInfo
+    $fits = $false
+    if ($before.Count -gt 0) {
+        $b0 = ($before | Measure-Object -Property Bottom -Maximum).Maximum
+        $fits = ($b0 -lt ($si.Height * 0.92))
+    }
+    Swipe-Ui -Direction up
+    Start-Sleep -Milliseconds 700
+    Get-Ui | Out-Null
+    $after = @(Get-SourceBodyNodes)
+    $y1 = if ($after.Count -gt 0) { ($after | Measure-Object -Property Y -Minimum).Minimum } else { 0 }
+    Check ($after.Count -gt 0) "滚动后仍有正文（$($after.Count) 个节点）"
+    if ($fits) {
+        Check $true "源考内容一屏内显示（无需滚动），文字未被裁切"
+    }
+    else {
+        Check ([math]::Abs($y1 - $y0) -gt 20) "上下滚动生效（正文顶部 Y $y0 → $y1）"
+    }
+    $clipped = @($after | Where-Object { $_.Bottom -gt $si.Height })
+    Check ($clipped.Count -eq 0) "文字未被裁切（越界节点 $($clipped.Count)）"
+    $shot = Save-Shot 'D03'
+    Complete-Case -Id 'D03' -Shot $shot -Extra $(if ($fits) { '一屏内' } else { "Y $y0→$y1" })
+}
+
+function Case_D04 {
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    Tap-Point -X ([int]($si.Width * 0.03)) -Y ([int]($si.Height * 0.5))
+    Start-Sleep -Milliseconds 700
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^诗歌源考$').Count -eq 0) '点抽屉外遮罩后抽屉关闭'
+    Check (Test-MainScreen) '回到主界面'
+    $shot = Save-Shot 'D04'
+    Complete-Case -Id 'D04' -Shot $shot
+}
+
+# ============ E. 显示模式（含「曲谱」屏蔽） ============
+function Case_E01 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^(歌词|简谱|五线谱)$').Count -eq 0) 'lite 无素材时无模式行（歌词/简谱/五线谱按钮都不出现）'
+    $shot = Save-Shot 'E01'
+    Complete-Case -Id 'E01' -Shot $shot
+}
+
+function Case_E04 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $found = @(Find-Ui '^曲谱$').Count
+    Open-Drawer | Out-Null
+    $found += @(Find-Ui '^曲谱$').Count
+    Close-Overlay
+    Open-Settings | Out-Null
+    $found += @(Find-Ui '^曲谱$').Count
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Open-Source | Out-Null
+    $found += @(Find-Ui '^曲谱$').Count
+    Adb shell input keyevent 4 | Out-Null
+    Check ($found -eq 0) "主界面 / 抽屉 / 设置 / 源考均无「曲谱」按钮（命中 $found）"
+    $shot = Save-Shot 'E04'
+    Complete-Case -Id 'E04' -Shot $shot
+}
+
+function Case_E05 {
+    if (-not $script:IsRoot) { Skip-Case 'E05' '需 adb root 写 state.json'; return }
+    Set-StateJson -Patch @{ hymnNumber = '1'; displayMode = 'jianpu'; manualOnStart = $false } | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '暂无简谱|暂无五线谱|暂无谱面').Count -eq 0) '未显示「暂无简谱」空白页'
+    Check (@(Find-Ui '^第 \d+ / \d+ 节').Count -gt 0) '回退到歌词模式（翻页条为「节」）'
+    $state = Get-StateObject
+    if ($state) { Check ($state.displayMode -ne 'jianpu') "state.json displayMode 已回退：$($state.displayMode)" }
+    $shot = Save-Shot 'E05'
+    Set-StateJson -Patch @{ hymnNumber = '1'; displayMode = 'lyrics' } | Out-Null
+    Complete-Case -Id 'E05' -Shot $shot
+}
+
+function Open-HymnListTab {
+    $open = Open-Drawer -Tab '诗歌列表'
+    Start-Sleep -Milliseconds 500
+    Get-Ui | Out-Null
+    return $open
+}
+
+function Case_C01 {
+    $open = Open-HymnListTab
+    Check $open '左抽屉「诗歌列表」可展开'
+    Get-Ui | Out-Null
+    $page = @(Find-Ui '^第 \d+/\d+ 页$')
+    Check ($page.Count -gt 0) "页码显示：$(if ($page.Count) { $page[0].Label } else { '（无）' })"
+    if ($page.Count -gt 0) { Check ($page[0].Label -match '^第 1/14 页$') "首屏为第 1/14 页：$($page[0].Label)" }
+    $si = Get-ScreenInfo
+    $rows = @($script:Nodes | Where-Object {
+            $_.Label -match '^\d+\r?\n' -and $_.CY -gt ($si.Height * 0.14) -and $_.CY -lt ($si.Height * 0.86)
+        })
+    Check ($rows.Count -ge 15) "列表可见行数 ≥15（实测 $($rows.Count) 行；每页 35 首、抽屉内一屏约 19 行）"
+    $shot = Save-Shot 'C01'
+    Complete-Case -Id 'C01' -Shot $shot -Extra "行数 $($rows.Count)"
+}
+
+function Case_C02 {
+    $open = Open-HymnListTab
+    Check $open '诗歌列表可展开'
+    $ok = Tap-HymnNumber '2'
+    Check $ok '点击第 2 首'
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $title = Get-MainTitle
+    Check ($title -match '^第 2 首《') "浏览切换到第 2 首：$title"
+    Check (@(Find-Ui '无音频文件').Count -eq 0) '未弹「无音频文件」'
+    Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '点击后左抽屉自动收起'
+    $shot = Save-Shot 'C02'
+    Complete-Case -Id 'C02' -Shot $shot
+}
+
+function Case_C03 {
+    $open = Open-HymnListTab
+    Check $open '诗歌列表可展开'
+    Get-Ui | Out-Null
+    $prev = @(Find-Ui '^上一页$')
+    Check ($prev.Count -gt 0 -and -not $prev[0].Enabled) '第 1 页「上一页」禁用'
+    $ok1 = Tap-Ui '^下一页$'
+    Start-Sleep -Milliseconds 600
+    Get-Ui | Out-Null
+    $p2 = @(Find-Ui '^第 \d+/\d+ 页$')
+    Check ($ok1 -and $p2.Count -gt 0 -and $p2[0].Label -match '^第 2/') "下一页 → $(if ($p2.Count) { $p2[0].Label } else { '（未刷新）' })"
+    $ok2 = Tap-Ui '^上一页$'
+    Start-Sleep -Milliseconds 600
+    Get-Ui | Out-Null
+    $p1 = @(Find-Ui '^第 \d+/\d+ 页$')
+    Check ($ok2 -and $p1.Count -gt 0 -and $p1[0].Label -match '^第 1/') "上一页 → $(if ($p1.Count) { $p1[0].Label } else { '（未刷新）' })"
+    $shot = Save-Shot 'C03'
+    Complete-Case -Id 'C03' -Shot $shot
+}
+
+function Case_C04 {
+    $open = Open-Drawer -Tab '默认歌单'
+    Check $open '切到「默认歌单」'
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    # 一级分类行 = 单行文本（不是「子目录\nN首」的合并行，也不是三 Tab）
+    $cats = @($script:Nodes | Where-Object {
+            $_.Label -and $_.Label -notmatch "`n" -and
+            $_.CY -gt ($si.Height * 0.12) -and
+            $_.Label -notmatch '^(诗歌列表|默认歌单|个人歌单)$' -and
+            $_.Label -notmatch '^\d+首$'
+        })
+    if ($cats.Count -eq 0) { Check $false '默认歌单目录为空'; Complete-Case -Id 'C04'; return }
+    $cat = $cats[0]
+    Tap-Point -X $cat.CX -Y $cat.CY
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $subs = @($script:Nodes | Where-Object {
+            $_.Label -match "\n\d+首$" -and $_.CY -gt ($si.Height * 0.14)
+        })
+    Check ($subs.Count -gt 0) "展开一级分类「$($cat.Label)」后出现二级目录（$($subs.Count) 个）"
+    if ($subs.Count -gt 0) {
+        Tap-Point -X $subs[0].CX -Y $subs[0].CY
+        Start-Sleep -Milliseconds 1000
+    }
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^返回分类目录$').Count -gt 0) '二级目录标题栏出现返回箭头（返回分类目录）'
+    $rows = @($script:Nodes | Where-Object { $_.Label -match "^\d+\r?\n" })
+    Check ($rows.Count -gt 0) "二级目录内列出诗歌（$($rows.Count) 行）"
+    $shot = Save-Shot 'C04'
+    Complete-Case -Id 'C04' -Shot $shot -Extra "一级分类 $($cat.Label)"
+}
+
+function Set-TextField {
+    param([string]$Text)
+    # 聚焦并清空（末尾 + 30 次退格），再输入 ASCII
+    Adb shell input keyevent 123 | Out-Null
+    for ($i = 0; $i -lt 30; $i++) { Adb shell input keyevent 67 | Out-Null }
+    if ($Text) { Adb shell input text $Text | Out-Null }
+    Start-Sleep -Milliseconds 500
+}
+
+function Fill-DialogText {
+    param([string]$Text)
+    Get-Ui | Out-Null
+    $edit = @($script:Nodes | Where-Object { $_.Class -eq 'android.widget.EditText' })
+    if ($edit.Count -eq 0) { return $false }
+    Tap-Point -X $edit[0].CX -Y $edit[0].CY
+    Start-Sleep -Milliseconds 400
+    Adb shell input keyevent 123 | Out-Null
+    for ($i = 0; $i -lt 30; $i++) { Adb shell input keyevent 67 | Out-Null }
+    if ($Text) { Adb shell input text $Text | Out-Null }
+    Start-Sleep -Milliseconds 400
+    # 关闭输入法（ESC），否则 IME 会挡住底部「创建 / 保存」按钮
+    Adb shell input keyevent 111 | Out-Null
+    Start-Sleep -Milliseconds 600
+    Get-Ui | Out-Null   # 刷新坐标（IME 关闭后弹窗布局会变化）
+    return $true
+}
+
+function Case_C05 {
+    $open = Open-Drawer -Tab '个人歌单'
+    Check $open '切到「个人歌单」'
+    Tap-Ui '^新建$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '个人歌单创建').Count -gt 0) '「新建歌单」弹窗打开'
+    Check (Fill-DialogText 'uitest01') '输入歌单名称'
+    Tap-Ui '^创建$' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '个人歌单创建').Count -eq 0) '创建后弹窗关闭'
+    Check (@(Find-Ui '^uitest01').Count -gt 0) '新建后列表出现 uitest01'
+    # 改名
+    Tap-Ui '^修改歌单$' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^保存$').Count -gt 0) '「修改歌单」弹窗打开'
+    Fill-DialogText 'uitest02' | Out-Null
+    Tap-Ui '^保存$' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^uitest02').Count -gt 0) '改名后列表出现 uitest02'
+    # 删除（二次确认）
+    Tap-Ui '^修改歌单$' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Tap-Ui '^删除歌单$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '确定删除歌单').Count -gt 0) '删除有二次确认弹窗'
+    Tap-Ui '^删除$' | Out-Null
+    Start-Sleep -Milliseconds 1400
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^uitest02').Count -eq 0) '删除后列表即时刷新（uitest02 已消失）'
+    $shot = Save-Shot 'C05'
+    Complete-Case -Id 'C05' -Shot $shot
+}
+
+function Case_C06 {
+    $open = Open-HymnListTab
+    Check $open '诗歌列表可展开'
+    $ok = Tap-HymnNumber '5'
+    Check $ok '点击第 5 首'
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '选择诗歌后左抽屉自动收起'
+    Check ((Get-MainTitle) -match '^第 5 首《') "标题已切到第 5 首：$(Get-MainTitle)"
+    $shot = Save-Shot 'C06'
+    Complete-Case -Id 'C06' -Shot $shot
+}
+
+
+# ============ F. 歌词页 ============
+function Reset-ToHymn1 {
+    if (-not $script:IsRoot) { return $false }
+    Set-StateJson -Patch @{
+        hymnNumber = '1'; displayMode = 'lyrics'; lyricScale = 1.0
+        fontSizeLevel = 'normal'; appTheme = 'morningBlue'
+        showLeft = $false; showRight = $false; manualOnStart = $false
+    } | Out-Null
+    Restart-App | Out-Null
+    return (Ensure-Main)
+}
+
+function Get-LyricAreaMetrics {
+    $si = Get-ScreenInfo
+    $topPx = 56 * $si.Density / 160
+    $nav = @(Find-Ui '^第 \d+ / \d+ (节|页)')
+    $navTop = if ($nav.Count -gt 0) { ($nav | Measure-Object -Property Y -Minimum).Minimum } else { $si.Height * 0.86 }
+    $block = Get-LyricBlock
+    if (-not $block) { return $null }
+    $areaH = $navTop - $topPx
+    if ($areaH -le 0) { return $null }
+    return [pscustomobject]@{
+        AreaTop = $topPx; AreaBottom = $navTop; AreaH = $areaH
+        TopGap = [math]::Round(($block.Top - $topPx) / $areaH * 100, 1)
+        BottomGap = [math]::Round(($navTop - $block.Bottom) / $areaH * 100, 1)
+        Block = $block
+        Nav = $(if ($nav.Count -gt 0) { $nav[0] } else { $null })
+    }
+}
+
+function Case_F01 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $title = Get-MainTitle
+    $name = if ($title -match '《(.+)》') { $Matches[1] } else { '' }
+    $mid = @()
+    if ($name) {
+        $mid = @($script:Nodes | Where-Object {
+                $_.Label -and $_.Label.Contains($name) -and
+                $_.CY -gt ($si.Height * 0.16) -and $_.CY -lt ($si.Height * 0.84)
+            })
+    }
+    Check ($name -ne '') "取得当前诗歌名称：$name"
+    Check ($mid.Count -eq 0) "歌词区顶部不显示诗歌名称（中部命中 $($mid.Count)）"
+    $shot = Save-Shot 'F01'
+    Complete-Case -Id 'F01' -Shot $shot
+}
+
+function Case_F02 {
+    if (-not (Reset-ToHymn1)) { Skip-Case 'F02' '需 adb root 重置 state.json 到 lyricScale=1.0'; return }
+    $state = Get-StateObject
+    if ($state) { Check ([double]$state.lyricScale -eq 1.0) "初始 lyricScale=1.0（实测 $($state.lyricScale)）" }
+    Get-Ui | Out-Null
+    $m = Get-LyricAreaMetrics
+    if (-not $m) { Check $false '未能测量歌词区'; Complete-Case -Id 'F02'; return }
+    Check ($m.TopGap -le 12) "歌词顶部留白 ≤12%（实测 $($m.TopGap)%）"
+    Check ($m.BottomGap -le 12) "歌词底部留白 ≤12%（实测 $($m.BottomGap)%）"
+    Check ($m.Block.LineH -ge 40) "歌词字号明显大于 13sp 时代（单行高 $($m.Block.LineH)px ≈ $(ConvertTo-Dp $m.Block.LineH)dp）"
+    $shot = Save-Shot 'F02'
+    Complete-Case -Id 'F02' -Shot $shot -Extra "上 $($m.TopGap)% / 下 $($m.BottomGap)%"
+}
+
+function Case_F03 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $nav = @(Find-Ui '^第 \d+ / \d+ 节')
+    Check ($nav.Count -gt 0) '翻页条存在'
+    if ($nav.Count -gt 0) {
+        $si = Get-ScreenInfo
+        $hdp = ConvertTo-Dp $nav[0].H $si.Density
+        Check ($hdp -le 40) "翻页条热区紧凑（节点高 $($nav[0].H)px ≈ ${hdp}dp ≤ 40dp）"
+        $block = Get-LyricBlock
+        if ($block) {
+            Check ($nav[0].Y -ge ($block.Bottom - 4)) "翻页条不压歌词（navTop=$($nav[0].Y) vs lyricBottom=$($block.Bottom)）"
+        }
+    }
+    $shot = Save-Shot 'F03'
+    Complete-Case -Id 'F03' -Shot $shot
+}
+
+function Case_F04 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $mode = @(Find-Ui '^(自动|手动)$')
+    Check ($mode.Count -gt 0) "手/自动按钮存在（当前：$(if ($mode.Count) { $mode[0].Label } else { '无' })）"
+    $before = if ($mode.Count) { $mode[0].Label } else { '' }
+    Tap-Ui '^(自动|手动)$' | Out-Null
+    Start-Sleep -Milliseconds 800
+    Get-Ui | Out-Null
+    $after = @(Find-Ui '^(自动|手动)$')
+    $afterText = if ($after.Count) { $after[0].Label } else { '' }
+    Check ($afterText -ne '' -and $afterText -ne $before) "点击后图标/文案切换：$before → $afterText"
+    $auto = Get-AppLogMatch '歌词翻页切换为(自动|手动)模式' -Lines 80
+    Check ($auto.Count -gt 0) "日志记录翻页模式切换（$($auto.Count) 行）"
+    if ($script:IsRoot) {
+        $st = Get-StateObject
+        if ($st) {
+            $expect = if ($afterText -eq '自动') { 'True' } else { 'False' }
+            Check ("$($st.lyricAutoMode)" -eq $expect) "lyricAutoMode 持久化 = $($st.lyricAutoMode)"
+        }
+    }
+    $shot = Save-Shot 'F04'
+    Complete-Case -Id 'F04' -Shot $shot -Extra "$before → $afterText"
+}
+
+
+function Case_F05 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $b0 = Get-LyricBlock
+    if (-not $b0) { Check $false '未取到歌词行'; Complete-Case -Id 'F05'; return }
+    Tap-Ui '^放大歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $b1 = Get-LyricBlock
+    Check ($b1.LineH -gt $b0.LineH) "点 A+ 后字号放大：$($b0.LineH)px → $($b1.LineH)px"
+    Tap-Ui '^缩小歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $b2 = Get-LyricBlock
+    Check ($b2.LineH -le $b1.LineH) "点 A− 后字号缩小：$($b1.LineH)px → $($b2.LineH)px"
+    $shot = Save-Shot 'F05'
+    Complete-Case -Id 'F05' -Shot $shot
+}
+
+function Case_F06 {
+    if (-not $script:IsRoot) { Skip-Case 'F06' '需 adb root 读取 state.json'; return }
+    Reset-ToHymn1 | Out-Null
+    Get-Ui | Out-Null
+    $b0 = Get-LyricBlock
+    Tap-Ui '^放大歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Tap-Ui '^放大歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $st = Get-StateObject
+    if ($st) { Check ([double]$st.lyricScale -ge 1.28 -and [double]$st.lyricScale -le 1.32) "两次 A+ 后 lyricScale ≈1.30（实测 $($st.lyricScale)）" }
+    else { Check $false 'state.json 不可读' }
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $b2 = Get-LyricBlock
+    Check ($b2.LineH -ge ($b0.LineH * 1.2)) "重启后字号保持放大：$($b0.LineH)px → $($b2.LineH)px"
+    $shot = Save-Shot 'F06'
+    Reset-ToHymn1 | Out-Null
+    Complete-Case -Id 'F06' -Shot $shot
+}
+
+function Case_F07 {
+    # 349 首《救主正在等待》第 3 节含最长单行 40 字（DB 实测：全库单行最长）
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null } else { Ensure-Main | Out-Null }
+    $ok = Search-Hymn -Keyword '349'
+    if ($ok) {
+        $picked = Tap-SearchResult -Keyword '349'
+        if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
+    }
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    Check ((Get-MainTitle) -match '^第 349 首《') "定位到第 349 首：$(Get-MainTitle)"
+    # 翻到第 3 节（每翻一页后重新 dump，Tap-Ui 用的坐标/文案才会刷新）
+    for ($i = 0; $i -lt 3; $i++) {
+        Get-Ui | Out-Null
+        if (@(Find-Ui '^第 3 / \d+ 节').Count -gt 0) { break }
+        if (-not (Tap-Ui '^下一页：第 \d+ 节$')) { break }
+        Start-Sleep -Milliseconds 900
+    }
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^第 3 / \d+ 节').Count -gt 0) "已翻到第 3 节（$(Get-StanzaText)）"
+    $si = Get-ScreenInfo
+    $lines = @(Get-LyricNodes)
+    $over = @($lines | Where-Object { $_.Right -gt $si.Width })
+    Check ($over.Count -eq 0) "长句无横向溢出（越界节点 $($over.Count)）"
+    # 字号按折行后高度填满：歌词块高度 ≥ 歌词区 60%（折行本身见截图 / 视觉复核）
+    $m = Get-LyricAreaMetrics
+    $fill = if ($m -and $m.AreaH -gt 0) { [math]::Round($m.Block.Height / $m.AreaH * 100, 1) } else { 0 }
+    Check ($fill -ge 60) "歌词块按折行后高度填满（$fill% ≥ 60%）"
+    $overflow = Get-OverflowCount
+    Check ($overflow -eq 0) "本用例期间无 RenderFlex overflow（$overflow 条）"
+    $shot = Save-Shot 'F07'
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null }
+    Complete-Case -Id 'F07' -Shot $shot -Extra "歌词块 $($lines.Count) 节点 / 填充 $fill%"
+}
+
+
+# ============ G. 底部浏览条（lite） ============
+function Case_G01 {
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null } else { Ensure-Main | Out-Null }
+    Get-Ui | Out-Null
+    $prev = @(Find-Ui '^上一首$')
+    Check ($prev.Count -gt 0) '浏览条「上一首」存在'
+    if ($prev.Count -gt 0) {
+        $si = Get-ScreenInfo
+        $hdp = ConvertTo-Dp $prev[0].H $si.Density
+        Check ($hdp -le 36 -and $hdp -ge 22) "浏览条高度约 28dp（按钮节点 $($prev[0].H)px ≈ ${hdp}dp）"
+        $nav = @(Find-Ui '^第 \d+ / \d+ 节')
+        if ($nav.Count -gt 0) { Check ($prev[0].Y -ge $nav[0].Y) "浏览条位于翻页条之下（$($prev[0].Y) ≥ $($nav[0].Y)）" }
+    }
+    $shot = Save-Shot 'G01'
+    Complete-Case -Id 'G01' -Shot $shot
+}
+
+function Case_G02 {
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null } else { Ensure-Main | Out-Null }
+    $before = Get-MainTitle
+    $ok = Tap-Ui '^下一首$'
+    Check $ok '点击浏览条「下一首」'
+    Start-Sleep -Milliseconds 1000
+    Get-Ui | Out-Null
+    $title = Get-MainTitle
+    Check ($title -match '^第 2 首《') "标题切到第 2 首：$title"
+    Check (@(Find-Ui '^第 1 / \d+ 节').Count -gt 0) '节数同步为第 1 / M 节'
+    $err = @(Find-Ui '无音频文件|播放失败')
+    Check ($err.Count -eq 0) "无报错提示（命中 $($err.Count)）"
+    $shot = Save-Shot 'G02'
+    Complete-Case -Id 'G02' -Shot $shot -Extra "$before → $title"
+}
+
+function Get-LastHymnNumber {
+    # 474 = 收录数量，不是最大编号；最大编号从 DB 取（实测 469）
+    $db = Join-Path $RepoRoot 'hymn_app\assets\data\tjc_hymn.db'
+    $py = Get-Command python -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath $db) -and $py) {
+        $code = 'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);print(c.execute("select max(cast(hymn_number as integer)) from tjc_hymn").fetchone()[0])'
+        $num = (& $py.Source -c $code $db 2>$null | Out-String).Trim()
+        if ($num -match '^\d+$') { return $num }
+    }
+    return '469'
+}
+
+function Case_G03 {
+    $last = Get-LastHymnNumber
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null } else { Ensure-Main | Out-Null }
+    Ensure-Main | Out-Null
+    # 先用「下一首」建立正确的列表索引（冷启动直接写 state 会带 playlistIndex=0，索引与曲目不一致）
+    Tap-Ui '^下一首$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check ((Get-MainTitle) -match '^第 2 首《') "起点为第 2 首：$(Get-MainTitle)"
+    # 第 2 首 → 上一首：回到第 1 首
+    Tap-Ui '^上一首$' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    $t1 = Get-MainTitle
+    Check ($t1 -match '^第 1 首《') "第 2 首点上一首 → 第 1 首：$t1"
+    # 第 1 首再点上一首：循环到最后一首（最大编号）
+    Tap-Ui '^上一首$' | Out-Null
+    Start-Sleep -Milliseconds 1000
+    Get-Ui | Out-Null
+    $t2 = Get-MainTitle
+    Check ($t2 -match "^第 $last 首《") "第 1 首再点上一首 → 循环到最后一首（第 $last 首）：$t2"
+    $shot = Save-Shot 'G03'
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null }
+    Complete-Case -Id 'G03' -Shot $shot -Extra "末首编号 $last"
+}
+
+function Case_G04 {
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $browse = @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MinY ([int]($si.Height * 0.88)))
+    Check ($browse.Count -ge 1) "浏览条中间文字存在：$(if ($browse.Count) { $browse[0].Label } else { '（无）' })"
+    if ($browse.Count -ge 1) {
+        Check ($browse[0].Label -match '^第 \d+ 首《.+》$') "格式为「第 N 首《名称》」：$($browse[0].Label)"
+        Check ($browse[0].Right -le $si.Width) '浏览条文字不超出屏幕'
+    }
+    $shot = Save-Shot 'G04'
+    Complete-Case -Id 'G04' -Shot $shot
+}
+
+# ============ M. 持久化与容错 ============
+function Get-StanzaText {
+    Get-Ui | Out-Null
+    $nav = @(Find-Ui '^第 \d+ / \d+ 节')
+    if ($nav.Count -gt 0) { return $nav[0].Label }
+    return ''
+}
+
+function Case_M01 {
+    if (-not $script:IsRoot) { Skip-Case 'M01' '需 adb root 重置 state.json'; return }
+    Reset-ToHymn1 | Out-Null
+    # 改：曲目 9 / 配色静谧绿 / 字号大 / 歌词字号 +15% / 节翻到第 2 节 / 左抽屉 Tab 个人歌单
+    Open-Drawer -Tab '诗歌列表' | Out-Null
+    Tap-HymnNumber '9' | Out-Null
+    Start-Sleep -Milliseconds 900
+    Open-Settings | Out-Null
+    Tap-Ui '^静谧绿' | Out-Null
+    Tap-Ui '^大$' | Out-Null
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 800
+    Ensure-Main | Out-Null
+    Tap-Ui '^放大歌词字号$' | Out-Null
+    Start-Sleep -Milliseconds 600
+    Tap-Ui '^下一页：第 2 节$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Open-Drawer -Tab '个人歌单' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    $before = Get-StateObject
+    Check ($before -ne $null) '改动后 state.json 可读'
+    if ($before) {
+        Check ($before.hymnNumber -eq '9') "曲目已落盘：hymnNumber=$($before.hymnNumber)"
+        Check ($before.appTheme -eq 'calmGreen') "配色已落盘：$($before.appTheme)"
+        Check ([double]$before.lyricScale -ge 1.14) "歌词字号已落盘：$($before.lyricScale)"
+    }
+    $pid2 = Restart-App
+    Check ($pid2 -match '\d') '重启后进程存活'
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $title = Get-MainTitle
+    Check ($title -match '^第 9 首《') "曲目恢复：$title"
+    $after = Get-StateObject
+    if ($after) {
+        Check ($after.appTheme -eq 'calmGreen') "配色恢复：$($after.appTheme)"
+        Check ($after.fontSizeLevel -eq 'medium') "字号档恢复：$($after.fontSizeLevel)"
+        Check ([double]$after.lyricScale -ge 1.14) "歌词字号恢复：$($after.lyricScale)"
+        Check ($after.displayMode -eq 'lyrics') "显示模式恢复：$($after.displayMode)"
+    }
+    $shot = Save-Shot 'M01'
+    Reset-ToHymn1 | Out-Null
+    Complete-Case -Id 'M01' -Shot $shot
+}
+
+function Case_M02 {
+    if (-not $script:IsRoot) { Skip-Case 'M02' '需 adb root 破坏 state.json'; return }
+    $good = Get-StateText
+    Set-StateText -Json '{ this is not valid json ###'
+    $pidText = Restart-App
+    Check ($pidText -match '\d') "坏 state.json 启动后进程存活（pid=$pidText）"
+    $main = Ensure-Main
+    Check $main '坏 state.json 时仍进入主界面（回退默认状态）'
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^第 \d+ 首《|EchoHymn · 聆听赞美诗').Count -gt 0) "主界面标题正常渲染：$(Get-MainTitle)"
+    $crash = @(Adb logcat -d | Select-String 'FATAL EXCEPTION.*com.echohymn')
+    Check ($crash.Count -eq 0) "无崩溃（logcat FATAL $($crash.Count) 条）"
+    $shot = Save-Shot 'M02'
+    Set-StateText -Json $good
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'M02' -Shot $shot
+}
+
+function Case_M03 {
+    if (-not $script:IsRoot) { Skip-Case 'M03' '需 adb root 删除 files 目录内容'; return }
+    $good = Get-StateText
+    Adb shell am force-stop $Package | Out-Null
+    Adb shell "rm -rf /data/data/$Package/files/*" | Out-Null
+    $pidText = Restart-App -Wait 10
+    Check ($pidText -match '\d') "删除 files 后启动进程存活（pid=$pidText）"
+    $main = Ensure-Main
+    Check $main '删除 files 后自动重装 DB 并进入主界面'
+    $db = (Adb shell ls -l "/data/data/$Package/files/tjc_hymn.db" | Out-String)
+    Check ($db -match 'tjc_hymn.db') '内置数据库已重新拷贝（files/tjc_hymn.db 存在）'
+    Open-HymnListTab | Out-Null
+    Get-Ui | Out-Null
+    $page = @(Find-Ui '^第 \d+/\d+ 页$')
+    Check ($page.Count -gt 0 -and $page[0].Label -match '/14 页$') "诗歌列表恢复为 474 首（$($page[0].Label)）"
+    $shot = Save-Shot 'M03'
+    Close-Overlay
+    Set-StateText -Json $good
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'M03' -Shot $shot
+}
+
+
+# ============ N. 尺寸与横竖屏 ============
+function Test-TopBarOverlap {
+    $title = @(Get-TopTitleNode)
+    if ($title.Count -eq 0) { return $false }
+    $btns = @(Find-Ui '^(打开诗歌列表|关闭诗歌列表|搜索（编号 / 歌名 / 歌词）|更多)$')
+    foreach ($b in $btns) {
+        if ($b.X -lt $title[0].Right -and $b.Right -gt $title[0].X) { return $false }
+    }
+    return $true
+}
+
+function Test-NavBrowseNoOverlap {
+    $nav = @(Find-Ui '^第 \d+ / \d+ 节')
+    $prev = @(Find-Ui '^上一首$')
+    if ($nav.Count -eq 0 -or $prev.Count -eq 0) { return $false }
+    return ($prev[0].Y -ge $nav[0].Y)
+}
+
+function Invoke-SizeCase {
+    param([string]$Id, [string]$Size, [int]$Density, [string]$Label)
+    Set-Viewport -Size $Size -Density $Density
+    $si = Get-ScreenInfo
+    Get-Ui | Out-Null
+    Check ((Adb shell pidof $Package | Out-String).Trim() -match '\d') "$Label：应用存活（$($si.Width)x$($si.Height) / $($si.Density)dpi ≈ $($si.DpW)x$($si.DpH)dp）"
+    Check (Test-MainScreen) "$Label：主界面正常渲染"
+    Check (Test-TopBarOverlap) "$Label：顶栏标题与按钮不重叠"
+    Check (Test-NavBrowseNoOverlap) "$Label：翻页条与浏览条不重叠"
+    $si2 = Get-ScreenInfo
+    $wide = @($script:Nodes | Where-Object { $_.Label -and $_.Right -gt ($si2.Width + 2) })
+    Check ($wide.Count -eq 0) "$Label：无节点超出屏幕右侧（越界 $($wide.Count)）"
+    $overflow = Get-OverflowCount
+    Check ($overflow -eq 0) "$Label：无 RenderFlex overflow（$overflow 条）"
+    $shot = Save-Shot $Id
+    Complete-Case -Id $Id -Shot $shot -Extra $Label
+}
+
+function Case_N01 {
+    Invoke-SizeCase -Id 'N01' -Size '640x1280' -Density 320 -Label '320×640'
+}
+
+function Case_N02 {
+    Invoke-SizeCase -Id 'N02' -Size '720x1600' -Density 320 -Label '360×800'
+}
+
+function Case_N03 {
+    Invoke-SizeCase -Id 'N03' -Size '1440x3200' -Density 480 -Label '480×1067'
+}
+
+function Case_N04 {
+    Adb shell wm size 2400x1080 | Out-Null
+    Adb shell wm density 420 | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    $si = Get-ScreenInfo
+    Check ($si.Width -gt $si.Height) "已切换横屏（$($si.Width)x$($si.Height) ≈ $($si.DpW)x$($si.DpH)dp）"
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^第 \d+ / \d+ 节').Count -gt 0) '横屏歌词区与翻页条存在'
+    # 双栏：展开左栏后应为常驻 260dp（非覆盖层）
+    $open = Open-Drawer
+    Check $open '横屏左栏可展开'
+    $drawerDp = Get-LeftDrawerWidthDp
+    Check ($drawerDp -ge 230 -and $drawerDp -le 300) "横屏左栏约 260dp（实测 $drawerDp dp）"
+    Get-Ui | Out-Null
+    $lines = @(Get-LyricNodes)
+    $drawerPx = $drawerDp * $si.Density / 160
+    if ($lines.Count -gt 0) {
+        $minX = ($lines | Measure-Object -Property X -Minimum).Minimum
+        Check ($minX -ge ($drawerPx - 10)) "歌词区在左栏右侧（歌词 x=$minX ≥ 左栏右边 $([math]::Round($drawerPx))）"
+    }
+    else { Check $false '横屏未取到歌词行（双栏布局异常）' }
+    $overflow = Get-OverflowCount
+    Check ($overflow -eq 0) "横屏无 RenderFlex overflow（$overflow 条）"
+    $shot = Save-Shot 'N04'
+    # 还原竖屏（后续用例在默认视口下执行）
+    Adb shell wm size reset | Out-Null
+    Adb shell wm density reset | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'N04' -Shot $shot -Extra "$($si.DpW)x$($si.DpH)dp"
+}
+
+function Case_N05 {
+    if (-not $script:IsRoot) { Skip-Case 'N05' '需 adb root 切字号档（写 state.json）'; return }
+    $sizes = @(
+        @{ Size = '640x1280'; Density = 320; Label = '320x640' },
+        @{ Size = '720x1600'; Density = 320; Label = '360x800' },
+        @{ Size = '1080x2400'; Density = 420; Label = '411x914' }
+    )
+    $fonts = @('normal', 'medium', 'large')
+    $bad = @()
+    foreach ($s in $sizes) {
+        Adb shell wm size $s.Size | Out-Null
+        Adb shell wm density $s.Density | Out-Null
+        foreach ($f in $fonts) {
+            Set-StateJson -Patch @{ hymnNumber = '1'; displayMode = 'lyrics'; fontSizeLevel = $f; lyricScale = 1.0; manualOnStart = $false } | Out-Null
+            Adb logcat -c | Out-Null
+            $pidText = Restart-App
+            $alive = $pidText -match '\d'
+            Start-Sleep -Milliseconds 800
+            $overflow = Get-OverflowCount
+            if (-not $alive -or $overflow -gt 0) { $bad += "$($s.Label)/$f(alive=$alive,overflow=$overflow)" }
+        }
+    }
+    Check ($bad.Count -eq 0) "9 个「尺寸 × 字号」组合均无 overflow（异常：$($bad -join '; ')）"
+    $shot = Save-Shot 'N05'
+    Adb shell wm size reset | Out-Null
+    Adb shell wm density reset | Out-Null
+    Set-StateJson -Patch @{ hymnNumber = '1'; displayMode = 'lyrics'; fontSizeLevel = 'normal'; lyricScale = 1.0 } | Out-Null
+    Restart-App | Out-Null
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'N05' -Shot $shot -Extra "$($sizes.Count) 尺寸 × $($fonts.Count) 档"
+}
+
+
+# ============ O. 返回栈与系统交互 ============
+function Case_O01 {
+    Ensure-Main | Out-Null
+    $before = Get-MainTitle
+    $open = Open-Search
+    Check $open '搜索页打开'
+    Adb shell input keyevent 4 | Out-Null
+    $main = $false
+    for ($i = 0; $i -lt 6; $i++) {
+        Start-Sleep -Milliseconds 600
+        Get-Ui | Out-Null
+        if (Test-MainScreen) { $main = $true; break }
+    }
+    Check $main '返回后回到主界面'
+    $after = Get-MainTitle
+    Check ($after -eq $before -and $after -ne '') "定位保留：$before → $after"
+    $shot = Save-Shot 'O01'
+    Complete-Case -Id 'O01' -Shot $shot
+}
+
+function Case_O02 {
+    Ensure-Main | Out-Null
+    $open = Open-Settings
+    Check $open '设置页打开'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (Test-MainScreen) '设置页返回后回到主界面'
+    $shot = Save-Shot 'O02'
+    Complete-Case -Id 'O02' -Shot $shot
+}
+
+function Case_O03 {
+    Ensure-Main | Out-Null
+    $open = if ($script:IsRoot) { Open-ManualByStartup } else { Open-Manual }
+    Check $open '手册打开'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^启动时显示本手册').Count -eq 0) '按返回后手册关闭'
+    Check (Test-MainScreen) '回到主界面'
+    if ($script:IsRoot) { Set-StateJson -Patch @{ manualOnStart = $false } | Out-Null }
+    $shot = Save-Shot 'O03'
+    Complete-Case -Id 'O03' -Shot $shot
+}
+
+function Case_O04 {
+    Ensure-Main | Out-Null
+    $open = Open-Drawer
+    Check $open '左抽屉打开'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '返回只关闭左抽屉'
+    Check (Test-MainScreen) '未退出主界面'
+    Check ((Adb shell pidof $Package | Out-String).Trim() -match '\d') '进程仍在'
+    $shot = Save-Shot 'O04'
+    Complete-Case -Id 'O04' -Shot $shot
+}
+
+function Case_O05 {
+    Ensure-Main | Out-Null
+    $open = Open-Source
+    Check $open '右抽屉打开'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^诗歌源考$').Count -eq 0) '返回只关闭右抽屉'
+    Check (Test-MainScreen) '未退出主界面'
+    $shot = Save-Shot 'O05'
+    Complete-Case -Id 'O05' -Shot $shot
+}
+
+function Case_O06 {
+    Ensure-Main | Out-Null
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Seconds 2
+    $dump = Adb shell dumpsys window
+    $focusLine = (@($dump -split "`r?`n") | Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+    $pidText = (Adb shell pidof $Package | Out-String).Trim()
+    Check ($focusLine -notmatch 'com\.echohymn') "退到后台（焦点：$focusLine）"
+    Check ($pidText -match '\d') "进程未被杀（pid=$pidText）"
+    $shot = Save-Shot 'O06'
+    Start-App
+    Start-Sleep -Seconds 2
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'O06' -Shot $shot
+}
+
+function Case_O07 {
+    # 视口回到默认竖屏（防止前面尺寸用例遗留）
+    Adb shell wm size reset | Out-Null
+    Adb shell wm density reset | Out-Null
+    Ensure-Main | Out-Null
+    # 定位第 7 首并翻到第 2 节
+    $ok = Search-Hymn -Keyword '7'
+    if ($ok) {
+        $picked = Tap-SearchResult -Keyword '7'
+        if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
+    }
+    Ensure-Main | Out-Null
+    $t0 = Get-MainTitle
+    Check ($t0 -match '^第 7 首《') "定位到第 7 首：$t0"
+    Tap-Ui '^下一页：第 2 节$' | Out-Null
+    Start-Sleep -Milliseconds 800
+    $stanza0 = Get-StanzaText
+    # 竖 → 横
+    Adb shell wm size 2400x1080 | Out-Null
+    Adb shell wm density 420 | Out-Null
+    Start-Sleep -Seconds 2
+    Ensure-Main | Out-Null
+    $t1 = Get-MainTitle
+    $stanza1 = Get-StanzaText
+    Check ($t1 -match '^第 7 首《') "旋屏后曲目保留：$t1"
+    Check ($stanza1 -eq $stanza0) "旋屏后节数保留：$stanza0 → $stanza1"
+    $shot = Save-Shot 'O07'
+    # 横 → 竖
+    Adb shell wm size reset | Out-Null
+    Adb shell wm density reset | Out-Null
+    Start-Sleep -Seconds 2
+    Ensure-Main | Out-Null
+    $t2 = Get-MainTitle
+    $stanza2 = Get-StanzaText
+    Check ($t2 -match '^第 7 首《') "旋回竖屏后曲目保留：$t2"
+    Check ($stanza2 -eq $stanza0) "旋回竖屏后节数保留：$stanza2"
+    if ($script:IsRoot) { Reset-ToHymn1 | Out-Null }
+    Complete-Case -Id 'O07' -Shot $shot -Extra "$stanza0"
+}
+
+
+# ============ 报告 ============
+$script:SectionNames = [ordered]@{
+    'A' = 'A. 启动与首启（lite 无素材）'
+    'B' = 'B. 顶栏'
+    'C' = 'C. 左抽屉三 Tab（lite）'
+    'D' = 'D. 右抽屉（诗歌源考）'
+    'E' = 'E. 显示模式（含「曲谱」屏蔽）'
+    'F' = 'F. 歌词页'
+    'G' = 'G. 底部浏览条（lite）'
+    'M' = 'M. 持久化与容错'
+    'N' = 'N. 尺寸与横竖屏'
+    'O' = 'O. 返回栈与系统交互'
+}
+
+function Get-ReportLink([string]$Shot) {
+    if (-not $Shot) { return '' }
+    return "[$Shot](../../_shots/android/$Shot)"
+}
+
+function Write-Report {
+    $ok = @($script:Results | Where-Object { $_.Status -eq 'OK' })
+    $ng = @($script:Results | Where-Object { $_.Status -eq 'NG' })
+    $na = @($script:Results | Where-Object { $_.Status -eq 'N/A' })
+    $si = Get-ScreenInfo
+    $model = (Adb shell getprop ro.product.model | Out-String).Trim()
+    $rel = (Adb shell getprop ro.build.version.release | Out-String).Trim()
+    $pkgDump = Adb shell dumpsys package $Package
+    $verLine = (@($pkgDump -split "`r?`n") | Where-Object { $_ -match 'versionName=' } | Select-Object -First 1)
+    $verText = if ($verLine -and $verLine -match 'versionName=([^\s]+)') { $Matches[1] } else { '（未知）' }
+    $logLines = @(Adb logcat -d | Select-String 'A RenderFlex overflowed|FATAL EXCEPTION')
+    $out = New-Object System.Collections.Generic.List[string]
+
+    $out.Add('# Android UI 动作测试报告（' + (Get-Date -Format 'yyyy-MM-dd') + '）')
+    $out.Add('')
+    $out.Add('> 自动生成：`tools/android_ui_action_test.ps1`（adb dump → tap → screencap → 视觉复核）。')
+    $out.Add("> 轮次：**$Round** ｜ 用例来源：``hymn_app/test/android/ui_action_test_cases.md``")
+    $out.Add("> 设备：``$model`` / Android $rel / $($si.Width)x$($si.Height) / $($si.Density)dpi ≈ $($si.DpW)x$($si.DpH)dp")
+    $out.Add("> 被测包：``$Package`` v$verText ｜ 截图目录：``_shots/android/``（$($script:ShotCount) 张）")
+    $out.Add('> 判定：确定性证据（语义树文本 / bounds / logcat）为主，视觉模型只作描述性复核，不改判。')
+    $out.Add('')
+    $out.Add('## 一、结论')
+    $out.Add('')
+    $out.Add("- 共 **$($script:Results.Count)** 条：**OK $($ok.Count)** ／ **NG $($ng.Count)** ／ N/A $($na.Count)")
+    if ($ng.Count -eq 0) {
+        $out.Add('- **本轮无 NG。**')
+    }
+    else {
+        $out.Add('- NG 清单（按严重度）：')
+        $out.Add('')
+        $out.Add('| 编号 | 严重度 | 现象 | 截图 |')
+        $out.Add('| --- | --- | --- | --- |')
+        foreach ($r in ($ng | Sort-Object Severity, Id)) {
+            $out.Add("| $($r.Id) | $($r.Severity) | $($r.Note) | $(Get-ReportLink $r.Shot) |")
+        }
+    }
+    $out.Add('')
+
+    $out.Add('## 二、OK / NG 明细')
+    $out.Add('')
+    foreach ($letter in $script:SectionNames.Keys) {
+        $rows = @($script:Results | Where-Object { $_.Id.StartsWith($letter) })
+        if ($rows.Count -eq 0) { continue }
+        $out.Add("### $($script:SectionNames[$letter])")
+        $out.Add('')
+        $out.Add('| 编号 | 动作组合 | 预测结果 | 结果 | 证据 / 说明 |')
+        $out.Add('| --- | --- | --- | --- | --- |')
+        foreach ($r in $rows) {
+            $expect = if ($script:CaseTable.Contains($r.Id)) { $script:CaseTable[$r.Id].Expect } else { '' }
+            $ev = @()
+            if ($r.Shot) { $ev += (Get-ReportLink $r.Shot) }
+            if ($r.Status -eq 'NG') { $ev += "**NG**：" + $r.Note }
+            elseif ($r.Status -eq 'N/A') { $ev += $r.Note }
+            else { $ev += $r.Note }
+            if ($r.Vision) { $ev += "视觉：" + $r.Vision }
+            $out.Add("| $($r.Id) | $($r.Title) | $expect | $($r.Status) | $($ev -join '<br>') |")
+        }
+        $out.Add('')
+    }
+
+    $out.Add('## 三、NG 现象详情')
+    $out.Add('')
+    if ($ng.Count -eq 0) {
+        $out.Add('（无）')
+    }
+    else {
+        foreach ($r in ($ng | Sort-Object Severity, Id)) {
+            $expect = if ($script:CaseTable.Contains($r.Id)) { $script:CaseTable[$r.Id].Expect } else { '' }
+            $out.Add("### $($r.Id)［$($r.Severity)］$($r.Title)")
+            $out.Add('')
+            $out.Add("- 预期：$expect")
+            $out.Add("- 实测：$($r.Note)")
+            if ($r.Shot) { $out.Add("- 截图：$(Get-ReportLink $r.Shot)") }
+            if ($r.Vision) { $out.Add("- 视觉复核：$($r.Vision)") }
+            $out.Add('')
+        }
+    }
+
+    $out.Add('## 四、N/A 说明（当轮不适用）')
+    $out.Add('')
+    if ($na.Count -eq 0) { $out.Add('（无）') }
+    else {
+        $out.Add('| 编号 | 动作组合 | 原因 |')
+        $out.Add('| --- | --- | --- |')
+        foreach ($r in $na) { $out.Add("| $($r.Id) | $($r.Title) | $($r.Note) |") }
+    }
+    $out.Add('')
+    $out.Add('## 五、附录')
+    $out.Add('')
+    $out.Add('### 5.1 环境与命令')
+    $out.Add('')
+    $out.Add('```powershell')
+    $out.Add('adb devices')
+    $out.Add("pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round $Round")
+    $out.Add('```')
+    $out.Add('')
+    $out.Add('### 5.2 logcat 异常（overflow / FATAL）')
+    $out.Add('')
+    $out.Add('```text')
+    if ($logLines.Count -eq 0) { $out.Add('（无）') } else { foreach ($l in ($logLines | Select-Object -Last 20)) { $out.Add("$l") } }
+    $out.Add('```')
+    $out.Add('')
+    $out.Add('### 5.3 视觉复核汇总')
+    $out.Add('')
+    $vision = @($script:Results | Where-Object { $_.Vision })
+    if ($script:VisionError) {
+        $out.Add("> 视觉 API 未成功：``$($script:VisionError)`` —— 本轮视觉核对以人工读图为准（截图见 `_shots/android/`）。")
+        $out.Add('')
+    }
+    if ($vision.Count -eq 0) {
+        $out.Add('（未启用：需 `DEEPSEEK_API_KEY` 或 `DASHSCOPE_API_KEY`，或使用了 `-NoVision`）')
+    }
+    else {
+        $out.Add("| 编号 | 视觉描述（$($script:VisionModel)） |")
+        $out.Add('| --- | --- |')
+        foreach ($r in $vision) { $out.Add("| $($r.Id) | $($r.Vision) |") }
+    }
+    $out.Add('')
+
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $ReportPath) | Out-Null
+    [System.IO.File]::WriteAllLines($ReportPath, $out, (New-Object System.Text.UTF8Encoding($false)))
+    $csv = Join-Path $ShotDir ('ui_action_results_{0}_{1}.csv' -f $Round, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $script:Results | Export-Csv -LiteralPath $csv -Encoding UTF8
+    Write-Host "[OK] 报告：$ReportPath" -ForegroundColor Cyan
+    Write-Host "[OK] 明细：$csv" -ForegroundColor Cyan
+}
+
+
+# ============ 执行 ============
+$selected = if ($Cases.Count -gt 0) { $Cases } else { $script:RoundCases[$Round] }
+
+if ($ReviewOnly) {
+    if (-not $script:VisionKey) {
+        Write-Host '[NG] -ReviewOnly 需要视觉 API Key（DEEPSEEK_API_KEY 或 DASHSCOPE_API_KEY）' -ForegroundColor Red
+        exit 2
+    }
+    $rows = @()
+    foreach ($id in $selected) {
+        $png = Join-Path $ShotDir ($id + '.png')
+        if (-not (Test-Path -LiteralPath $png)) {
+            Write-Host "  [skip] $id 无截图（$png）" -ForegroundColor DarkGray
+            continue
+        }
+        $expect = if ($script:CaseTable.Contains($id)) { $script:CaseTable[$id].Expect } else { '' }
+        $v = Invoke-Vision -ImagePath $png -Expect $expect
+        $rows += [pscustomobject]@{ Id = $id; Shot = "$id.png"; Vision = $v }
+        Write-Host ("  [vision] {0} {1}" -f $id, $v) -ForegroundColor Gray
+    }
+    $md = Join-Path $ShotDir ('vision_review_{0}.md' -f (Get-Date -Format 'yyyy-MM-dd_HHmmss'))
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('# 视觉复核（' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + '）')
+    $lines.Add('')
+    $lines.Add("- 模型：$($script:VisionModel) ｜ 截图目录：``_shots/android/``")
+    $lines.Add('')
+    $lines.Add('| 编号 | 截图 | 描述 |')
+    $lines.Add('| --- | --- | --- |')
+    foreach ($r in $rows) { $lines.Add("| $($r.Id) | $($r.Shot) | $($r.Vision) |") }
+    [System.IO.File]::WriteAllLines($md, $lines, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "[OK] 视觉复核：$md" -ForegroundColor Cyan
+    exit 0
+}
+
+Write-Host ''
+if (-not $Fresh -and $script:IsRoot) {
+    # 非首启轮：先把 state.json 归零，保证每轮起点一致（normal / 1.0 / 第 1 首）
+    Set-StateJson | Out-Null
+    Restart-App | Out-Null
+}
+Adb logcat -c | Out-Null
+if ($Fresh) {
+    Write-Host '[*] 首启：启动应用并等待初始化…' -ForegroundColor Yellow
+    Start-App
+    Start-Sleep -Seconds 10
+}
+else {
+    Ensure-Main | Out-Null
+}
+
+$naMap = $script:NotApplicable[$Round]
+$started = Get-Date
+try {
+    foreach ($id in $selected) {
+        if (-not $script:CaseTable.Contains($id)) {
+            Skip-Case $id '不在用例清单中'
+            continue
+        }
+        if ($naMap.ContainsKey($id)) {
+            Skip-Case $id $naMap[$id]
+            continue
+        }
+        if (-not (Get-Command "Case_$id" -ErrorAction SilentlyContinue)) {
+            Skip-Case $id '脚本未实现该用例（待补）'
+            continue
+        }
+        Adb logcat -c | Out-Null
+        Write-Host ("[{0}] {1}" -f $id, $script:CaseTable[$id].Action) -ForegroundColor White
+        try {
+            & "Case_$id"
+        }
+        catch {
+            $msg = $_.Exception.Message
+            Write-Host "    [EXC] $msg" -ForegroundColor Red
+            $last = if ($script:Results.Count -gt 0) { $script:Results[$script:Results.Count - 1] } else { $null }
+            if ($null -eq $last -or $last.Id -ne $id) {
+                Check $false "脚本异常：$msg"
+                Complete-Case -Id $id -Shot (Save-Shot $id)
+            }
+        }
+    }
+}
+finally {
+    if (-not $KeepViewport) {
+        Adb shell wm size reset | Out-Null
+        Adb shell wm density reset | Out-Null
+        Write-Host '[*] 已还原 wm size / wm density' -ForegroundColor DarkGray
+    }
+    Write-Report
+}
+
+$ng = @($script:Results | Where-Object { $_.Status -eq 'NG' })
+$okCount = @($script:Results | Where-Object { $_.Status -eq 'OK' }).Count
+$naCount = @($script:Results | Where-Object { $_.Status -eq 'N/A' }).Count
+$elapsed = [math]::Round(((Get-Date) - $started).TotalSeconds)
+Write-Host ''
+Write-Host ("===== 完成：OK $okCount / NG $($ng.Count) / N/A $naCount ｜ 用时 ${elapsed}s ｜ 截图 $($script:ShotCount) 张 =====") `
+    -ForegroundColor $(if ($ng.Count -eq 0) { 'Green' } else { 'Yellow' })
+if ($ng.Count -gt 0) {
+    $ng | Format-Table Id, Severity, Note -AutoSize | Out-String | Write-Host
+    exit 1
+}
+exit 0

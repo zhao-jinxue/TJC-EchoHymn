@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-11-18 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`8889df2`
+**更新**：2026-11-23 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`c8f62b1` + 本轮（UI 动作测试）
 
 ## 当前
 
@@ -8,6 +8,8 @@
 - **release 主体**：`release/android/echohymn_android_<时间戳>_<sha>/EchoHymn-full-v1.9.12-<sha>.apk` —— **54.2 MB**（程序 + 数据库，无素材）
 - **installer**：`installer/output/android/` —— `EchoHymn-v1.9.12.apk` + 6 个数据包 + `SHA256SUMS.txt` + `BUILD-INFO.txt`
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
+- **UI 动作测试（lite 轮，2026-11-23）**：脚本 `tools/android_ui_action_test.ps1`；**OK 43 / NG 6 / N/A 3**（52 条）；
+  报告 `docs/Android/UI_TEST_REPORT_2026-11-23.md`；截图 `_shots/android/`（49 张）；NG 见下方阻塞表
 
 ## 架构定稿（2026-11）
 
@@ -42,8 +44,13 @@
 
 | 项 | 影响 | 需要谁 |
 | --- | --- | --- |
+| **P0 · `state.json` 启动后被删除（A05）** | 主题/字号/歌词字号/曲目/抽屉持久化间歇丢失；根因：`app_state_service` 固定 `state.json.tmp` + 「删目标再 rename」并发回退（双引擎初始化）→ 报告 §三补充 | 下轮修复 |
+| **P1 · 左抽屉选择诗歌后不自动收起（C02/C06）** | 抽屉覆盖主内容，需手点遮罩 | 下轮修复 |
+| **P1 · 搜索页按返回回不到主界面（O01）** | 需两次返回 / 直接退后台，定位与返回栈异常 | 下轮修复 |
+| **P1 · 旋屏后歌词节数回到第 1 节（O07）** | 旋屏丢失阅读位置（曲目保留正常） | 下轮修复 |
+| **P1 · lite 用户手册仅 8 节（A04，用例期望 9 节）** | 文案口径不一致 | 你定：补 1 节 or 改用例 |
 | **真机走查**（含 SAF 选包 / 素材自检按钮 / 通知栏卡片内容） | F-3 最后一项 | **你**（手动） |
-| 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声；DB 已做并发兜底 | 下轮排查（不阻塞） |
+| 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声；**已确认是 A05 P0 的触发条件**（并发写 state.json） | 与 P0 一并修复 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
 | 桌面 Windows 实机不退化验证（v1.9.12） | 桌面对齐 | 你抽空开一次 exe |
@@ -69,6 +76,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-11/2026-11-11_20-32-06.md`（任务 1~16）
-- UI 动作测试用例：`hymn_app/test/android/ui_action_test_cases.md`（A~O 约 70 条，v1.9.12 口径；
-  自动化执行脚本待建：`tools/android_ui_action_test.ps1`）
+- 当前日志卷：`docs/sessions/2026-11/2026-11-23_21-10-00.md`（UI 动作测试脚本 + lite 轮）
+- UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O）；执行
+  `pwsh -NoProfile -File tools/android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite`
+  （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `docs/Android/UI_TEST_REPORT_<日期>.md`）
