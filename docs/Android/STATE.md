@@ -70,3 +70,5 @@
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
 - 当前日志卷：`docs/sessions/2026-11/2026-11-11_20-32-06.md`（任务 1~16）
+- UI 动作测试用例：`hymn_app/test/android/ui_action_test_cases.md`（A~O 约 70 条，v1.9.12 口径；
+  自动化执行脚本待建：`tools/android_ui_action_test.ps1`）
