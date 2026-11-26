@@ -29,6 +29,7 @@
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Apk installer\output\android\EchoHymn-x64.apk -Fresh
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Cases A01,A02,B01 -Vision
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -ReviewOnly -Cases A02,B05,N01
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -RandomActions 200 -Seed 20261123
 
 .NOTES
     退出码：0 = 无 NG（N/A 不算 NG）；1 = 至少一条 NG；2 = 环境错误（无设备 / 无 adb）。
@@ -49,7 +50,9 @@ param(
     [int]$SettleMs = 700,
     [switch]$NoVision,
     [switch]$ReviewOnly,
-    [switch]$KeepViewport
+    [switch]$KeepViewport,
+    [int]$RandomActions = 0,
+    [int]$Seed = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -2063,8 +2066,125 @@ function Write-Report {
 }
 
 
+# ============ 随机动作（soak / 复测用） ============
+function Invoke-Soak {
+    param([int]$Count, [int]$SeedValue)
+    $rand = if ($SeedValue -gt 0) { [System.Random]::new($SeedValue) } else { [System.Random]::new() }
+    $log = New-Object System.Collections.Generic.List[string]
+    $fails = New-Object System.Collections.Generic.List[string]
+    $notes = New-Object System.Collections.Generic.List[string]
+    $shots = 0
+    $started = Get-Date
+    Ensure-Main | Out-Null
+    for ($i = 1; $i -le $Count; $i++) {
+        $si = Get-ScreenInfo
+        $kind = $rand.Next(0, 100)
+        if ($kind -lt 70) {
+            $x = $rand.Next([int]($si.Width * 0.08), [int]($si.Width * 0.92))
+            $y = $rand.Next([int]($si.Height * 0.12), [int]($si.Height * 0.88))
+            Adb shell input tap $x $y | Out-Null
+            $log.Add("$i`t tap($x,$y)")
+        }
+        elseif ($kind -lt 90) {
+            $dir = @('up', 'down', 'left', 'right')[$rand.Next(0, 4)]
+            $cx = [int]($si.Width * 0.5); $cy = [int]($si.Height * 0.5); $d = [int]($si.Height * 0.2)
+            switch ($dir) {
+                'up' { Adb shell input swipe $cx ($cy + $d) $cx ($cy - $d) 250 | Out-Null }
+                'down' { Adb shell input swipe $cx ($cy - $d) $cx ($cy + $d) 250 | Out-Null }
+                'left' { Adb shell input swipe ($cx + $d) $cy ($cx - $d) $cy 250 | Out-Null }
+                'right' { Adb shell input swipe ($cx - $d) $cy ($cx + $d) $cy 250 | Out-Null }
+            }
+            $log.Add("$i`t swipe($dir)")
+        }
+        else {
+            Adb shell input keyevent 4 | Out-Null
+            $log.Add("$i`t back")
+        }
+        Start-Sleep -Milliseconds 450
+
+        # 每 10 步：崩溃 / overflow / 前台状态检查 + 复位到主界面
+        if ($i % 10 -eq 0) {
+            $pidText = (Adb shell pidof $Package | Out-String).Trim()
+            if ($pidText -notmatch '\d') {
+                $fails.Add("第 $i 步后进程消失（pid 空）")
+                break
+            }
+            $overflow = Get-OverflowCount
+            if ($overflow -gt 0) { $fails.Add("第 $i 步后 RenderFlex overflow=$overflow") }
+            $focusDump = Adb shell dumpsys window
+            $focusLine = (@($focusDump -split "`r?`n") | Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+            if ($focusLine -notmatch 'com\.echohymn') {
+                # 随机动作里 BACK 会正常退到后台（O06 语义），不算失败，只记录并复位
+                $notes.Add("第 $i 步后应用退到后台（已复位）：$focusLine")
+                Start-App
+                Start-Sleep -Seconds 2
+                Get-Ui | Out-Null
+                if (-not (Test-MainScreen) -and -not (Ensure-Main)) {
+                    $fails.Add("第 $i 步后无法复位到主界面")
+                    break
+                }
+            }
+            Ensure-Main | Out-Null
+            if ($shots -lt 10) {
+                $shots++
+                Save-Shot ("soak_{0:D3}" -f $i) | Out-Null
+            }
+        }
+    }
+    $elapsed = [math]::Round(((Get-Date) - $started).TotalSeconds)
+    $seedText = if ($SeedValue -gt 0) { "$SeedValue" } else { '（随机）' }
+    $md = Join-Path $ShotDir ('soak_{0}_{1}.md' -f $(if ($SeedValue -gt 0) { $SeedValue } else { 'auto' }), (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('# 随机动作（soak）记录')
+    $lines.Add('')
+    $lines.Add("- 包名：$Package ｜ 步数：$Count ｜ 种子：$seedText ｜ 用时：${elapsed}s")
+    $lines.Add("- 结论：$(if ($fails.Count -eq 0) { '**通过**（无崩溃 / 无 overflow / 全程前台）' } else { "**失败**：$($fails.Count) 项" })")
+    $lines.Add('')
+    if ($fails.Count -gt 0) {
+        $lines.Add('## 失败项')
+        $lines.Add('')
+        foreach ($f in $fails) { $lines.Add("- $f") }
+        $lines.Add('')
+    }
+    if ($notes.Count -gt 0) {
+        $lines.Add('## 过程记录（非失败）')
+        $lines.Add('')
+        foreach ($n in $notes) { $lines.Add("- $n") }
+        $lines.Add('')
+    }
+    $lines.Add('## 动作序列')
+    $lines.Add('')
+    $lines.Add('```text')
+    foreach ($l in $log) { $lines.Add($l) }
+    $lines.Add('```')
+    [System.IO.File]::WriteAllLines($md, $lines, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "[soak] 记录：$md" -ForegroundColor Cyan
+    if ($fails.Count -gt 0) {
+        Write-Host "[soak] 失败 $($fails.Count) 项：$($fails -join '；')" -ForegroundColor Red
+        return 1
+    }
+    Write-Host "[soak] 通过（$Count 步，无崩溃 / 无 overflow）" -ForegroundColor Green
+    return 0
+}
+
+
 # ============ 执行 ============
 $selected = if ($Cases.Count -gt 0) { $Cases } else { $script:RoundCases[$Round] }
+
+if ($RandomActions -gt 0) {
+    Write-Host "===== 随机动作 soak（$RandomActions 步，种子 $Seed）=====" -ForegroundColor Cyan
+    if ($script:IsRoot) {
+        Set-StateJson -Patch @{ hymnNumber = '1'; displayMode = 'lyrics'; lyricScale = 1.0; manualOnStart = $false } | Out-Null
+        Restart-App | Out-Null
+    }
+    Adb logcat -c | Out-Null
+    $code = Invoke-Soak -Count $RandomActions -SeedValue $Seed
+    if (-not $KeepViewport) {
+        Adb shell wm size reset | Out-Null
+        Adb shell wm density reset | Out-Null
+    }
+    exit $code
+}
 
 if ($ReviewOnly) {
     if (-not $script:VisionKey) {

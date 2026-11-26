@@ -77,6 +77,8 @@
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
 - 当前日志卷：`docs/sessions/2026-11/2026-11-23_21-10-00.md`（UI 动作测试脚本 + lite 轮）
-- UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O）；执行
+- UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行
   `pwsh -NoProfile -File tools/android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite`
   （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `docs/Android/UI_TEST_REPORT_<日期>.md`）
+- 修复后复测：`hymn_app/test/android/ui_action_retest_cases.md`（缺陷复测 R01~R07 + 回归抽查 + 随机动作 soak）；
+  soak 命令 `… -RandomActions 200 -Seed 20261123`（产物 `_shots/android/soak_<种子>_<时间戳>.md`）
