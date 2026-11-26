@@ -9,7 +9,7 @@
 - **installer**：`installer/output/android/` —— `EchoHymn-v1.9.12.apk` + 6 个数据包 + `SHA256SUMS.txt` + `BUILD-INFO.txt`
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮，2026-11-23）**：脚本 `tools/android_ui_action_test.ps1`；**OK 43 / NG 6 / N/A 3**（52 条）；
-  报告 `docs/Android/UI_TEST_REPORT_2026-11-23.md`；截图 `_shots/android/`（49 张）；NG 见下方阻塞表
+  报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-23.md`；截图 `_shots/android/`（49 张）；NG 见下方阻塞表
 
 ## 架构定稿（2026-11）
 
@@ -79,6 +79,6 @@
 - 当前日志卷：`docs/sessions/2026-11/2026-11-23_21-10-00.md`（UI 动作测试脚本 + lite 轮）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行
   `pwsh -NoProfile -File tools/android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite`
-  （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `docs/Android/UI_TEST_REPORT_<日期>.md`）
+  （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `hymn_app/test/android/reports/UI_TEST_REPORT_<日期>.md`）
 - 修复后复测：`hymn_app/test/android/ui_action_retest_cases.md`（缺陷复测 R01~R07 + 回归抽查 + 随机动作 soak）；
   soak 命令 `… -RandomActions 200 -Seed 20261123`（产物 `_shots/android/soak_<种子>_<时间戳>.md`）

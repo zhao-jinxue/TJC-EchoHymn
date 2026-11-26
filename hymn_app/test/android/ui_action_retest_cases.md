@@ -1,6 +1,6 @@
 # EchoHymn Android UI 复测用例（缺陷修复后）
 
-> **用途**：2026-11-23 lite 轮查出 1×P0 + 4×P1（见 `docs/Android/UI_TEST_REPORT_2026-11-23.md`、`docs/Android/STATE.md`）。
+> **用途**：2026-11-23 lite 轮查出 1×P0 + 4×P1（见 `reports/UI_TEST_REPORT_2026-11-23.md`、`docs/Android/STATE.md`）。
 > 本文件是**修复后**的复测清单：① 缺陷逐条复测；② 关键路径回归抽查；③ **随机动作 soak**（枚举固定序列，可复现）。
 >
 > **前置**：被测 APK 与 `ui_action_test_cases.md` 同口径（lite 变体 x86_64 本地构建，或真机 arm64 安装包）；
@@ -8,6 +8,8 @@
 >
 > **判定**：结果填 `OK / NG`；NG 记「P0/P1 · 现象 + 截图 + 日志时间点」；随机动作只以
 > **崩溃 / RenderFlex overflow / 无法复位** 判负（BACK 退到后台属正常，仅记录）。
+>
+> **产物**：复测报告写 `reports/UI_RETEST_REPORT_<日期>.md`（与本目录的 lite 轮报告同层），截图 `_shots/android/retest_*.png`。
 
 ---
 

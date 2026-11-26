@@ -7,7 +7,7 @@
 > **填写说明**：实际结果填 **OK / NG / N/A**；NG 记「P0/P1 · 现象」+ 截图（`_shots/android/<编号>.png`）+ 日志时间点。
 >
 > **最近执行**：**2026-11-23 · lite 轮**（A/B/C/D/E/F/G/M/N/O，52 条）→ **OK 43 / NG 6 / N/A 3**
-> 报告：`docs/Android/UI_TEST_REPORT_2026-11-23.md` ｜ 脚本：`tools/android_ui_action_test.ps1` ｜ 截图：`_shots/android/`
+> 报告：`hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-23.md` ｜ 脚本：`tools/android_ui_action_test.ps1` ｜ 截图：`_shots/android/`
 > NG 已按 P0/P1 记入 `docs/Android/STATE.md`；**修复后按 [`ui_action_retest_cases.md`](ui_action_retest_cases.md) 复测**
 
 ---

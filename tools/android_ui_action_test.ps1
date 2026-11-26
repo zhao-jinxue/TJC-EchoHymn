@@ -5,7 +5,7 @@
 .DESCRIPTION
     用例来源：`hymn_app/test/android/ui_action_test_cases.md`（A~O 约 70 条）。
     本脚本把「dump 取节点 → 按节点中心 tap → 截图 → 断言」固化成可重复执行的一轮测试，
-    结果写入 `docs/Android/UI_TEST_REPORT_<日期>.md`，截图写入 `_shots/android/<编号>.png`。
+    结果写入 `hymn_app/test/android/reports/UI_TEST_REPORT_<日期>.md`，截图写入 `_shots/android/<编号>.png`。
 
     判定口径（遵循项目规则）：
       · 主判据 = **确定性证据**：UI 语义树文本 / 节点 bounds（尺寸、重叠）/ logcat 溢出与崩溃；
@@ -61,7 +61,9 @@ $Cases = @($Cases | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim(
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 if (-not $ShotDir) { $ShotDir = Join-Path $RepoRoot '_shots\android' }
 if (-not $ReportPath) {
-    $ReportPath = Join-Path $RepoRoot ('docs\Android\UI_TEST_REPORT_{0}.md' -f (Get-Date -Format 'yyyy-MM-dd'))
+    # 报告归入测试目录（与用例清单同层），不写进 docs/ 通用文档区
+    $reportDir = Join-Path $RepoRoot 'hymn_app\test\android\reports'
+    $ReportPath = Join-Path $reportDir ('UI_TEST_REPORT_{0}.md' -f (Get-Date -Format 'yyyy-MM-dd'))
 }
 if (-not $CaseFile) { $CaseFile = Join-Path $RepoRoot 'hymn_app\test\android\ui_action_test_cases.md' }
 New-Item -ItemType Directory -Force -Path $ShotDir | Out-Null
