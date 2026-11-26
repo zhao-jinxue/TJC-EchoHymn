@@ -90,6 +90,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // 标题栏「字号」按钮的锚点（弹出字号菜单定位用）
   final GlobalKey _fontButtonKey = GlobalKey();
 
+  /// 主内容区固定 GlobalKey（O07）：
+  /// 手机竖屏（`Stack` → `Positioned.fill`）与横屏（`Stack` → `Row` → `Expanded`）
+  /// 是**两套不同的父级结构**，旋屏时若没有 GlobalKey，`HymnDisplay` 的 Element
+  /// 会被销毁重建 → 当前歌词节次（`_page`）丢失、回到第 1 节。加 GlobalKey 后
+  /// Flutter 会把同一个 Element（连同 State）搬到新位置。
+  final GlobalKey _displayKey = GlobalKey(debugLabel: 'hymnDisplay');
+
   // ---- 左栏视图状态 ----
   LeftTab _leftTab = LeftTab.hymnList;
   int _restoredPlaylistIndex = -1;
@@ -1180,6 +1187,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // K10：歌词区不再固定 850 逻辑宽，改填满剩余空间——
     // 窗口放大时歌词区随之变宽变高（配合 HymnDisplay 的 LayoutBuilder 自适应字号）。
     final display = HymnDisplay(
+      // 固定 GlobalKey：旋屏（竖屏覆盖层 ↔ 横屏双栏）时保留歌词节次（O07）
+      key: _displayKey,
       audio: audio,
       repo: repo,
       initialMode: _currentDisplayMode,
