@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -15,6 +17,11 @@ import '../services/log_service.dart';
 ///
 /// 交互：输入回车即搜（**纯数字走编号定位**、中文走统一模糊搜索）；
 /// 单击 → `Navigator.pop(hymn)` 交给调用方播放；✕ / 系统返回 → 关闭。
+///
+/// 返回键（O01，2026-11-26）：搜索框自动聚焦 → Android 输入法弹起后，
+/// **第一次 BACK 会被输入法自己消费**（只收键盘、不派发给应用），用户要按两次
+/// 才回到主界面。这里在「输入法因返回键收起」的同一次手势内补一次页面返回，
+/// 做到**按一次返回即回主界面**（键盘未弹起时走标准 `Navigator.pop`）。
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key, required this.hymns});
 
@@ -24,17 +31,77 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage> {
+class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode();
   List<HymnSearchHit> _hits = const [];
   String _keyword = '';
 
+  /// 输入法当前是否显示（用于识别「第一次 BACK 被输入法吞掉」）
+  bool _imeVisible = false;
+
+  /// 本次输入法收起是**预期内**的（提交搜索时输入法自己收起），不算返回
+  bool _expectImeHide = false;
+  Timer? _expectImeHideTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
   @override
   void dispose() {
+    _expectImeHideTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// 提交搜索（回车 / 输入法「搜索」键）：输入法会自动收起，这次收起不是返回。
+  void _onSubmitted(String value) {
+    _expectImeHide = true;
+    _expectImeHideTimer?.cancel();
+    // 有些输入法提交后不收键盘 → 1 秒后作废标记，避免吞掉下一次真正的返回
+    _expectImeHideTimer =
+        Timer(const Duration(seconds: 1), () => _expectImeHide = false);
+    _runSearch(value);
+  }
+
+  /// 输入法从「显示」变「收起」= 用户按了返回键（Android 由输入法先消费），
+  /// 把这次返回补成「关闭搜索页」——见类注释（O01）。
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) return;
+    final view = View.maybeOf(context);
+    if (view == null) return;
+    final visible = MediaQueryData.fromView(view).viewInsets.bottom > 0;
+    final wasVisible = _imeVisible;
+    _imeVisible = visible;
+    if (wasVisible && !visible) {
+      if (_expectImeHide) {
+        // 提交搜索导致的收起：保持页面（否则搜完就被关掉）
+        _expectImeHide = false;
+        _expectImeHideTimer?.cancel();
+        return;
+      }
+      _closeAfterImeHidden();
+    }
+  }
+
+  Future<void> _closeAfterImeHidden() async {
+    // 稍等一拍：切后台 / 锁屏也会让输入法收起，那时不该关闭页面
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (!mounted) return;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) return;
+    final route = ModalRoute.of(context);
+    // 已经在返回途中（点返回箭头 / 选中结果 / ✕）不重复 pop
+    if (route == null || !route.isCurrent) return;
+    LogService.instance.info(LogTag.action, '搜索页：输入法被返回键收起 → 回到主界面');
+    Navigator.of(context).maybePop();
   }
 
   void _runSearch(String value) {
@@ -160,7 +227,7 @@ class _SearchPageState extends State<SearchPage> {
                       focusNode: _focus,
                       autofocus: true,
                       textInputAction: TextInputAction.search,
-                      onSubmitted: _runSearch,
+                      onSubmitted: _onSubmitted,
                       onChanged: (v) {
                         if (v.trim().isEmpty) _runSearch('');
                       },
