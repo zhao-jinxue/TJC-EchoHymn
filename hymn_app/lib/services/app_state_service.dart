@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'log_service.dart';
+
 /// 应用状态持久化：记住上次选择（锚点 = 当前播放/选择的诗歌及其上下文）
 ///
 /// v1.0.4：存储位置从 `%APPDATA%\com.example\echo_hymn\shared_preferences.json`
@@ -42,13 +44,86 @@ class AppStateService {
   /// 全局共享实例（跨模块单键更新时共用同一串行写队列）
   static final AppStateService shared = AppStateService();
 
-  /// 写队列：所有写入排队串行执行，避免并发写同一 tmp 文件导致文件损坏
-  Future<void> _writeChain = Future.value();
+  /// **仅单元测试用**：直接指定状态目录（跳过 `path_provider`），
+  /// 传 `null` 复位为「未初始化」。生产代码不调用。
+  static void debugSetDirForTest(String? dir) {
+    _dir = dir;
+  }
+
+  /// **仅单元测试用**：等待当前写队列全部落盘。
+  static Future<void> debugFlushWritesForTest() => _writeChain;
+
+  /// **进程级**写队列（static）：所有实例共用一条串行链。
+  ///
+  /// 2026-11-26（P0-A05）：原队列是**实例字段**——`main.dart` 里的
+  /// `AppStateService()` 与界面里的 `AppStateService.shared` 各持一条链，
+  /// 并发写同一个 `state.json.tmp`；rename 失败的回退分支又会「先删主文件
+  /// 再 rename」，于是 `state.json` 在启动后被整个删掉（数据丢失）。
+  static Future<void> _writeChain = Future.value();
+
+  /// rename 重试次数：全部失败即**放弃本次写入**（绝不动已存在的 state.json）
+  static const int _renameAttempts = 3;
 
   /// 状态文件路径（桌面 = exe 同级；移动端 = 应用私有目录）
   static String get _statePath => _dir == null
       ? _fileName
       : '$_dir${Platform.pathSeparator}$_fileName';
+
+  /// 本次写入专用的临时文件名：`state.json.<pid>_<microseconds>.tmp`
+  ///
+  /// **必须唯一**：固定 `state.json.tmp` 时，双引擎 / 双 isolate 并发写会互相
+  /// 覆盖、互相消费对方刚写好的临时文件（同类问题见 [DbBootstrap]）。
+  static String get _uniqueTmpPath =>
+      '$_statePath.${pid}_${DateTime.now().microsecondsSinceEpoch}.tmp';
+
+  /// 原子落盘：写唯一临时文件 → rename 覆盖目标。
+  ///
+  /// **失败绝不删除已存在的目标文件**：宁可本次不写（保留旧状态），也不能把
+  /// `state.json` 变成「不存在」（P0-A05 的教训）。
+  static Future<void> _writeAtomically(String json) async {
+    final target = File(_statePath);
+    final tmp = File(_uniqueTmpPath);
+    try {
+      await tmp.writeAsString(json, flush: true);
+    } catch (e) {
+      LogService.instance.warning(
+        LogTag.system,
+        'state.json 临时文件写入失败（放弃本次写入，保留原文件）',
+        detail: '$e',
+      );
+      await _deleteQuietly(tmp);
+      return;
+    }
+    for (var attempt = 1; attempt <= _renameAttempts; attempt++) {
+      try {
+        // POSIX（Android/iOS/Linux/macOS）rename 原子覆盖；Windows 由 Dart
+        // 内部转成覆盖式 MoveFileEx。
+        await tmp.rename(target.path);
+        return;
+      } catch (e) {
+        if (attempt >= _renameAttempts) {
+          LogService.instance.warning(
+            LogTag.system,
+            'state.json 写入失败（保留原文件，放弃本次写入）',
+            detail: '已重试 $attempt 次\n$e',
+          );
+          await _deleteQuietly(tmp);
+          return;
+        }
+        // 并发写者可能正在 rename：短暂等待后重试（**不删目标文件**）
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+    }
+  }
+
+  /// 清理本次写入的临时文件（失败可忽略，不影响下次启动）
+  static Future<void> _deleteQuietly(File file) async {
+    try {
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // 忽略
+    }
+  }
 
   Future<void> saveAll({
     required String leftTab,
@@ -88,8 +163,9 @@ class AppStateService {
       'lyricAutoMode': lyricAutoMode,
       'closeAction': closeAction,
     };
-    // 排队执行，串行写入，且异常不影响后续写入
-    _writeChain = _writeChain.then((_) => _doWrite(data)).catchError((_) {});
+    // 排队执行（进程级串行），且异常不影响后续写入
+    final json = const JsonEncoder.withIndent('  ').convert(data);
+    _writeChain = _writeChain.then((_) => _writeAtomically(json)).catchError((_) {});
     return _writeChain;
   }
 
@@ -103,38 +179,15 @@ class AppStateService {
         try {
           final json = jsonDecode(await file.readAsString());
           if (json is Map<String, dynamic>) data = Map<String, Object>.from(json);
-        } catch (_) {}
+        } catch (_) {
+          // 旧文件损坏：按空对象处理后补上本次键（M02 语义：不崩、回退默认）
+        }
       }
       data['manualOnStart'] = value;
       const encoder = JsonEncoder.withIndent('  ');
-      final tmp = File('$_statePath.tmp');
-      await tmp.writeAsString(encoder.convert(data), flush: true);
-      try {
-        await tmp.rename(file.path);
-      } catch (_) {
-        if (await file.exists()) await file.delete();
-        await tmp.rename(file.path);
-      }
+      await _writeAtomically(encoder.convert(data));
     }).catchError((_) {});
     return _writeChain;
-  }
-
-  Future<void> _doWrite(Map<String, Object> data) async {
-    final file = File(_statePath);
-    // 原子写：先写临时文件再替换，避免写一半损坏
-    // 用 2 空格缩进格式化输出，便于人工阅读/排查
-    final tmp = File('$_statePath.tmp');
-    const encoder = JsonEncoder.withIndent('  ');
-    await tmp.writeAsString(encoder.convert(data), flush: true);
-    // 直接 rename 覆盖；如目标存在且平台不允许覆盖，则先删再改名
-    try {
-      await tmp.rename(file.path);
-    } catch (_) {
-      if (await file.exists()) {
-        await file.delete();
-      }
-      await tmp.rename(file.path);
-    }
   }
 
   Future<AppState> load() async {
