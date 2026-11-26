@@ -1444,6 +1444,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else {
       _leftTab = LeftTab.hymnList;
     }
+    // 手机**竖屏**：左栏是覆盖层抽屉，选歌后自动收起（C02/C06），否则遮住
+    // 刚切到的歌词。横屏（≥600dp）左栏是常驻 260dp 双栏、桌面三栏同理 ——
+    // 两种形态都保持常驻，选歌不收起（布局语义不同，行为不变）。
+    final mq = MediaQuery.sizeOf(context);
+    if (mq.width < kMobileBreakpoint && mq.shortestSide < kMobileBreakpoint) {
+      if (_showLeft) {
+        LogService.instance.info(LogTag.action, '选歌后自动收起左侧抽屉');
+      }
+      _showLeft = false;
+    }
     setState(() {});
     _saveState();
   }
