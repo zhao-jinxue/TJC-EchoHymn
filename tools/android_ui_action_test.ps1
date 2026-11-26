@@ -785,7 +785,7 @@ function Case_A04 {
     Check $open '「启动时显示本手册」为开 → 启动自动弹出手册'
     Check ($auto.Count -gt 0) "应用日志记录自动弹出（$($auto.Count) 行）"
     $seen = @{}
-    $titles = @('打开与关闭手册', '主界面', '歌词、简谱与五线谱', '播放', '音频选择', '音频', '诗歌列表与歌单', '设置', '数据导入', '常见问题')
+    $titles = @('打开与关闭手册', '主界面', '歌词、简谱与五线谱', '阅读与浏览', '播放', '音频选择', '音频', '诗歌列表与歌单', '设置', '数据导入', '常见问题')
     $prevSig = ''
     for ($i = 0; $i -lt 12; $i++) {
         Get-Ui | Out-Null
@@ -804,13 +804,23 @@ function Case_A04 {
     Check (@(Find-Ui '^启动时显示本手册').Count -gt 0) '底部「启动时显示本手册」开关存在'
     $count = $seen.Count
     Check ($count -eq 9) "手册章节数 = 9（实测 $count：$($seen.Keys -join ' / ')）"
+    # 口径：A04「补 1 节」——第 4 节「阅读与浏览」（翻页条 / A−A+ / 上一首·下一首）
+    Check ($seen.ContainsKey('阅读与浏览')) '新增第 4 节「阅读与浏览」已出现'
     $compare = @(Find-Ui 'Android 版|桌面版|Windows 版|电脑版')
     Check ($compare.Count -eq 0) "无平台对比类文案（命中 $($compare.Count)）"
     $shot = Save-Shot 'A04'
-    # 关闭手册并把「启动时显示」关掉，避免影响后续用例
+    # 关闭手册并把「启动时显示」关掉 —— **走界面开关**（2026-11-26 复测修正）：
+    # 直接改 state.json 只改文件、改不了内存里的 ManualPrefs，后续 _saveState()
+    # 会把 manualOnStart 又写成 true，导致 A05 等重启用例被自动弹出的手册挡住。
+    Tap-Ui '^启动时显示本手册' | Out-Null
+    Start-Sleep -Milliseconds 800
+    if ($script:IsRoot) {
+        $stAfter = Get-StateObject
+        Check ($stAfter -ne $null -and $stAfter.manualOnStart -eq $false) `
+            "「启动时显示本手册」已关闭并落盘（manualOnStart=$($stAfter.manualOnStart)）"
+    }
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 600
-    if ($script:IsRoot) { Set-StateJson -Patch @{ manualOnStart = $false } | Out-Null }
     Complete-Case -Id 'A04' -Shot $shot -Extra "可见章节 $count"
 }
 
@@ -840,6 +850,13 @@ function Case_A05 {
     Check ($newPid -match '\d') '重启后进程存活'
     Start-Sleep -Seconds 2
     Get-Ui | Out-Null
+    # 手册跳「启动时显示本手册」为开时会全屏自动弹出（历史状态 / 首启默认）：
+    # 先按一次返回关掉它再断言主界面（A05 断言口径不变，2026-11-26 复测补充）
+    if (@(Find-Ui '^启动时显示本手册').Count -gt 0) {
+        Adb shell input keyevent 4 | Out-Null
+        Start-Sleep -Milliseconds 900
+        Get-Ui | Out-Null
+    }
     $title = Get-MainTitle
     Check ($title -match '^第 3 首《') "恢复曲目：$title"
     Check (@(Find-Ui '^诗歌列表$').Count -gt 0) '恢复左抽屉展开状态'
