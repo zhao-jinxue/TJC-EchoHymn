@@ -13,6 +13,9 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
     _start(),
     _mainScreen(),
     _displayMode(),
+    // 第 4 节：阅读与浏览（2026-11-26，A04「补 1 节」口径）——
+    // 翻页条 / 左右滑、A− / A+、底部上一首 / 下一首；音频形态同样适用
+    _reading(),
   ];
   if (variant != AudioVariant.lite) {
     sections.add(_playback());
@@ -53,6 +56,17 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('歌词：一页一节，底部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
         const GuideLine('点右上角「自动」后，歌词会随播放进度自动翻页。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
+      ],
+    );
+
+/// 阅读与浏览（A04「补 1 节」）：只讲有什么 / 怎么用 —— 不写平台对比、
+/// 不写技术术语；音频形态同样适用（翻页条 / 字号 / 上一首·下一首 都存在）。
+({String title, List<GuideLine> lines}) _reading() => (
+      title: '阅读与浏览',
+      lines: [
+        const GuideLine('底部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动切节。'),
+        const GuideLine('右上角「A− / A+」调歌词字号（80%~200%），设置自动记住。'),
+        const GuideLine('底部「上一首 / 下一首」切换诗歌。'),
       ],
     );
 
