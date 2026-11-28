@@ -117,7 +117,47 @@ adb shell am force-stop com.echohymn.app.lite
 > 测整轮时请**整类导入**（两个分卷都导）。
 
 
-## 六、怎么反馈
+## 六、中文输入（自动化测试用无界面 IME）
+
+> **为什么需要**：`adb shell input text` 只支持 ASCII（中文会抛 `NullPointerException`），
+> 而 H02/H03（中文标题 / 歌词搜索）必须有中文输入通道。
+> **ADBKeyboard 2.0 预编译包不可用**：它 targetSdk 33 且未带 `RECEIVER_EXPORTED`，
+> 在 Android 14+（本项目模拟器为 API 36）上广播收不到（实测输入框始终为空）。
+> 因此本项目自建一个**仅供测试**的最小 IME（不参与应用依赖、不打包进 APK）。
+
+- 包名 / 组件：`com.echohymn.adbime` / `com.echohymn.adbime/.TestIme`
+- 源码与构建目录：`_shots/adbime_build/`（`_shots/` 已 gitignore，不入库）
+- 协议与 ADBKeyboard 兼容：
+  - `adb shell am broadcast -a ADB_INPUT_B64 --es msg <UTF-8 文本的 base64>`（推荐，中文安全）
+  - `adb shell am broadcast -a ADB_INPUT_TEXT --es msg <ASCII 文本>`
+  - `adb shell am broadcast -a ADB_ACTION_SEARCH` / `ADB_CLEAR_TEXT`
+
+首次准备（换机 / 清空 `_shots/` 后）：
+
+```powershell
+# 1) 构建（复用 hymn_app 的 Gradle 9.1 + AGP 9.0.1）
+$env:ANDROID_HOME='D:\Android\Sdk'
+cd e:\EchoHymn\hymn_app\android
+.\gradlew.bat -p e:\EchoHymn\_shots\adbime_build assembleDebug
+
+# 2) 安装并启用
+adb install -r e:\EchoHymn\_shots\adbime_build\app\build\outputs\apk\debug\app-debug.apk
+adb shell ime enable com.echohymn.adbime/.TestIme
+adb shell ime set com.echohymn.adbime/.TestIme
+
+# 3) 验证（搜索框内应出现「恩典」）
+adb shell input tap 880 137                     # 打开搜索页
+adb shell am broadcast -a ADB_INPUT_B64 --es msg 5oGp5YW4
+```
+
+- 测试脚本会自动切换 / 还原输入法：`-Cases H02,H03`（`Use-UnicodeIme` → 广播输入 → `Restore-Ime`）；
+  未安装该 IME 时 H02/H03 记 **N/A** 并写明原因。
+- 注意：测试结束请把输入法还原成系统键盘（脚本已自动做；手工测试时
+  `adb shell ime set com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME`），
+  否则后续 `adb shell input text <ASCII>` 仍可用但键盘外观会变。
+
+
+## 七、怎么反馈
 
 按 **P0（崩溃/装不上/数据错乱）/ P1（功能不可用）/ P2（样式文案）** 记录，附机型 + 步骤 + 截图。
 

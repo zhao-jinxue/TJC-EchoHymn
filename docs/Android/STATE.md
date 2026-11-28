@@ -25,8 +25,16 @@
   **OK 10 / NG 1（I06 · P2）/ N/A 2（H02/H03 需中文 IME）**，411 s / 20 张截图；基线 commit `7502c41` + 自建 lite x64 包
   （55.6 MB），形态日志 `→ lite`；报告 `hymn_app/test/android/reports/LITE_HI_TEST_REPORT_2026-11-28.md`；
   主清单覆盖 **52 → 65 条已执行（OK 59 / NG 1 / N/A 5）**，剩 17 条属形态轮（J/K/L02~L04）
-- **I06（「关于」页）仍未修**：实测 `EchoHymn · 聆听赞美诗   v1.8.5（build 1）`，无形态/变体文案
-  （`settings_page.dart` L739 硬编码；⋮「关于」= 设置页）→ 记 **P2**，修复选项 A/B/C 见报告 §七（等你决定）
+- **lite 全量 65 条（2026-11-28 会话，当前基线）**：H/I 已并入 `-Round lite` 编排 → `-Fresh` 全量
+  **OK 62 / NG 0 / N/A 3**（1907 s / 71 张截图；N/A = E02/E03 需扫描图包、O08 需音频形态）；
+  报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28_full65.md`；logcat overflow/FATAL/ANR **0 命中**
+- **I06 已修（方案 A，2026-11-28）**：新增 `tools/gen_app_version.ps1`（`pubspec.yaml` → `lib/generated/app_version.dart`，
+  `-Check` 可校验），`build_android_release.ps1` / `publish_all.ps1` 构建前自动同步；关于页显示
+  `v1.9.12（build 13）` + `形态：读谱版（lite） · 无播放功能`（运行时 `AudioVariant`）；I06 由 NG → **OK**；
+  `flutter analyze` 0 issue + `flutter test` 83/83
+- **H02/H03 中文输入已打通（2026-11-28）**：自建**测试用**无界面 IME `com.echohymn.adbime/.TestIme`
+  （`am broadcast -a ADB_INPUT_B64` → `commitText`；源码/构建在 `_shots/adbime_build/`，步骤见 `TRIAL_GUIDE.md` §六）；
+  ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；实测 `恩典` → 50 条、`平安` → 83 条
 - **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— 阶段 0 ✅ 已完成
   → **下一步阶段 1/2/3 = piano / vocal / full**；含门禁、通道 A 导入、回填与收尾 Checklist；`I04/I06` 需在形态轮重测
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
@@ -76,8 +84,8 @@
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（2026-11-28 新增）；导入通道 = **A（应用内 SAF）**；建议**每会话跑 1 个形态**（含 1.4~2.55 GB 导入 + 手工 K/H/I/J/L 项）；脚本 `-Round piano/full` 编排项**未实现**，需先补或全程手工 |
-| ~~**H（搜索页 6 条）+ I（设置页 7 条）未覆盖**~~ | lite 覆盖缺口 | **✅ 已补 2026-11-28（阶段 0）**：`Case_H*/Case_I*` 已实现 → 13 条 **OK 10 / NG 1 / N/A 2**（`reports/LITE_HI_TEST_REPORT_2026-11-28.md`，411 s，20 张截图）；H02/H03 仍受中文输入限制（N/A，需 ADBKeyboard 或人工）；H/I **未并入** `-Round lite` 编排（保持 52 条基线，是否并入待定） |
-| **P2 · 「关于」页版本号 / 形态文案陈旧（I06）** | 用户可见版本信息不实（v1.8.5 vs 1.9.12），且看不到当前形态 | **未修**（等你决定）：`settings_page.dart` L739 硬编码；选项 **A**=从 `pubspec.yaml` 生成版本常量（无新依赖，推荐）/ **B**=`package_info_plus`（新增依赖）/ **C**=直接改字符串（下版复发）；证据 `LITE_HI_TEST_REPORT_2026-11-28.md` §七 + `_shots/android/I06.png` |
+| ~~**H（搜索页 6 条）+ I（设置页 7 条）未覆盖**~~ | lite 覆盖缺口 | **✅ 已补并全量通过（2026-11-28）**：`Case_H*/Case_I*` 已实现且**并入 `-Round lite`**（全量 65 条）→ **OK 62 / NG 0 / N/A 3**（`reports/UI_TEST_REPORT_2026-11-28_full65.md`）；H02/H03 中文输入走测试用 IME（`TRIAL_GUIDE.md` §六） |
+| ~~**P2 · 「关于」页版本号 / 形态文案陈旧（I06）**~~ | 用户可见版本信息不实（v1.8.5 vs 1.9.12），且看不到当前形态 | **✅ 已修 2026-11-28（方案 A）**：`tools/gen_app_version.ps1`（pubspec 单源 → `lib/generated/app_version.dart`）+ 关于页显示版本与 `形态：读谱版（lite）`；证据：I06 **OK**（全量轮）、`flutter analyze` 0 / `flutter test` 83/83 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
 | 桌面 Windows 实机不退化验证（v1.9.12） | 桌面对齐 | 你抽空开一次 exe |
@@ -92,6 +100,7 @@
 | NDK / CMake | `D:\Android\Sdk\ndk\28.2.13676358` · `cmake\3.22.1` |
 | AVD | `echohymn_phone36`（API 36；数据分区 16 GB / RAM 4 GB，用于大包验证） |
 | 后台构建 | `Start-Process` 会话 PATH 必须含 `System32` + Git，否则 flutter 报 `Unable to find git` |
+| 测试输入法（仅 UI 自动化） | `com.echohymn.adbime/.TestIme`（自建无界面 IME，`ADB_INPUT_B64` 广播注入中文）；源码/构建在 `_shots/adbime_build/`（gitignored），构建/安装见 `docs/Android/TRIAL_GUIDE.md` §六；ADBKeyboard 2.0 在 API 36 不可用（已卸载） |
 
 ## 最近里程碑
 
@@ -105,11 +114,11 @@
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
 - 当前日志卷：`docs/sessions/2026-11/2026-11-28_21-05-00.md`（阶段 0 lite 补 H/I：13 条 → 10 OK / 1 NG（I06·P2） / 2 N/A）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
-  再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，约 24 min）
+  再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行
   `pwsh -NoProfile -File tools/android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite`
   （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `hymn_app/test/android/reports/UI_TEST_REPORT_<日期>.md`）
-- H/I（搜索页 / 设置页）已脚本化：`… -Round lite -Cases H01,H02,H03,H04,H05,H06,I01,I02,I03,I04,I05,I06,I07`
-  （H02/H03 需中文 IME → 无 ADBKeyboard 时记 N/A；`-Round lite` 全量编排仍是 52 条，未含 H/I）
+- H/I（搜索页 / 设置页）已脚本化并**并入 `-Round lite` 全量**；单独跑：`… -Cases H01,H02,H03,H04,H05,H06,I01,I02,I03,I04,I05,I06,I07`
+  （H02/H03 中文走测试 IME；未安装时记 N/A 并写明原因）
 - 修复后复测：`hymn_app/test/android/ui_action_retest_cases.md`（缺陷复测 R01~R07 + 回归抽查 + 随机动作 soak）；
   soak 命令 `… -RandomActions 200 -Seed 20261123`（产物 `_shots/android/soak_<种子>_<时间戳>.md`）

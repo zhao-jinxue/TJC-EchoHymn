@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../app_feature.dart';
+import '../generated/app_version.dart';
 import '../models/hymn.dart';
 import '../platform/media_import.dart';
 import '../platform/pack_import.dart';
@@ -735,8 +736,17 @@ class SettingsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // 版本号来自 pubspec 单源（tools/gen_app_version.ps1 生成），禁止再硬编码
               Text(
-                'EchoHymn · 聆听赞美诗   v1.8.5（build 1）',
+                'EchoHymn · 聆听赞美诗   v$kAppVersion（build $kAppBuild）',
+                style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+              ),
+              const SizedBox(height: 6),
+              // 形态（I06 口径）：运行时能力检测优先（lite=读谱版 / piano / vocal / full）
+              // 本页整体在 MediaCapabilityProbe.importTick 的 ValueListenableBuilder 内 → 导入后即时刷新
+              Text(
+                '形态：${kAudioVariant.displayName}（${kAudioVariant.id}）'
+                '${kHasAudio ? '' : ' · 无播放功能'}',
                 style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
               ),
               const SizedBox(height: 6),

@@ -86,8 +86,7 @@ foreach ($line in (Get-Content -LiteralPath $CaseFile -Encoding UTF8)) {
 }
 if ($script:CaseTable.Count -eq 0) { throw "用例清单解析失败（0 条）：$CaseFile" }
 
-# 轮次编排（lite 轮 = A/B/C/D/E/F/G/M/N/O，保持 52 条基线；H、I 已实现 → 显式 -Cases H01…I07，
-# 是否并入 lite 全量待定；J/K/L 留待有素材轮）
+# 轮次编排（lite 轮 = A/B/C/D/E/F/G/M/N/O + H/I = **65 条全量基线**；J/K/L 需素材，见形态轮文档）
 $script:RoundCases = @{
     lite  = @(
         'A01', 'A02', 'A03', 'A04', 'A05',
@@ -99,7 +98,10 @@ $script:RoundCases = @{
         'G01', 'G02', 'G03', 'G04',
         'M01', 'M02', 'M03',
         'N01', 'N02', 'N03', 'N04', 'N05',
-        'O01', 'O02', 'O03', 'O04', 'O05', 'O06', 'O07', 'O08'
+        'O01', 'O02', 'O03', 'O04', 'O05', 'O06', 'O07', 'O08',
+        # 2026-11-28 阶段 0 补齐：H（搜索页 6）+ I（设置页 7）→ lite 全量 52 + 13 = 65 条
+        'H01', 'H02', 'H03', 'H04', 'H05', 'H06',
+        'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07'
     )
     piano = @('L02', 'J07', 'J01', 'J04', 'J05')
     full  = @('L03', 'K01', 'K02', 'K03')
@@ -2000,6 +2002,65 @@ function Get-BgSamplePoint {
     return [pscustomobject]@{ X = 15; Y = [int]($si.Height * 0.5) }
 }
 
+# ---- 中文输入通道（测试用无界面 IME，见 docs/Android/TRIAL_GUIDE.md §六）----
+# `adb shell input text` 不支持非 ASCII；这里用自建测试 IME（com.echohymn.adbime）接收
+# `am broadcast -a ADB_INPUT_B64 --es msg <base64>` 并 commitText（与 ADBKeyboard 协议兼容）。
+# 注意：ADBKeyboard 2.0 预编译包早于 RECEIVER_EXPORTED 修复，在 Android 14+ 收不到广播。
+$script:TestImeId = 'com.echohymn.adbime/.TestIme'
+
+function Get-DefaultIme {
+    return ((Adb shell settings get secure default_input_method) | Out-String).Trim()
+}
+
+function Test-UnicodeIme {
+    $list = (Adb shell ime list -a -s) | Out-String
+    return ($list -match [regex]::Escape($script:TestImeId))
+}
+
+function Use-UnicodeIme {
+    # 切到测试 IME；返回原 IME id（切失败返回 ''）
+    if (-not (Test-UnicodeIme)) { return '' }
+    $prev = Get-DefaultIme
+    if ($prev -eq $script:TestImeId) { return $prev }
+    Adb shell ime enable $script:TestImeId | Out-Null
+    Adb shell ime set $script:TestImeId | Out-Null
+    Start-Sleep -Milliseconds 900
+    return $prev
+}
+
+function Restore-Ime {
+    param([string]$ImeId)
+    if (-not $ImeId -or $ImeId -eq $script:TestImeId) { return }
+    Adb shell ime set $ImeId | Out-Null
+    Start-Sleep -Milliseconds 800
+}
+
+function Send-UnicodeText {
+    param([string]$Text)
+    # base64 走命令行参数，规避 adb shell 对非 ASCII 的编码破坏
+    $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($Text))
+    Adb shell am broadcast -a ADB_INPUT_B64 --es msg $b64 | Out-Null
+    Start-Sleep -Milliseconds 1200
+}
+
+function Search-HymnUnicode {
+    # 中文关键字：打开搜索页 → 聚焦输入框 → 广播输入 → 回车；返回关键字是否真的进了输入框
+    param([string]$Keyword)
+    if (-not (Open-Search)) { return $false }
+    $edit = @($script:Nodes | Where-Object { $_.Class -eq 'android.widget.EditText' } | Select-Object -First 1)
+    if ($edit.Count -gt 0) { Tap-Point -X $edit[0].CX -Y $edit[0].CY }
+    else { Tap-Ui '输入编号 / 歌名 / 歌词' | Out-Null }
+    Start-Sleep -Milliseconds 600
+    Send-UnicodeText -Text $Keyword
+    Get-Ui | Out-Null
+    $edit2 = @($script:Nodes | Where-Object { $_.Class -eq 'android.widget.EditText' } | Select-Object -First 1)
+    $entered = ($edit2.Count -gt 0 -and $edit2[0].Text -eq $Keyword)
+    Adb shell input keyevent 66 | Out-Null   # 回车触发搜索
+    Start-Sleep -Milliseconds 1800
+    Get-Ui | Out-Null
+    return $entered
+}
+
 function Case_H01 {
     Ensure-Main | Out-Null
     $ok = Search-Hymn -Keyword '249'
@@ -2020,11 +2081,63 @@ function Case_H01 {
 }
 
 function Case_H02 {
-    Skip-Case 'H02' '需中文 IME：adb shell input text 不支持非 ASCII；本轮未装 ADBKeyboard（硬约束要求先问用户）'
+    $prevIme = Use-UnicodeIme
+    if (-not $prevIme) {
+        Skip-Case 'H02' '中文输入不可用：缺少测试输入法 com.echohymn.adbime/.TestIme（见 docs/Android/TRIAL_GUIDE.md §六）'
+        return
+    }
+    try {
+        Ensure-Main | Out-Null
+        $entered = Search-HymnUnicode -Keyword '恩典'
+        Check $entered '中文标题关键字「恩典」已进入搜索框（广播输入）'
+        $rows = @($script:Nodes | Where-Object { $_.Label -match '^\d+\r?\n' })
+        Check ($rows.Count -ge 3) "列出匹配结果（可见 $($rows.Count) 行）"
+        $titleRows = @($rows | Where-Object { (($_.Label -split "`r?`n")[1]) -match '恩典' })
+        $names = @($titleRows | ForEach-Object { ($_.Label -split "`r?`n")[1] } | Select-Object -First 3)
+        Check ($titleRows.Count -ge 3) "歌名命中行 ≥3（实测 $($titleRows.Count)：$($names -join ' / ')）"
+        Check (@(Find-Ui '^共 50 条结果$').Count -gt 0) '页脚「共 50 条结果」（库内 3 首歌名 + 47 首歌词命中）'
+        $log = @(Get-AppLogMatch '关键字「恩典」→ 50 条' -Lines 120)
+        Check ($log.Count -gt 0) "应用日志记录搜索结果（$($log.Count) 行）"
+        $shot = Save-Shot 'H02'
+        Complete-Case -Id 'H02' -Shot $shot -Extra "可见 $($rows.Count) 行 / 共 50 条 / $($names -join ' / ')"
+    }
+    finally {
+        Adb shell input keyevent 4 | Out-Null
+        Start-Sleep -Milliseconds 800
+        Ensure-Main | Out-Null
+        Restore-Ime -ImeId $prevIme
+    }
 }
 
 function Case_H03 {
-    Skip-Case 'H03' '同 H02：歌词片段为中文，需中文 IME（本轮不装测试输入法）'
+    $prevIme = Use-UnicodeIme
+    if (-not $prevIme) {
+        Skip-Case 'H03' '中文输入不可用：缺少测试输入法 com.echohymn.adbime/.TestIme（同 H02）'
+        return
+    }
+    try {
+        Ensure-Main | Out-Null
+        $entered = Search-HymnUnicode -Keyword '平安'
+        Check $entered '中文歌词片段「平安」已进入搜索框（广播输入）'
+        Check (@(Find-Ui '^共 83 条结果$').Count -gt 0) '页脚「共 83 条结果」（库内 4 首歌名 + 79 首歌词命中）'
+        $rows = @($script:Nodes | Where-Object { $_.Label -match '^\d+\r?\n' })
+        $titleRows = @($rows | Where-Object { (($_.Label -split "`r?`n")[1]) -match '平安' })
+        $verseRows = @($rows | Where-Object {
+                (($_.Label -split "`r?`n")[1]) -notmatch '平安' -and ($_.Label -match '平安')
+            })
+        Check ($titleRows.Count -ge 1) "存在歌名命中行（$($titleRows.Count) 行）"
+        Check ($verseRows.Count -ge 1) "存在歌词命中行（$($verseRows.Count) 行，歌名不含关键字 → 双通道命中）"
+        $log = @(Get-AppLogMatch '关键字「平安」→ 83 条' -Lines 120)
+        Check ($log.Count -gt 0) "应用日志记录搜索结果（$($log.Count) 行）"
+        $shot = Save-Shot 'H03'
+        Complete-Case -Id 'H03' -Shot $shot -Extra "歌名命中 $($titleRows.Count) 行 / 歌词命中 $($verseRows.Count) 行 / 共 83 条"
+    }
+    finally {
+        Adb shell input keyevent 4 | Out-Null
+        Start-Sleep -Milliseconds 800
+        Ensure-Main | Out-Null
+        Restore-Ime -ImeId $prevIme
+    }
 }
 
 function Case_H04 {
@@ -2314,15 +2427,20 @@ function Case_I06 {
     Tap-ScrollTo 'EchoHymn · 聆听赞美诗' | Out-Null
     Get-Ui | Out-Null
     $node = @(Find-Ui 'EchoHymn · 聆听赞美诗')
+    # 整个「关于」分组在语义树里是一个合并节点（关于 / 版本行 / 形态行 / 致谢），
+    # 因此匹配时用完整标签，展示时只截取版本行与形态行
+    $nodeLabel = if ($node.Count -gt 0) { $node[0].Label } else { '' }
     $aboutText = ''
-    if ($node.Count -gt 0 -and $node[0].Label -match 'EchoHymn[^\r\n]*') { $aboutText = $Matches[0].Trim() }
+    if ($nodeLabel -match 'EchoHymn[^\r\n]*') { $aboutText = $Matches[0].Trim() }
+    $shapeLine = ''
+    if ($nodeLabel -match '形态：[^\r\n]*') { $shapeLine = $Matches[0].Trim() }
     $shot = Save-Shot 'I06'
     Check ($aboutText -match '1\.9\.12') "关于页版本号应为 1.9.12（实测：$aboutText）"
-    Check ($aboutText -match 'lite|读谱|形态|变体|鋼琴|钢琴|人聲|人声') "关于页应显示变体/形态信息（实测：$aboutText）"
+    Check ($shapeLine -match '读谱|形态|变体|lite|鋼琴|钢琴|人聲|人声') "关于页应显示变体/形态信息（实测：$shapeLine）"
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 700
     Ensure-Main | Out-Null
-    Complete-Case -Id 'I06' -Shot $shot -Extra "关于文案：$aboutText"
+    Complete-Case -Id 'I06' -Shot $shot -Extra "关于：$aboutText ｜ $shapeLine"
 }
 
 function Case_I07 {

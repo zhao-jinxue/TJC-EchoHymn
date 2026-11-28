@@ -63,6 +63,18 @@ Write-Sum '==============================================' -Color Cyan
 Write-Sum "  多平台发布开始  commit=$commitShort  分支=$branch  $ts" -Color Cyan
 Write-Sum '==============================================' -Color Cyan
 
+# ---- 版本常量（版本号单源 = hymn_app/pubspec.yaml；关于页读取生成文件）----
+$genVer = Join-Path $Root 'tools\gen_app_version.ps1'
+if (Test-Path $genVer) {
+    try {
+        & pwsh -NoProfile -ExecutionPolicy Bypass -File $genVer | Out-Host
+        Write-Sum '[*] 版本常量已同步（pubspec → lib/generated/app_version.dart）' -Color DarkGray
+    }
+    catch {
+        Write-Sum "[!] 版本常量生成失败（继续发布）：$($_.Exception.Message)" -Color Yellow
+    }
+}
+
 # 子任务表：名称 / 脚本 / 开关
 $jobs = @(
     @{ Name = 'Windows'; Script = 'publish_windows.ps1'; Skip = $SkipWindows },

@@ -45,6 +45,13 @@ $MinMb = @{ full = 70; piano = 66; vocal = 58; lite = 55 }
 
 Write-Host "===== 构建 $Variant（$TargetPlatform）=====" -ForegroundColor Cyan
 
+# ---- 0. 版本常量（版本号单源 = hymn_app/pubspec.yaml；关于页读取生成文件）----
+$genVer = Join-Path $Root 'tools\gen_app_version.ps1'
+if (Test-Path $genVer) {
+    & pwsh -NoProfile -ExecutionPolicy Bypass -File $genVer
+    if ($LASTEXITCODE -ne 0) { throw '版本常量生成失败，中止构建' }
+}
+
 # ---- 1. 同步素材（治本：杜绝"变体与内容错配"）----
 $sync = Join-Path $Root 'tools\sync_audio_samples.ps1'
 Write-Host '[*] 同步素材 ...' -ForegroundColor Cyan
