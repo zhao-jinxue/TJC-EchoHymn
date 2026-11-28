@@ -20,6 +20,9 @@
 - **形态专项用例（2026-11-28 新增，未执行）**：`hymn_app/test/android/piano_ui_action_test_cases.md` ·
   `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（通道 A 导入 + 版本差异速查 + 手工项清单）；
   注意脚本 `-Round piano/full` 的编排项**尚未实现**（会标 N/A），K/H/I/J/L 需手工跑，通用项复用 `-Round lite -Cases …`
+- **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— **阶段 0 = lite 补 H/I（13 条，无需素材）**
+  → 阶段 1/2/3 = piano / vocal / full；含门禁、通道 A 导入、`Case_H*/Case_I*` 补实现要点、回填与收尾 Checklist；
+  注明 `I04/I06` 随形态变化需在形态轮重测
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
