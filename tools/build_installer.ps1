@@ -30,13 +30,29 @@ $AppVersion = ($Pubspec | Select-String -Pattern '^version:\s*([\d\.]+)' | Selec
 if (-not $AppVersion) { throw "无法从 pubspec.yaml 解析版本号" }
 Write-Host "应用版本: $AppVersion"
 
-# 2) 定位 release 包（默认取最新一个）
+# 2) 定位 release 包（默认取 `release\windows\` 下最新一个；旧布局 `release\` 兜底）
+#    ⚠️ 2026-09-13 目录按平台分层后，Windows 产物在 release\windows\echohymn_win_*，
+#    旧逻辑只找 release\ 根 → 返回空 → $RelPath 退化成整个 release\（会去 stage 全部平台产物）。
 if (-not $ReleaseDir) {
-    $ReleaseDir = (Get-ChildItem (Join-Path $Root "release") -Directory -Filter "echohymn_win_*" |
-        Sort-Object Name -Descending | Select-Object -First 1).Name
+    $winBase = Join-Path $Root "release\windows"
+    $legacyLayout = $false
+    if (-not (Test-Path $winBase)) {
+        $winBase = Join-Path $Root "release"
+        $legacyLayout = $true
+    }
+    $latest = Get-ChildItem $winBase -Directory -Filter "echohymn_win_*" |
+        Sort-Object Name -Descending | Select-Object -First 1
+    if (-not $latest) {
+        throw "未找到 Windows release 目录（$winBase\echohymn_win_*）——请先发布，或显式传 -ReleaseDir"
+    }
+    $ReleaseDir = if ($legacyLayout) { $latest.Name } else { "windows\$($latest.Name)" }
 }
 $RelPath = Join-Path $Root "release\$ReleaseDir"
 if (-not (Test-Path $RelPath)) { throw "release 目录不存在: $RelPath" }
+# 防御：必须是「单个 release 目录」（含 data 子目录），否则会误 stage 整棵 release 树
+if (-not (Test-Path (Join-Path $RelPath "data"))) {
+    throw "release 目录缺少 data 子目录（-ReleaseDir 需指向单个产物目录，如 windows\echohymn_win_<时间戳>_<sha>）: $RelPath"
+}
 Write-Host "载荷来源: $RelPath"
 
 # 3) 简体中文语言文件（仓库内已固化官方 6.5.0+ 简体中文 isl，维护者 Zhenghan Yang/Kira；
