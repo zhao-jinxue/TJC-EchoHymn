@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-11-28 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`git log -1`（2026-11-28：lite 轮全量 52 条回归）
+**更新**：2026-11-28 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`git log -1`（2026-11-28：阶段 0 lite 补 H/I 覆盖）
 
 ## 当前
 
@@ -19,10 +19,16 @@
   （`_shots/android/piano_form_probe.png`；方法见 `docs/Android/TRIAL_GUIDE.md` §五）→ **piano / vocal / full 可在模拟器本地构造验证，无需真机、无需换包**
 - **形态专项用例（2026-11-28 新增，未执行）**：`hymn_app/test/android/piano_ui_action_test_cases.md` ·
   `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（通道 A 导入 + 版本差异速查 + 手工项清单）；
-  注意脚本 `-Round piano/full` 的编排项**尚未实现**（会标 N/A），K/H/I/J/L 需手工跑，通用项复用 `-Round lite -Cases …`
-- **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— **阶段 0 = lite 补 H/I（13 条，无需素材）**
-  → 阶段 1/2/3 = piano / vocal / full；含门禁、通道 A 导入、`Case_H*/Case_I*` 补实现要点、回填与收尾 Checklist；
-  注明 `I04/I06` 随形态变化需在形态轮重测
+  注意脚本 `-Round piano/full` 的编排项**尚未实现**（会标 N/A）：J/K/L 需手工跑，**H/I 已脚本化**（`-Cases H01…I07`），通用项复用 `-Round lite -Cases …`
+- **阶段 0 完成（lite 补 H/I，2026-11-28 会话）**：`tools/android_ui_action_test.ps1` 新增 `Case_H01~H06` / `Case_I01~I07`
+  （含 `Tap-SearchClear` 定位输入框「✕」、截图取色 `Get-ShotPixelHex`、配色行横向滑动寻址等 helper）→
+  **OK 10 / NG 1（I06 · P2）/ N/A 2（H02/H03 需中文 IME）**，411 s / 20 张截图；基线 commit `7502c41` + 自建 lite x64 包
+  （55.6 MB），形态日志 `→ lite`；报告 `hymn_app/test/android/reports/LITE_HI_TEST_REPORT_2026-11-28.md`；
+  主清单覆盖 **52 → 65 条已执行（OK 59 / NG 1 / N/A 5）**，剩 17 条属形态轮（J/K/L02~L04）
+- **I06（「关于」页）仍未修**：实测 `EchoHymn · 聆听赞美诗   v1.8.5（build 1）`，无形态/变体文案
+  （`settings_page.dart` L739 硬编码；⋮「关于」= 设置页）→ 记 **P2**，修复选项 A/B/C 见报告 §七（等你决定）
+- **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— 阶段 0 ✅ 已完成
+  → **下一步阶段 1/2/3 = piano / vocal / full**；含门禁、通道 A 导入、回填与收尾 Checklist；`I04/I06` 需在形态轮重测
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
@@ -70,7 +76,8 @@
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（2026-11-28 新增）；导入通道 = **A（应用内 SAF）**；建议**每会话跑 1 个形态**（含 1.4~2.55 GB 导入 + 手工 K/H/I/J/L 项）；脚本 `-Round piano/full` 编排项**未实现**，需先补或全程手工 |
-| **H（搜索页 6 条）+ I（设置页 7 条）未覆盖** | lite 形态本可测，属真实覆盖缺口（非分工问题） | 2026-11-28 已在 `ui_action_test_cases.md` 标注「待测（lite 可测）」；原因：脚本无 `Case_H*/Case_I*`、lite 轮 52 条编排不含本组；`H02/H03` 需中文输入（`adb input text` 不支持非 ASCII）→ 人工或用 IME 注入；建议下个 lite 会话补测或补脚本 |
+| ~~**H（搜索页 6 条）+ I（设置页 7 条）未覆盖**~~ | lite 覆盖缺口 | **✅ 已补 2026-11-28（阶段 0）**：`Case_H*/Case_I*` 已实现 → 13 条 **OK 10 / NG 1 / N/A 2**（`reports/LITE_HI_TEST_REPORT_2026-11-28.md`，411 s，20 张截图）；H02/H03 仍受中文输入限制（N/A，需 ADBKeyboard 或人工）；H/I **未并入** `-Round lite` 编排（保持 52 条基线，是否并入待定） |
+| **P2 · 「关于」页版本号 / 形态文案陈旧（I06）** | 用户可见版本信息不实（v1.8.5 vs 1.9.12），且看不到当前形态 | **未修**（等你决定）：`settings_page.dart` L739 硬编码；选项 **A**=从 `pubspec.yaml` 生成版本常量（无新依赖，推荐）/ **B**=`package_info_plus`（新增依赖）/ **C**=直接改字符串（下版复发）；证据 `LITE_HI_TEST_REPORT_2026-11-28.md` §七 + `_shots/android/I06.png` |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
 | 桌面 Windows 实机不退化验证（v1.9.12） | 桌面对齐 | 你抽空开一次 exe |
@@ -96,11 +103,13 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-11/2026-11-28_17-28-29.md`（lite 轮全量 52 条回归：48 OK / 1 NG（E05） / 3 N/A）
+- 当前日志卷：`docs/sessions/2026-11/2026-11-28_21-05-00.md`（阶段 0 lite 补 H/I：13 条 → 10 OK / 1 NG（I06·P2） / 2 N/A）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，约 24 min）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行
   `pwsh -NoProfile -File tools/android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite`
   （`-Fresh -Apk <x64 lite apk>` 可首启；报告自动写 `hymn_app/test/android/reports/UI_TEST_REPORT_<日期>.md`）
+- H/I（搜索页 / 设置页）已脚本化：`… -Round lite -Cases H01,H02,H03,H04,H05,H06,I01,I02,I03,I04,I05,I06,I07`
+  （H02/H03 需中文 IME → 无 ADBKeyboard 时记 N/A；`-Round lite` 全量编排仍是 52 条，未含 H/I）
 - 修复后复测：`hymn_app/test/android/ui_action_retest_cases.md`（缺陷复测 R01~R07 + 回归抽查 + 随机动作 soak）；
   soak 命令 `… -RandomActions 200 -Seed 20261123`（产物 `_shots/android/soak_<种子>_<时间戳>.md`）

@@ -86,7 +86,8 @@ foreach ($line in (Get-Content -LiteralPath $CaseFile -Encoding UTF8)) {
 }
 if ($script:CaseTable.Count -eq 0) { throw "用例清单解析失败（0 条）：$CaseFile" }
 
-# 轮次编排（lite 轮 = A/B/C/D/E/F/G/M/N/O；H/I/J/K/L 留待有素材轮）
+# 轮次编排（lite 轮 = A/B/C/D/E/F/G/M/N/O，保持 52 条基线；H、I 已实现 → 显式 -Cases H01…I07，
+# 是否并入 lite 全量待定；J/K/L 留待有素材轮）
 $script:RoundCases = @{
     lite  = @(
         'A01', 'A02', 'A03', 'A04', 'A05',
@@ -119,6 +120,7 @@ $script:NotApplicable = @{
 # NG 严重度（默认 P1；崩溃/无法启动/数据丢失类记 P0）
 $script:SeverityOf = @{
     A01 = 'P0'; A05 = 'P0'; M02 = 'P0'; M03 = 'P0'
+    I06 = 'P2'   # 关于页文案（版本号/形态口径）陈旧：用户可见但不影响功能
 }
 
 Write-Host "===== Android UI 动作测试（$Round 轮）=====" -ForegroundColor Cyan
@@ -1938,6 +1940,430 @@ function Case_O07 {
 }
 
 
+# ============ H. 搜索页（lite 可测；H02/H03 需中文 IME） ============
+function Get-SearchEditNode {
+    # 搜索页输入框（android.widget.EditText）；顺带刷新语义树
+    Get-Ui | Out-Null
+    return @($script:Nodes | Where-Object { $_.Class -eq 'android.widget.EditText' } | Select-Object -First 1)
+}
+
+function Tap-SearchClear {
+    # 输入框内「✕」清空：无文案的 clickable 节点，位于 EditText 右侧且落在顶栏高度内
+    # （2026-11-28 实测：bounds [873,113][920,160]；外层「关闭」按钮有 content-desc=关闭，不会误中）
+    $si = Get-ScreenInfo
+    $edit = Get-SearchEditNode
+    if (-not $edit) { return $false }
+    $minW = 10 * $si.Density / 160
+    $maxW = 40 * $si.Density / 160
+    $cands = @($script:Nodes | Where-Object {
+            $_.Clickable -and -not $_.Label -and
+            $_.X -ge $edit.Right -and
+            $_.CY -lt ($si.Height * 0.12) -and
+            $_.W -ge $minW -and $_.W -le $maxW
+        } | Sort-Object X)
+    if ($cands.Count -eq 0) { return $false }
+    Tap-Point -X $cands[0].CX -Y $cands[0].CY
+    Start-Sleep -Milliseconds 700
+    return $true
+}
+
+function Get-ShotPixelHex {
+    # 截图取色（确定性证据：配色/主题是否即时生效）；不依赖视觉模型
+    param([string]$Path, [int]$X, [int]$Y)
+    if (-not (Test-Path -LiteralPath $Path)) { return '' }
+    Add-Type -AssemblyName System.Drawing
+    $bmp = [System.Drawing.Bitmap]::FromFile($Path)
+    try {
+        $c = $bmp.GetPixel($X, $Y)
+        return ('#{0:X2}{1:X2}{2:X2}' -f [int]$c.R, [int]$c.G, [int]$c.B)
+    }
+    finally { $bmp.Dispose() }
+}
+
+function Get-ColorDiff {
+    # RGB 三通道绝对差之和（0 = 完全一致；用于容忍个别设备的轻微色彩管理差异）
+    param([string]$Actual, [string]$Expect)
+    if ($Actual -notmatch '^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$') { return 999 }
+    $ar = [Convert]::ToInt32($Matches[1], 16)
+    $ag = [Convert]::ToInt32($Matches[2], 16)
+    $ab = [Convert]::ToInt32($Matches[3], 16)
+    if ($Expect -notmatch '^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$') { return 999 }
+    $er = [Convert]::ToInt32($Matches[1], 16)
+    $eg = [Convert]::ToInt32($Matches[2], 16)
+    $eb = [Convert]::ToInt32($Matches[3], 16)
+    return ([math]::Abs($ar - $er) + [math]::Abs($ag - $eg) + [math]::Abs($ab - $eb))
+}
+
+function Get-BgSamplePoint {
+    # 页面背景取样点：左侧留白（各卡片有 16dp 横向 padding），纵向居中（避开状态栏/底部系统手势条）
+    $si = Get-ScreenInfo
+    return [pscustomobject]@{ X = 15; Y = [int]($si.Height * 0.5) }
+}
+
+function Case_H01 {
+    Ensure-Main | Out-Null
+    $ok = Search-Hymn -Keyword '249'
+    Check $ok '打开搜索页并输入编号 249'
+    $rows = @($script:Nodes | Where-Object { $_.Label -match '^249\r?\n' })
+    Check ($rows.Count -eq 1) "编号定位得到 1 行结果（实测 $($rows.Count) 行）"
+    if ($rows.Count -ge 1) {
+        Check ($rows[0].Label -match '灵洗各人') '结果行含该首歌名「灵洗各人」'
+    }
+    Check (@(Find-Ui '^共 1 条结果$').Count -gt 0) '页脚「共 1 条结果」'
+    Check (@(Find-Ui '^未找到匹配的诗歌$').Count -eq 0) '非空态（未出现「未找到匹配的诗歌」）'
+    $log = @(Get-AppLogMatch '搜索（编号定位）' -Lines 120)
+    Check ($log.Count -gt 0) "应用日志「搜索（编号定位）」（$($log.Count) 行）"
+    $shot = Save-Shot 'H01'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'H01' -Shot $shot -Extra '编号输入 → 精确单行（定位语义）'
+}
+
+function Case_H02 {
+    Skip-Case 'H02' '需中文 IME：adb shell input text 不支持非 ASCII；本轮未装 ADBKeyboard（硬约束要求先问用户）'
+}
+
+function Case_H03 {
+    Skip-Case 'H03' '同 H02：歌词片段为中文，需中文 IME（本轮不装测试输入法）'
+}
+
+function Case_H04 {
+    Ensure-Main | Out-Null
+    Search-Hymn -Keyword '249' | Out-Null
+    $tap = Tap-SearchResult -Keyword '249'
+    Check $tap '点击搜索结果行'
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Check (Test-MainScreen) '点击结果后回到主界面'
+    $title = Get-MainTitle
+    Check ($title -match '^第 249 首《') "主界面切到该首：$title"
+    $log = @(Get-AppLogMatch '搜索命中浏览' -Lines 80)
+    Check ($log.Count -gt 0) "应用日志「搜索命中浏览」（lite = 浏览不播放，$($log.Count) 行）"
+    Check (@(Find-Ui '^上一首$').Count -gt 0) '底部 28dp 浏览条仍在（上一首 / 下一首）'
+    Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放控件（lite 无播放条）'
+    Check (@(Find-Ui '^(鋼琴版|人聲版)$').Count -eq 0) '无版本按钮（lite 单形态）'
+    $shot = Save-Shot 'H04'
+    Complete-Case -Id 'H04' -Shot $shot -Extra $title
+}
+
+function Case_H05 {
+    Ensure-Main | Out-Null
+    Search-Hymn -Keyword 'zzz' | Out-Null
+    Check (@(Find-Ui '^未找到匹配的诗歌$').Count -gt 0) '空态「未找到匹配的诗歌」'
+    Check (@(Find-Ui '^共 0 条结果$').Count -gt 0) '页脚「共 0 条结果」'
+    Check (@(Find-Ui '^zzz\r?\n').Count -eq 0) '无结果行'
+    $log = @(Get-AppLogMatch '关键字「zzz」→ 0 条' -Lines 80)
+    Check ($log.Count -gt 0) "应用日志「关键字「zzz」→ 0 条」（$($log.Count) 行）"
+    $shot = Save-Shot 'H05'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'H05' -Shot $shot -Extra 'ASCII 关键词规避中文输入'
+}
+
+function Case_H06 {
+    Ensure-Main | Out-Null
+    $t0 = Get-MainTitle
+    Search-Hymn -Keyword '249' | Out-Null
+    Check (@(Find-Ui '^共 1 条结果$').Count -gt 0) '清空前有 1 条结果'
+    $cleared = Tap-SearchClear
+    Check $cleared '点击搜索框内「✕」清空'
+    Start-Sleep -Milliseconds 600
+    $edit = Get-SearchEditNode
+    Check (($edit.Count -eq 1) -and -not $edit.Text) "输入框已清空（text='$(if ($edit.Count -eq 1) { $edit.Text })'）"
+    Check (@(Find-Ui '^输入编号 / 歌名 / 歌词$').Count -gt 0) '回到占位态「输入编号 / 歌名 / 歌词」'
+    Check (@(Find-Ui '^共 1 条结果$').Count -eq 0) '结果页脚已清除'
+    Check (@(Find-Ui '^249\r?\n').Count -eq 0) '结果行已清除'
+    $shot = Save-Shot 'H06'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Ensure-Main | Out-Null
+    $t1 = Get-MainTitle
+    Check ($t1 -eq $t0) "主界面定位未被重置：$t0 → $t1"
+    Complete-Case -Id 'H06' -Shot $shot -Extra '全屏搜索页：清空 → 占位态（无内嵌列表可恢复），定位不重置'
+}
+
+# ============ I. 设置页（lite 可测） ============
+function Get-ThemeRowY {
+    # 配色 chip 行中心 Y（取当前可见的任一配色 chip；找不到时按 411dp 布局回退）
+    $hit = @(Find-Ui '^(晨光蓝|暖阳金|静谧绿|典雅紫|暗夜墨)')
+    if ($hit.Count -gt 0) { return $hit[0].CY }
+    $si = Get-ScreenInfo
+    return [int]($si.Height * 0.18)
+}
+
+function Move-ThemeRow {
+    param([switch]$Right)
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $y = Get-ThemeRowY
+    $xl = [int]($si.Width * 0.85)
+    $xr = [int]($si.Width * 0.25)
+    if ($Right) { Adb shell input swipe $xr $y $xl $y 350 | Out-Null }
+    else { Adb shell input swipe $xl $y $xr $y 350 | Out-Null }
+    Start-Sleep -Milliseconds 600
+}
+
+function Select-ThemeChip {
+    # 配色 5 套在横向 ListView 内（411dp 下第 4 套起被裁）→ 找不到就左滑
+    param([string]$Prefix)
+    for ($i = 0; $i -lt 6; $i++) {
+        Get-Ui | Out-Null
+        $hit = @(Find-Ui ('^' + [regex]::Escape($Prefix)))
+        if ($hit.Count -gt 0) {
+            Tap-Point -X $hit[0].CX -Y $hit[0].CY
+            Start-Sleep -Milliseconds 900
+            return $true
+        }
+        Move-ThemeRow
+    }
+    return $false
+}
+
+function Reset-ThemeRow {
+    for ($i = 0; $i -lt 3; $i++) { Move-ThemeRow -Right }
+}
+
+function Get-SettingsTitleHeight {
+    # 设置页顶栏标题「设置」的语义高度：全局 Transform.scale 下随字号档等比变化
+    Get-Ui | Out-Null
+    $si = Get-ScreenInfo
+    $node = @(Find-Ui '^设置$' | Where-Object { $_.CY -lt ($si.Height * 0.12) })
+    if ($node.Count -eq 0) { return 0 }
+    return $node[0].H
+}
+
+function Case_I01 {
+    $themes = @(
+        @{ Prefix = '晨光蓝'; Id = 'morningBlue'; Bg = '#F2F6FD' },
+        @{ Prefix = '暖阳金'; Id = 'warmGold'; Bg = '#FCF4E0' },
+        @{ Prefix = '静谧绿'; Id = 'calmGreen'; Bg = '#EEF8F2' },
+        @{ Prefix = '典雅紫'; Id = 'elegantPurple'; Bg = '#F1EBFA' },
+        @{ Prefix = '暗夜墨'; Id = 'midnightDark'; Bg = '#20252F' }
+    )
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    $pt = Get-BgSamplePoint
+    Reset-ThemeRow
+    $measured = New-Object System.Collections.Generic.List[string]
+    foreach ($t in $themes) {
+        $ok = Select-ThemeChip -Prefix $t.Prefix
+        Check $ok "点选配色「$($t.Prefix)」"
+        Start-Sleep -Milliseconds 500
+        $st = Get-StateObject
+        Check ($null -ne $st -and $st.appTheme -eq $t.Id) "state.json appTheme=$($st.appTheme)（期望 $($t.Id)）"
+        $log = @(Get-AppLogMatch ('设置页切换配色：' + [regex]::Escape($t.Prefix)) -Lines 120)
+        Check ($log.Count -gt 0) "应用日志记录切换配色（$($t.Prefix)）"
+        $shot = Save-Shot ('I01_' + $t.Id)
+        $px = Get-ShotPixelHex -Path $shot -X $pt.X -Y $pt.Y
+        $diff = Get-ColorDiff -Actual $px -Expect $t.Bg
+        Check ($diff -le 12) "全界面即时换色：实测 $px / 期望 $($t.Bg)（差 $diff）"
+        $measured.Add("$($t.Prefix)=$px")
+    }
+    # 复原默认配色（避免污染后续轮次）
+    Reset-ThemeRow
+    $restore = Select-ThemeChip -Prefix '晨光蓝'
+    Check $restore '复原默认配色「晨光蓝 · 经典」'
+    $st2 = Get-StateObject
+    Check ($null -ne $st2 -and $st2.appTheme -eq 'morningBlue') "复原后 appTheme=$($st2.appTheme)"
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'I01' -Extra ($measured -join ' / ')
+}
+
+function Case_I02 {
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    $levels = @(
+        @{ Label = '标准'; Id = 'normal' },
+        @{ Label = '大'; Id = 'medium' },
+        @{ Label = '特大'; Id = 'large' }
+    )
+    $heights = @{}
+    foreach ($l in $levels) {
+        Get-Ui | Out-Null
+        $tap = Tap-Ui ('^' + $l.Label + '$')
+        Check $tap "点选字号「$($l.Label)」"
+        Start-Sleep -Milliseconds 900
+        $st = Get-StateObject
+        Check ($null -ne $st -and $st.fontSizeLevel -eq $l.Id) "state.json fontSizeLevel=$($st.fontSizeLevel)（期望 $($l.Id)）"
+        $log = @(Get-AppLogMatch ('设置页切换字号：' + $l.Label) -Lines 120)
+        Check ($log.Count -gt 0) "应用日志记录切换字号（$($l.Label)）"
+        $h = Get-SettingsTitleHeight
+        Check ($h -gt 0) "测得用于比对的文本高度（$($l.Label) → ${h}px）"
+        $heights[$l.Id] = $h
+        Save-Shot ('I02_' + $l.Id) | Out-Null
+    }
+    Check ($heights['medium'] -gt $heights['normal']) `
+        "字号「大」高于「标准」：$($heights['normal']) → $($heights['medium']) px"
+    Check ($heights['large'] -gt $heights['medium']) `
+        "字号「特大」高于「大」：$($heights['medium']) → $($heights['large']) px"
+    # 复原标准字号
+    Tap-Ui '^标准$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    $st2 = Get-StateObject
+    Check ($null -ne $st2 -and $st2.fontSizeLevel -eq 'normal') "复原标准字号（fontSizeLevel=$($st2.fontSizeLevel)）"
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'I02' -Extra ("标准/大/特大 = {0}/{1}/{2} px" -f $heights['normal'], $heights['medium'], $heights['large'])
+}
+
+function Case_I03 {
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    foreach ($b in @('导入扫描图', '导入人声', '导入钢琴')) {
+        $tapped = Tap-ScrollTo ('^' + $b + '$')
+        Check $tapped "点「$b」"
+        $focusLine = ''
+        $foreign = $false
+        for ($i = 0; $i -lt 10; $i++) {
+            Start-Sleep -Milliseconds 700
+            $focusLine = (@((Adb shell dumpsys window) -split "`r?`n") |
+                    Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+            if ($focusLine -match '/' -and $focusLine -notmatch [regex]::Escape($Package)) {
+                $foreign = $true
+                break
+            }
+        }
+        Check $foreign "「$b」拉起系统文件选择器（前台：$($focusLine.Trim())）"
+        $acts = (Adb shell dumpsys activity activities) | Out-String
+        Check ($acts -match 'documentsui') 'dumpsys activity 出现 DocumentsUI（SAF）'
+        Save-Shot ('I03_' + $b) | Out-Null
+        Adb shell input keyevent 4 | Out-Null
+        Start-Sleep -Milliseconds 1200
+        Check (Wait-Ui '^完成$' -TimeoutMs 8000) "返回设置页（$b）"
+    }
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'I03' -Extra '三个入口均拉起 DocumentsUI'
+}
+
+
+function Case_I04 {
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    $tapped = Tap-ScrollTo '^素材自检$'
+    Check $tapped '点「素材自检」'
+    $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 20000
+    Check $shown '弹出「素材自检」报告对话框'
+    Get-Ui | Out-Null
+    $l1 = @(Find-Ui '^已校验 \d+ 个文件$')
+    $l2 = @(Find-Ui '^正常 \d+ / 缺失 \d+ / 损坏 \d+$')
+    Check ($l1.Count -gt 0) '报告含「已校验 N 个文件」'
+    Check ($l2.Count -gt 0) '报告含「正常 / 缺失 / 损坏」'
+    $checked = -1; $okN = -1; $miss = -1; $bad = -1
+    if ($l1.Count -gt 0 -and $l1[0].Label -match '(\d+)') { $checked = [int]$Matches[1] }
+    if ($l2.Count -gt 0 -and $l2[0].Label -match '^正常 (\d+) / 缺失 (\d+) / 损坏 (\d+)$') {
+        $okN = [int]$Matches[1]; $miss = [int]$Matches[2]; $bad = [int]$Matches[3]
+    }
+    Check ($checked -ge 0 -and ($okN + $miss + $bad) -eq $checked) `
+        "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
+    $emptyHint = @(Find-Ui '^暂无导入记录')
+    Check ($checked -eq 0 -or $emptyHint.Count -gt 0) 'lite（未导入）时给出「暂无导入记录」或无素材提示'
+    $shot = Save-Shot 'I04'
+    Tap-Ui '^关闭$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Get-Ui | Out-Null   # 关闭后必须重取语义树（Find-Ui 不会自动刷新）
+    Check (@(Find-Ui '^已校验 \d+ 个文件$').Count -eq 0) '「关闭」可关闭对话框'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'I04' -Shot $shot -Extra "已校验 $checked / 正常 $okN / 缺失 $miss / 损坏 $bad；无记录提示=$($emptyHint.Count -gt 0)"
+}
+
+function Case_I05 {
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    $tapped = Tap-ScrollTo '^打开$'
+    Check $tapped '点「用户手册 → 打开」'
+    # 「用户手册」行在首屏之外（需滚动），因此在滚动后断言其存在
+    Check (@(Find-Ui '用户手册').Count -gt 0) '设置页含「用户手册」行'
+    $shown = Wait-Ui '^启动时显示本手册' -TimeoutMs 8000
+    Check $shown '手册页已打开（底部「启动时显示本手册」）'
+    $seen = @{}
+    $titles = @('打开与关闭手册', '主界面', '歌词、简谱与五线谱', '阅读与浏览', '播放', '音频选择', '音频', '诗歌列表与歌单', '设置', '数据导入', '常见问题')
+    $prevSig = ''
+    for ($i = 0; $i -lt 12; $i++) {
+        Get-Ui | Out-Null
+        foreach ($n in $script:Nodes) {
+            foreach ($line in ($n.Label -split "`r?`n")) {
+                $t = $line.Trim()
+                if ($titles -contains $t) { $seen[$t] = $true }
+            }
+        }
+        $sig = (@($script:Nodes | Where-Object { $_.Label } | ForEach-Object { $_.Label } | Sort-Object) -join '|')
+        if ($sig -eq $prevSig) { break }   # 滚到底（可见内容不再变化）
+        $prevSig = $sig
+        Swipe-Ui -Direction up
+    }
+    Check ($seen.Count -eq 9) "手册章节数 = 9（实测 $($seen.Count)：$($seen.Keys -join ' / ')）"
+    $shot = Save-Shot 'I05'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Check (Wait-Ui '^完成$' -TimeoutMs 8000) '返回设置页'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Complete-Case -Id 'I05' -Shot $shot -Extra ("可见章节 " + (($seen.Keys | Sort-Object) -join ' / '))
+}
+
+function Case_I06 {
+    Ensure-Main | Out-Null
+    $menu = Open-MoreMenu
+    Check $menu '⋮ 菜单打开'
+    Tap-Ui '^关于$' | Out-Null
+    Start-Sleep -Milliseconds 1000
+    Check (Wait-Ui '^完成$' -TimeoutMs 8000) '「关于」条目可打开（当前实现 = 设置页）'
+    Tap-ScrollTo 'EchoHymn · 聆听赞美诗' | Out-Null
+    Get-Ui | Out-Null
+    $node = @(Find-Ui 'EchoHymn · 聆听赞美诗')
+    $aboutText = ''
+    if ($node.Count -gt 0 -and $node[0].Label -match 'EchoHymn[^\r\n]*') { $aboutText = $Matches[0].Trim() }
+    $shot = Save-Shot 'I06'
+    Check ($aboutText -match '1\.9\.12') "关于页版本号应为 1.9.12（实测：$aboutText）"
+    Check ($aboutText -match 'lite|读谱|形态|变体|鋼琴|钢琴|人聲|人声') "关于页应显示变体/形态信息（实测：$aboutText）"
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 700
+    Ensure-Main | Out-Null
+    Complete-Case -Id 'I06' -Shot $shot -Extra "关于文案：$aboutText"
+}
+
+function Case_I07 {
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    Reset-ThemeRow
+    $sel = Select-ThemeChip -Prefix '静谧绿'
+    Check $sel '切到「静谧绿 · 草木」'
+    Start-Sleep -Milliseconds 500
+    $st = Get-StateObject
+    Check ($null -ne $st -and $st.appTheme -eq 'calmGreen') "设置即时落盘：appTheme=$($st.appTheme)"
+    Tap-Ui '^完成$' | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Get-Ui | Out-Null
+    Check (Test-MainScreen) '「完成」回到主界面'
+    $title = Get-MainTitle
+    Check ($title -match '^第 \d+ 首《') "主界面标题正常：$title"
+    $pt = Get-BgSamplePoint
+    $shot = Save-Shot 'I07'
+    $px = Get-ShotPixelHex -Path $shot -X $pt.X -Y $pt.Y
+    Check ((Get-ColorDiff -Actual $px -Expect '#EEF8F2') -le 12) "返回主界面后配色已生效：实测 $px（期望 #EEF8F2）"
+    Restart-App | Out-Null
+    Start-Sleep -Seconds 2
+    Ensure-Main | Out-Null
+    $st2 = Get-StateObject
+    Check ($null -ne $st2 -and $st2.appTheme -eq 'calmGreen') "重启后 appTheme 仍为 calmGreen（持久化）"
+    $shot2 = Save-Shot 'I07_after_restart'
+    $px2 = Get-ShotPixelHex -Path $shot2 -X $pt.X -Y $pt.Y
+    Check ((Get-ColorDiff -Actual $px2 -Expect '#EEF8F2') -le 12) "重启后主界面仍为静谧绿：$px2"
+    # 复原晨光蓝（避免污染后续轮次）
+    Open-Settings | Out-Null
+    Reset-ThemeRow
+    Select-ThemeChip -Prefix '晨光蓝' | Out-Null
+    Tap-Ui '^完成$' | Out-Null
+    Start-Sleep -Milliseconds 1000
+    $st3 = Get-StateObject
+    Check ($null -ne $st3 -and $st3.appTheme -eq 'morningBlue') "已复原晨光蓝（appTheme=$($st3.appTheme)）"
+    Complete-Case -Id 'I07' -Shot $shot -Extra "主界面 $px / 重启后 $px2"
+}
+
+
 # ============ 报告 ============
 $script:SectionNames = [ordered]@{
     'A' = 'A. 启动与首启（lite 无素材）'
@@ -1947,6 +2373,8 @@ $script:SectionNames = [ordered]@{
     'E' = 'E. 显示模式（含「曲谱」屏蔽）'
     'F' = 'F. 歌词页'
     'G' = 'G. 底部浏览条（lite）'
+    'H' = 'H. 搜索页'
+    'I' = 'I. 设置页'
     'M' = 'M. 持久化与容错'
     'N' = 'N. 尺寸与横竖屏'
     'O' = 'O. 返回栈与系统交互'
