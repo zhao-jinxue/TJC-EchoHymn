@@ -88,6 +88,14 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// 「曲谱页渲染」日志去重键（每页只记一次，避免 build 刷屏）
   String? _lastPageLogKey;
 
+  /// 模式不可用时的「回退歌词 + 回写状态」是否已调度
+  ///
+  /// E05：渲染期发现 `jianpu`/`staff`（移动端无扫描图）或 `score`（非 Windows）不可用时，
+  /// 只替换内容为歌词但 `_mode` 不变 → 上层 `state.json` 仍存旧值。
+  /// 这里用 post-frame **一次性**回写（见 [_scheduleLyricsFallback]），
+  /// 本标记防止同一轮重建里重复调度 / 递归。
+  bool _modeFallbackPending = false;
+
   /// 翻页模式：true=自动（跟随播放进度），false=手动（按钮翻页）
   late bool _auto;
 
@@ -546,11 +554,59 @@ class _HymnDisplayState extends State<HymnDisplay> {
       _mode = mode;
       _page = 0; // 模式切换回到第一节
     });
+    _modeFallbackPending =
+        false; // 用户显式选择后允许重新判定（E05 回退回写）
     widget.onModeChanged?.call(mode.name);
     LogService.instance.info(
       LogTag.action,
       '切换歌词显示模式: ${mode.name}',
     );
+  }
+
+  /// 该模式在当前平台 / 素材形态下是否可用（不可用时 [build] 内容回退为歌词）
+  bool _isModeAvailable(DisplayMode mode) {
+    switch (mode) {
+      case DisplayMode.lyrics:
+        return true;
+      case DisplayMode.score:
+        // 「曲谱」= 简谱网格（`jianpu_*` 三表），**仅 Windows** 提供
+        return Platform.isWindows;
+      case DisplayMode.jianpu:
+      case DisplayMode.staff:
+        // 扫描图模式：移动端需检测到扫描图；桌面保持 v1.8.x 行为
+        return Platform.isWindows || AudioCapability.hasScores;
+    }
+  }
+
+  /// 模式不可用 → 回退歌词并**回写状态**（E05 修复，2026-11-28）
+  ///
+  /// 背景：`state.json` 残留 `displayMode=jianpu`（无扫描图）时，内容层回退歌词但
+  /// `_mode` 保持 `jianpu`，而回写入口 `onModeChanged` 只由用户点模式按钮触发 →
+  /// 状态与实际形态长期不一致（后续导入扫描图会直接进「简谱」）。
+  ///
+  /// 做法（方案 A）：渲染期检测到不可用时，**post-frame 一次性**把 `_mode` 归一到
+  /// `lyrics` 并通知上层持久化；用 [_modeFallbackPending] 防重复调度、防重建递归。
+  void _scheduleLyricsFallback(DisplayMode from) {
+    if (_modeFallbackPending) return;
+    _modeFallbackPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        _modeFallbackPending = false;
+        return;
+      }
+      _modeFallbackPending = false;
+      if (_mode == DisplayMode.lyrics) return; // 期间已切换（用户/上层）
+      setState(() {
+        _mode = DisplayMode.lyrics;
+        _page = 0;
+      });
+      widget.onModeChanged?.call(DisplayMode.lyrics.name);
+      LogService.instance.info(
+        LogTag.ui,
+        '显示模式不可用 → 回退歌词并回写状态',
+        detail: '原模式: ${from.name}（非 Windows 且未检测到扫描图时不可用）',
+      );
+    });
   }
 
   Future<void> _switchVersion(Hymn hymn, String version) async {
@@ -584,24 +640,24 @@ class _HymnDisplayState extends State<HymnDisplay> {
       );
     }
 
+    // 模式不可用（非 Windows 的「曲谱」/ 移动端无扫描图的「简谱·五线谱」）→ 内容回退歌词，
+    // 并 post-frame 把状态归一到 lyrics 回写 `state.json`（E05 修复，2026-11-28）。
+    if (!_isModeAvailable(_mode)) {
+      _scheduleLyricsFallback(_mode);
+      return _buildLyrics(hymn);
+    }
+
     switch (_mode) {
       case DisplayMode.lyrics:
         return _buildLyrics(hymn);
       case DisplayMode.score:
         // **仅 Windows 提供「曲谱」模式**（2026-11-17 收紧：移动端与其它桌面平台均不提供）。
         // 若 state.json 里残留 score（旧状态/跨平台同步）→ 回退歌词页。
-        if (!Platform.isWindows) return _buildLyrics(hymn);
         return _buildJianpu(hymn);
       case DisplayMode.jianpu:
         // 移动端未检测到扫描图 → 回退歌词（纯文本模式，避免露出"暂无简谱"空页）
-        if (!Platform.isWindows && !AudioCapability.hasScores) {
-          return _buildLyrics(hymn);
-        }
         return _buildScore(hymn.numberedPngPath, isEmpty: '暂无简谱');
       case DisplayMode.staff:
-        if (!Platform.isWindows && !AudioCapability.hasScores) {
-          return _buildLyrics(hymn);
-        }
         return _buildScore(hymn.staffPngPath, isEmpty: '暂无五线谱');
     }
   }

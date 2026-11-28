@@ -54,7 +54,70 @@ SHA256SUMS.txt / BUILD-INFO.txt
 | 通知卡片内容 | 未目视；`importance=DEFAULT` 与 MediaSession 已验 |
 | 30 分钟后台播放 | 未做长时实测 |
 
-## 五、怎么反馈
+## 五、本地验证 piano / vocal / full（模拟器即可，免换 APK）
+
+> **结论（2026-11-28 实测）**：UI 形态由**运行时能力检测**决定 —— 启动时抽样**前十首**，看
+> `files/Hymn_Downloads/...` 下是否存在「鋼琴 / 人聲 / 扫描图」文件 → `full` / `piano` / `vocal` / `lite`。
+> **Gradle flavor 只决定 applicationId 与包内内置样本，不裁剪 UI 代码**，所以任意一个包
+> （含 `lite`）导入素材后重启就会变成对应形态，**不需要重建 APK，也不需要真机**。
+
+### 5.1 通道 A：走应用内导入（贴近真实用户，验证 SAF / 解压 / 校验链路）
+
+```powershell
+# 1) 把数据包推到手机的 Download 目录（1~6 个包按需）
+adb push installer\output\android\piano-0-237.zip /sdcard/Download/
+adb push installer\output\android\scores-0-237.zip /sdcard/Download/
+# 2) 手机：设置 → 数据导入（压缩包）→ 选择 zip → 等待进度完成
+# 3) 重启应用（能力检测在启动时执行）
+adb shell am force-stop com.echohymn.app      # 换成实际包名，如 com.echohymn.app.lite
+```
+
+### 5.2 通道 B：root 快通道（跳过 SAF，仅测试用）
+
+> 中文目录名经 `adb push` 会损坏（Windows 侧编码），**必须在设备端解压**。
+
+```powershell
+# 1) 主机端只挑需要的条目打成小包（示例：钢琴前 10 首）
+python -c "import zipfile,os;z=zipfile.ZipFile(r'installer\output\android\piano-0-237.zip');names=[n for n in z.namelist() if n.startswith('Hymn_Downloads/')][:10];dst=os.path.join(os.environ['TEMP'],'media_pack');[z.extract(n,dst) for n in names]"
+# 2) 打成 zip 推到 /data/local/tmp（adbd 需 root：adb root）
+adb push $env:TEMP\media_pack\pack.zip /data/local/tmp/pack.zip
+# 3) 设备端解压到应用私有目录（包名 / uid 按实际替换）
+adb shell 'cd /data/data/com.echohymn.app.lite/files && unzip -o -q /data/local/tmp/pack.zip && chown -R u0_a228:u0_a228 Hymn_Downloads'
+# 4) 冷启动后看形态判定日志
+adb shell 'grep "素材能力检测完成" /data/data/com.echohymn.app.lite/files/logs/app_*.log | tail -2'
+```
+
+期望日志：
+
+```text
+[LIB] 素材能力检测完成
+    | 抽样 10 首：钢琴=true / 人声=false / 扫描图=false → piano
+```
+
+### 5.3 形态与素材对应表
+
+| 想测的形态 | 需要的素材 | UI 差异 |
+| --- | --- | --- |
+| `lite` | 无 | 无播放条、无模式行、28dp 浏览条 |
+| `piano` | 钢琴（+ 可选扫描图） | 出现播放条；无版本按钮 |
+| `vocal` | 人声（+2 首四部合唱，+ 可选扫描图） | 出现播放条；无版本按钮 |
+| `full` | 钢琴 + 人声 | 播放条 + 版本切换（鋼琴版 / 人聲版）+ `👥` |
+| 扫描图相关（E02/E03） | `scores-*` | 模式行出现「歌词 / 简谱 / 五线谱」 |
+
+### 5.4 复原成 lite（回归前必做）
+
+```powershell
+adb shell 'rm -rf /data/data/com.echohymn.app.lite/files/Hymn_Downloads'
+adb shell am force-stop com.echohymn.app.lite
+# 冷启动后应为：钢琴=false / 人声=false / 扫描图=false → lite
+# 或直接卸载重装：adb uninstall com.echohymn.app.lite（测试脚本 -Fresh 也会做）
+```
+
+> ⚠️ 只导入「前半包」时，前十首会被判定为「有该素材」，但 238 首以后文件缺失（播放/看谱会失败）——
+> 测整轮时请**整类导入**（两个分卷都导）。
+
+
+## 六、怎么反馈
 
 按 **P0（崩溃/装不上/数据错乱）/ P1（功能不可用）/ P2（样式文案）** 记录，附机型 + 步骤 + 截图。
 

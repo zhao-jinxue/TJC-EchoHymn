@@ -9,9 +9,12 @@
 ## 一、结论
 
 - 共 **52** 条：**OK 48** ／ **NG 1** ／ N/A 3（用时 **1414 s**，截图 49 张）
-- **本轮不宣布通过**：期望 `OK 49 / NG 0 / N/A 3` 未达成，剩余 1 条 NG（E05，见第三节）。
-- **基线 commit**：`b6b76d3`（工作区干净、`adb root`、源码一致）；被测包 = 本地构建 lite x64
-  （`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`，55.6 MB）。
+- **当轮（首跑）结论：不通过** —— 期望 `OK 49 / NG 0 / N/A 3` 未达成，剩余 1 条 NG（E05）。
+- **同日修复闭环（2026-11-28 当天）**：E05 已按**方案 A** 修复 → 复测 **6/6 OK**（E05/E01/E04/F02/M01/O01），
+  证据 `UI_RETEST_RUN_2026-11-28_e05_fix.md` + 独立取证（设备日志 `[UI] 显示模式不可用 → 回退歌词并回写状态`，
+  `state.json` 由 `jianpu` → `lyrics`）。**修复后等效全量口径：OK 49 / NG 0 / N/A 3**（其余 46 条未变化）。
+- **基线 commit**：`b6b76d3`（首跑）；修复提交见 `git log`（`fix(android): E05`）。
+  首跑被测包 = 本地构建 lite x64（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`，55.6 MB）。
 - 崩溃/溢出自查：`RenderFlex overflowed | FATAL EXCEPTION | ANR in com.echohymn` → **0 命中**。
 
 ### 1.1 与 2026-11-23 基线对比（期望 43+6 → 49+0，实测 48+1）
@@ -30,12 +33,15 @@
 
 | 编号 | 严重度 | 现象 | 截图 |
 | --- | --- | --- | --- |
-| E05 | P1（脚本默认分级）／**实际影响 P2** | 界面正确回退歌词，但 `state.json` 的 `displayMode` 仍为 `jianpu`（未回写） | [E05.png](../../_shots/android/E05.png) |
+| E05 | P1（脚本默认分级）／**实际影响 P2** | 界面正确回退歌词，但 `state.json` 的 `displayMode` 仍为 `jianpu`（未回写）**→ 当日已修（方案 A），复测 OK** | [E05.png](../../_shots/android/E05.png) |
 
 ### 1.2 遗留
 
-1. **E05 待定**：按工单约定本轮只记录不修；「是否当场修」由用户决定（详见 §3 的修复选项）。
-2. E02 / E03（需 `scores-*` 扫描图包）、O08（需音频形态）→ 留待 piano / full 轮。
+1. ~~E05 待定~~ → **已修（2026-11-28，方案 A）**：渲染期检测到模式不可用时 post-frame 一次性
+   `onModeChanged('lyrics')` 回写，防重复/防递归（`hymn_display.dart` → `_isModeAvailable` /
+   `_scheduleLyricsFallback`）；`flutter analyze` 0 issue、`flutter test` 83/83；E05 复测 OK。
+2. E02 / E03（需 `scores-*` 扫描图包）、O08（需音频形态）→ 留待 piano / full 轮
+   （**已实证可在模拟器本地构造形态，见 §6.2**）。
 3. 发布前仍需：arm64 真机走查（含 SAF 选包 / 素材自检 / 通知栏卡片）。
 
 ## 二、OK / NG 明细
@@ -170,6 +176,7 @@
   - A. `HymnDisplay` 在渲染期检测到回退时用一次 post-frame `onModeChanged('lyrics')` 回写（最小改动，但要防重建递归）；
   - B. `home_screen` 加载 `state.json` 后按能力检测（`AudioCapability.hasScores` / `Platform.isWindows`）**前置归一化**
     （更彻底，且覆盖「启动即落盘」场景，改动集中在状态装载处）。
+- **修复记录（2026-11-28 当日，采用方案 A）**：见 §6.1；复测 6/6 OK（`UI_RETEST_RUN_2026-11-28_e05_fix.md`）。
 
 ## 四、N/A 说明（当轮不适用）
 
@@ -210,4 +217,41 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 
 （本轮未启用视觉复核：`DEEPSEEK_API_KEY` / `DASHSCOPE_API_KEY` 未注入，脚本自动跳过；判定全部依赖确定性证据
 —— 语义树文本 / bounds / `state.json` / logcat。）
+
+
+## 六、修复记录与形态实证（同日补记 2026-11-28）
+
+### 6.1 E05 修复（方案 A · 渲染期回退回写）
+
+- **改动文件**：`hymn_app/lib/widgets/hymn_display.dart`
+  - 新增 `_isModeAvailable(mode)`：`lyrics` 恒可用；`score` 仅 Windows；`jianpu`/`staff` 需 Windows 或
+    `AudioCapability.hasScores`；
+  - 新增 `_scheduleLyricsFallback(from)`：不可用时 **post-frame 一次性** `_mode = lyrics` + `_page = 0` +
+    `widget.onModeChanged('lyrics')` + 日志（`_modeFallbackPending` 防重复/防递归；用户显式切模式时复位）；
+  - `_buildContent` 收敛为单点判定（原两处内联 `if (!Platform.isWindows && !hasScores)` 删除）。
+- **Windows 零行为变化**：Windows 下 `score`/`jianpu`/`staff` 仍全部可用（`_isModeAvailable` 对
+  `Platform.isWindows` 恒 true），不触达回退分支。
+- **静态/单测**：`flutter analyze` → **No issues**；`flutter test` → **83/83 通过**。
+- **UI 复测**：`-Cases E05,E01,E04,F02,M01,O01` → **OK 6 / NG 0**
+  （`UI_RETEST_RUN_2026-11-28_e05_fix.md`）。
+- **独立取证（不经脚本，手工复现）**：
+  1. 写入 `state.json`：`{"displayMode":"jianpu", ...}` → 冷启动；
+  2. 设备日志（UTC，比主机 −8h）：`[2026-11-28 10:09:35.491] [INFO ] [UI] 显示模式不可用 → 回退歌词并回写状态`；
+  3. `cat files/state.json` → `"displayMode": "lyrics"`（回写生效）。
+
+### 6.2 形态实证：**同一个 lite APK 导入素材即变 piano**（无需换包/真机）
+
+- **机制**：UI 形态 = 运行时能力检测（`MediaCapabilityProbe.detectAndApply`，抽样前十首判断
+  `Hymn_Downloads/...` 下是否存在 `鋼琴`/`人聲`/扫描图文件）→ `full` / `piano` / `vocal` / `lite`；
+  Gradle flavor 只决定 **applicationId** 与打包进 `assets/media` 的内置样本，**不裁剪 UI 代码**。
+- **实测步骤**（2026-11-28）：
+  1. `piano-0-237.zip` 取前 10 首 → 推入设备 → 设备端 `unzip` 到
+     `/data/data/com.echohymn.app.lite/files/Hymn_Downloads/<目录>/<编号>_鋼琴版.m4a` → `chown` 成 app uid；
+  2. 冷启动 → 日志 `素材能力检测完成 | 抽样 10 首：钢琴=true / 人声=false / 扫描图=false → piano`；
+  3. UI 立即变成钢琴版形态：顶部出现模式行「♪ 歌词」，底部由 28dp 浏览条换成**播放条**
+     （进度条 + 上一首/播放/下一首）—— 截图 `_shots/android/piano_form_probe.png`。
+- **复原**：删除 `files/Hymn_Downloads` → 冷启动 → `钢琴=false / 人声=false / 扫描图=false → lite`（已复原）。
+- **推论**：`piano` / `vocal` / `full` 与「扫描图（E02/E03）」**都能在模拟器上本地构造并验证**；
+  真机只需补「真实音频设备 / 来电抢占 / 厂商省电杀后台」等体验项。
+  具体命令见 `docs/Android/TRIAL_GUIDE.md` §六。
 

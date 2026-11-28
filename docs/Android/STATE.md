@@ -8,9 +8,12 @@
 - **release 主体**：`release/android/echohymn_android_<时间戳>_<sha>/EchoHymn-full-v1.9.12-<sha>.apk` —— **54.2 MB**（程序 + 数据库，无素材）
 - **installer**：`installer/output/android/` —— `EchoHymn-v1.9.12.apk` + 6 个数据包 + `SHA256SUMS.txt` + `BUILD-INFO.txt`
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
-- **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；**OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
-  报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`（E05 单条复现：`…_e05_repro.md`）；截图 `_shots/android/`；
-  基线 commit `b6b76d3`；**唯一 NG = E05**（状态一致性，见下方阻塞表）→ **本轮不宣布通过**
+- **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
+  基线 commit `b6b76d3`；**E05 当日已修（方案 A）** → 复测 `-Cases E05,E01,E04,F02,M01,O01` **6/6 OK** ⇒ **等效全量 OK 49 / NG 0 / N/A 3**；
+  报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`（§6 修复记录）+ `UI_RETEST_RUN_2026-11-28_e05_fix.md`
+- **形态实证（2026-11-28）**：同一个 lite APK 放入前 10 首钢琴音频 → 冷启动日志
+  `抽样 10 首：钢琴=true / 人声=false / 扫描图=false → piano`，UI 出现模式行「♪ 歌词」+ 底部播放条
+  （`_shots/android/piano_form_probe.png`；方法见 `docs/Android/TRIAL_GUIDE.md` §五）→ **piano / vocal / full 可在模拟器本地构造验证，无需真机、无需换包**
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
@@ -55,7 +58,7 @@
 | ~~**P1 · lite 用户手册仅 8 节（A04）**~~ | 文案口径不一致 | **✅ 已修 2026-11-26**：新增第 4 节「阅读与浏览」（3 条，音频形态同样适用）→ 手册 9 节；证据 A04 OK + `_shots/android/retest_A04_section.png` |
 | **真机走查**（含 SAF 选包 / 素材自检按钮 / 通知栏卡片内容） | F-3 最后一项 | **你**（手动） |
 | 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声 | 已随 A05 修复（并发写不再丢状态）；双初始化日志仍在，无害 |
-| **P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）** | lite 上**用户不可见**（界面正确回退歌词）；但状态与实际形态不一致，且后续导入扫描图包/升级 piano·full 会直接进入「简谱」 | **2026-11-28 全量暴露（非新回归：此前被 A05 P0 的「`state.json` 不存在 → 断言跳过」掩盖）**；证据 `reports/UI_TEST_REPORT_2026-11-28.md` §三 + 单条复现 `…_e05_repro.md`（14 s 稳定复现）。根因：`lib/widgets/hymn_display.dart` L595-604 渲染期 `return _buildLyrics()` 但 `_mode` 不变，回写入口 `onModeChanged`（L549）仅由用户点模式按钮触发。**待你决定是否修**（方案 A：`HymnDisplay` post-frame 回写；方案 B：`home_screen` 装载 `state.json` 后按能力前置归一化） |
+| ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
