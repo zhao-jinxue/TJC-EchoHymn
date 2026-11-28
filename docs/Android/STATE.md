@@ -67,6 +67,7 @@
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（2026-11-28 新增）；导入通道 = **A（应用内 SAF）**；建议**每会话跑 1 个形态**（含 1.4~2.55 GB 导入 + 手工 K/H/I/J/L 项）；脚本 `-Round piano/full` 编排项**未实现**，需先补或全程手工 |
+| **H（搜索页 6 条）+ I（设置页 7 条）未覆盖** | lite 形态本可测，属真实覆盖缺口（非分工问题） | 2026-11-28 已在 `ui_action_test_cases.md` 标注「待测（lite 可测）」；原因：脚本无 `Case_H*/Case_I*`、lite 轮 52 条编排不含本组；`H02/H03` 需中文输入（`adb input text` 不支持非 ASCII）→ 人工或用 IME 注入；建议下个 lite 会话补测或补脚本 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
 | 桌面 Windows 实机不退化验证（v1.9.12） | 桌面对齐 | 你抽空开一次 exe |
