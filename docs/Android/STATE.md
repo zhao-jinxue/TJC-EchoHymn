@@ -17,6 +17,9 @@
 - **形态实证（2026-11-28）**：同一个 lite APK 放入前 10 首钢琴音频 → 冷启动日志
   `抽样 10 首：钢琴=true / 人声=false / 扫描图=false → piano`，UI 出现模式行「♪ 歌词」+ 底部播放条
   （`_shots/android/piano_form_probe.png`；方法见 `docs/Android/TRIAL_GUIDE.md` §五）→ **piano / vocal / full 可在模拟器本地构造验证，无需真机、无需换包**
+- **形态专项用例（2026-11-28 新增，未执行）**：`hymn_app/test/android/piano_ui_action_test_cases.md` ·
+  `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（通道 A 导入 + 版本差异速查 + 手工项清单）；
+  注意脚本 `-Round piano/full` 的编排项**尚未实现**（会标 N/A），K/H/I/J/L 需手工跑，通用项复用 `-Round lite -Cases …`
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
@@ -63,6 +66,7 @@
 | 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声 | 已随 A05 修复（并发写不再丢状态）；双初始化日志仍在，无害 |
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
+| **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（2026-11-28 新增）；导入通道 = **A（应用内 SAF）**；建议**每会话跑 1 个形态**（含 1.4~2.55 GB 导入 + 手工 K/H/I/J/L 项）；脚本 `-Round piano/full` 编排项**未实现**，需先补或全程手工 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
 | 极短歌词（1~2 行）放大到 96sp 上限后仍有少量留白 | 观感 | 待你定（可放宽上限） |
 | 桌面 Windows 实机不退化验证（v1.9.12） | 桌面对齐 | 你抽空开一次 exe |

@@ -7,6 +7,14 @@
 > **填写说明**：实际结果填 **OK / NG / N/A**；NG 记「P0/P1 · 现象」+ 截图（`_shots/android/<编号>.png`）+ 日志时间点。
 >
 > **最近执行**：**2026-11-28 · lite 轮全量**（A/B/C/D/E/F/G/M/N/O，52 条）→ **OK 48 / NG 1 / N/A 3**
+>
+> **形态专项文档（2026-11-28 新增，按通道 A 导入验收）**：
+> [`piano_ui_action_test_cases.md`](piano_ui_action_test_cases.md)（钢琴版）｜
+> [`vocal_ui_action_test_cases.md`](vocal_ui_action_test_cases.md)（人声版）｜
+> [`full_ui_action_test_cases.md`](full_ui_action_test_cases.md)（完整版）
+> —— 三份均含「形态判定 / 需导包 / 通道 A 步骤 / 与 lite 的差异速查 / 版本专属用例 / 手工项清单」，**三轮尚未执行**。
+> ⚠️ 脚本现状：`-Round piano` / `-Round full` 编排的 `L02/J07/J01/J04/J05`、`L03/K01~K03` **尚未实现**（会被标 N/A），
+> 形态轮的 K/H/I/J/L 组需**手工执行 + 截图**，通用项可用 `-Round lite -Cases …` 复用。
 > **当日修复闭环**：E05 按方案 A 修复（渲染期回退 + post-frame 回写 `lyrics`）→ 复测 **6/6 OK**
 > （`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）→ **等效全量 OK 49 / NG 0 / N/A 3**
 > 历史：2026-11-23 lite 轮 → OK 43 / NG 6 / N/A 3 ｜ 2026-11-26 复测（A04/A05/C02/C06/O01/O07 全部转 OK）｜
