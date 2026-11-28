@@ -6,9 +6,12 @@
 > **前置形态**：① lite（无素材）→ ② piano（导入 `piano-*` + `scores-*`）→ ③ full（再导入 `vocal-*`）
 > **填写说明**：实际结果填 **OK / NG / N/A**；NG 记「P0/P1 · 现象」+ 截图（`_shots/android/<编号>.png`）+ 日志时间点。
 >
-> **最近执行**：**2026-11-23 · lite 轮**（A/B/C/D/E/F/G/M/N/O，52 条）→ **OK 43 / NG 6 / N/A 3**
-> **修复后复测**：**2026-11-26**（A04/A05/C02/C06/O01/O07 全部转 OK；见 `reports/UI_RETEST_REPORT_2026-11-26.md`）
-> 报告：`hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-23.md` ｜ 脚本：`tools/android_ui_action_test.ps1` ｜ 截图：`_shots/android/`
+> **最近执行**：**2026-11-28 · lite 轮全量**（A/B/C/D/E/F/G/M/N/O，52 条）→ **OK 48 / NG 1 / N/A 3**
+> 历史：2026-11-23 lite 轮 → OK 43 / NG 6 / N/A 3 ｜ 2026-11-26 复测（A04/A05/C02/C06/O01/O07 全部转 OK）｜
+> 2026-11-28 高风险子集（B03/B04/C04/C05/O01/O02/O03）→ 7/7 OK
+> 报告：`reports/UI_TEST_REPORT_2026-11-28.md`（E05 单条复现：`reports/UI_TEST_REPORT_2026-11-28_e05_repro.md`）｜
+> 脚本：`tools/android_ui_action_test.ps1` ｜ 截图：`_shots/android/`
+> **本轮唯一 NG = E05**（P1 脚本分级 / 实际影响 P2 · 界面已回退歌词但 `state.json` 未回写 `lyrics`）→ 已记入 `docs/Android/STATE.md` 阻塞表，**待定是否修**
 > NG 已按 P0/P1 记入 `docs/Android/STATE.md`；**修复后按 [`ui_action_retest_cases.md`](ui_action_retest_cases.md) 复测**
 
 ---
@@ -61,7 +64,7 @@
 | E02 | 导入 `scores-*` 后（免重启） | 出现「歌词 / 简谱 / 五线谱」三按钮（**无「曲谱」**） | N/A | N/A · lite 无扫描图包 |
 | E03 | 点「简谱」/「五线谱」 | 显示该首扫描图；双指缩放、单指拖动、双击复位 | N/A | N/A · lite 无扫描图包 |
 | E04 | 观察模式按钮列表 | **任何形态都不出现「曲谱」**（该模式仅 Windows） | OK | |
-| E05 | 旧 `state.json` 残留 `displayMode=score/jianpu`（无扫描图） | 自动回退**歌词**，不显示「暂无简谱」空白页 | OK | |
+| E05 | 旧 `state.json` 残留 `displayMode=score/jianpu`（无扫描图） | 自动回退**歌词**，不显示「暂无简谱」空白页 | NG | P1（实际影响 P2）· 界面已回退歌词（「第 1 / 3 节」）但 `state.json` 仍为 `jianpu`（渲染期回退未回写）；2026-11-28 全量暴露（此前被 A05 P0 掩盖），单条复现 14 s |
 
 ## F. 歌词页
 
