@@ -57,7 +57,11 @@ EchoHymn_Setup_v1.8.0.exe /VERYSILENT /NORESTART /TASKS="desktopicon"
 pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.ps1
 ```
 
-流程（全自动）：读 `hymn_app/pubspec.yaml` 版本号 → 取最新 `release/echohymn_win_*` 为载荷源 → 按 `installer/payload_manifest.txt`（数据库实际引用清单；`Hymn_Downloads` 内只收引用文件，数据库与 Flutter 运行时资产全收）组装**双暂存区**（`staging`＝主程序区、`staging_data`＝素材区）→ 分别生成 AES-256 加密 7z（主载荷内嵌安装包，素材载荷外置）→ **素材打包完整性校验**（防 `release` 拷贝竞态静默缺文件）→ ISCC 编译 → 输出 `installer/output/` 下**双产物**：`EchoHymn_Setup_v<版本>.exe`（v1.8.0 实测 38.76 MB）+ `EchoHymn_Data_v<版本>.7z`（v1.8.0 实测 3039.70 MB）+ 两份 `.sha256` 校验文件。中文语言文件为**仓库固化的官方简体中文翻译**（`installer/ChineseSimplified.isl`，Inno 6.5.0+ 配套，维护者 Zhenghan Yang/Kira，源: jrsoftware.org/files/istrans/；2026-09-05 起替代原离线生成器方案——后者只译 57 键导致向导内置页中英混杂与占位符错误，已删除）。
+流程（全自动）：读 `hymn_app/pubspec.yaml` 版本号 → 取最新 `release/windows/echohymn_win_*` 为载荷源（**平台分层后**；旧布局 `release/echohymn_win_*` 仍兼容）→ 按 `installer/payload_manifest.txt`（数据库实际引用清单；`Hymn_Downloads` 内只收引用文件，数据库与 Flutter 运行时资产全收）组装**双暂存区**（`staging`＝主程序区、`staging_data`＝素材区）→ 分别生成 AES-256 加密 7z（主载荷内嵌安装包，素材载荷外置）→ **素材打包完整性校验**（防 `release` 拷贝竞态静默缺文件）→ ISCC 编译 → 输出 `installer/output/windows/` 下**双产物**：`EchoHymn_Setup_v<版本>.exe`（v1.9.12 实测 **68.7 MB**；v1.8.0 = 38.76 MB）+ `EchoHymn_Data_v<版本>.7z`（v1.9.12 实测 **2.97 GB**；v1.8.0 = 3039.70 MB）+ 两份 `.sha256` 校验文件。中文语言文件为**仓库固化的官方简体中文翻译**（`installer/ChineseSimplified.isl`，Inno 6.5.0+ 配套，维护者 Zhenghan Yang/Kira，源: jrsoftware.org/files/istrans/；2026-09-05 起替代原离线生成器方案——后者只译 57 键导致向导内置页中英混杂与占位符错误，已删除）。
+
+> **2026-11-28 回归修复**：默认载荷目录与 `.iss` 的 `OutputDir` 原仍写 `release\` / `output`（平台分层前布局）→
+> 前者会退化 stage 整棵 `release\`（实测 17.9 GB），后者产物落到 `installer/output/` 而非 `output/windows/`；
+> 现已改为 `release/windows` + `output\windows`，并加「release 目录必须含 `data/`」防御。
 
 **增量重编译（只改了 `installer/echohymn.iss` 时，秒级）**：
 
@@ -65,7 +69,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.
 pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.ps1 -IssOnly
 ```
 
-`-IssOnly` 复用既有 `installer/payload.7z` 与 `installer/output/EchoHymn_Data_v<版本>.7z`，只重跑 ISCC 编译并重出两份 `.sha256`（素材包字节未变 → 其 SHA256 不变）；首次构建或角色数据变更必须走完整流程。另有 `-SkipStaging` / `-SkipPayload` 两个更细的增量开关。
+`-IssOnly` 复用既有 `installer/payload.7z` 与 `installer/output/windows/EchoHymn_Data_v<版本>.7z`，只重跑 ISCC 编译并重出两份 `.sha256`（素材包字节未变 → 其 SHA256 不变）；首次构建或角色数据变更必须走完整流程。另有 `-SkipStaging` / `-SkipPayload` 两个更细的增量开关。
 
 ### 素材清单再生成
 

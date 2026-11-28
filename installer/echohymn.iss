@@ -42,7 +42,7 @@ UninstallDisplayIcon={app}\echo_hymn.exe
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputDir=output
+OutputDir=output\windows
 OutputBaseFilename=EchoHymn_Setup_v{#AppVersion}
 ; 2026-09-22: 安装包 exe 的「文件版本」此前为空——Inno 的 VersionInfoVersion 需 4 段式，
 ; 而 AppVersion 是 3 段（1.6.2），缺省未设置导致资源里无 FileVersion；这里补 .0 使其显示 1.6.2.0。

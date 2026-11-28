@@ -12,7 +12,7 @@
 # 结果：控制台摘要 + installer\verify_<时间戳>.log（*.log 已被 .gitignore 排除）
 # ============================================================
 param(
-    [string]$SetupDir = "E:\EchoHymn\installer\output",
+    [string]$SetupDir = "E:\EchoHymn\installer\output\windows",
     [string]$TargetDir = "D:\EchoHymn_SmokeTest\EchoHymn",
     [string]$Baseline = "",
     [int]$WaitAfterLaunchSec = 12

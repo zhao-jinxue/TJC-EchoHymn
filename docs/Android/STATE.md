@@ -7,6 +7,9 @@
 - **版本**：`pubspec 1.9.12+13`；tag `android-v1.9.0-phone` … `android-v1.9.12-phone`（13 个，均已推送 origin）
 - **release 主体**：`release/android/echohymn_android_<时间戳>_<sha>/EchoHymn-full-v1.9.12-<sha>.apk` —— **54.2 MB**（程序 + 数据库，无素材）
 - **installer**：`installer/output/android/` —— `EchoHymn-v1.9.12.apk` + 6 个数据包 + `SHA256SUMS.txt` + `BUILD-INFO.txt`
+- **Windows installer（2026-11-28 重建）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.12.exe`（**68.7 MB**，
+  SHA256 `1B2BB1DC…4A601`）+ `EchoHymn_Data_v1.9.12.7z`（**2.97 GB**，SHA256 `D7A50009…90890`）+ 两份 `.sha256`；
+  载荷 = commit `cb971fa` 的 Windows release（staging 3020 素材 / 3.12 GB）；**`verify_installer.ps1` 未跑**（需管理员 PowerShell）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
   基线 commit `b6b76d3`；**E05 当日已修（方案 A）** → 复测 `-Cases E05,E01,E04,F02,M01,O01` **6/6 OK** ⇒ **等效全量 OK 49 / NG 0 / N/A 3**；
