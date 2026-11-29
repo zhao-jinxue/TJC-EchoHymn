@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.documentfile.provider.DocumentFile
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -39,6 +41,21 @@ class MainActivity : FlutterActivity() {
     private var copiedCount = 0
     private var failedCount = 0
     private var lastNotifyAt = 0
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * 向 Flutter 派发通道消息（**必须在主线程**）。
+     *
+     * 2026-11-29 P0：导入跑在 `Thread { importZip(...) }` 后台线程上，直接
+     * `MethodChannel.invokeMethod` 会触发
+     * `java.lang.RuntimeException: Methods marked with @UiThread must be executed on the main thread`
+     * （`FlutterJNI.dispatchPlatformMessage`）→ 进程被杀。实测「导入钢琴包」到第 50 个文件
+     * （`processed % 50 == 0` 的进度回调点）必崩；「导入完整素材」每 20 个文件同理。
+     */
+    private fun postToFlutter(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -205,18 +222,26 @@ class MainActivity : FlutterActivity() {
         // 每 20 个文件报一次进度（避免高频跨平台调用）
         if (copiedCount - lastNotifyAt >= 20) {
             lastNotifyAt = copiedCount
-            importChannelRef?.invokeMethod(
-                "importProgress",
-                mapOf("copied" to copiedCount, "failed" to failedCount)
-            )
+            importChannelRef?.let { ch ->
+                postToFlutter {
+                    ch.invokeMethod(
+                        "importProgress",
+                        mapOf("copied" to copiedCount, "failed" to failedCount)
+                    )
+                }
+            }
         }
     }
 
     private fun finishImport(error: String?) {
-        importChannelRef?.invokeMethod(
-            "importDone",
-            mapOf("copied" to copiedCount, "failed" to failedCount, "error" to error)
-        )
+        importChannelRef?.let { ch ->
+            postToFlutter {
+                ch.invokeMethod(
+                    "importDone",
+                    mapOf("copied" to copiedCount, "failed" to failedCount, "error" to error)
+                )
+            }
+        }
     }
 
     // ================= 数据包（zip）导入 =================
@@ -232,11 +257,15 @@ class MainActivity : FlutterActivity() {
         try {
             val input = contentResolver.openInputStream(uri)
             if (input == null) {
-                packChannelRef?.invokeMethod(
-                    "packDone",
-                    mapOf("accepted" to 0, "rejected" to 0, "corrupt" to 0,
-                        "failed" to 0, "verified" to false, "error" to "无法读取压缩包")
-                )
+                packChannelRef?.let { ch ->
+                    postToFlutter {
+                        ch.invokeMethod(
+                            "packDone",
+                            mapOf("accepted" to 0, "rejected" to 0, "corrupt" to 0,
+                                "failed" to 0, "verified" to false, "error" to "无法读取压缩包")
+                        )
+                    }
+                }
                 return
             }
             ZipInputStream(BufferedInputStream(input)).use { zip ->
@@ -269,11 +298,15 @@ class MainActivity : FlutterActivity() {
                                 rejected++
                             }
                             if (processed % 50 == 0) {
-                                packChannelRef?.invokeMethod(
-                                    "packProgress",
-                                    mapOf("processed" to processed, "accepted" to accepted,
-                                        "rejected" to rejected, "corrupt" to corrupt)
-                                )
+                                packChannelRef?.let { ch ->
+                                    postToFlutter {
+                                        ch.invokeMethod(
+                                            "packProgress",
+                                            mapOf("processed" to processed, "accepted" to accepted,
+                                                "rejected" to rejected, "corrupt" to corrupt)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -284,11 +317,15 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
             failed++
         }
-        packChannelRef?.invokeMethod(
-            "packDone",
-            mapOf("accepted" to accepted, "rejected" to rejected, "corrupt" to corrupt,
-                "failed" to failed, "verified" to verified, "error" to null)
-        )
+        packChannelRef?.let { ch ->
+            postToFlutter {
+                ch.invokeMethod(
+                    "packDone",
+                    mapOf("accepted" to accepted, "rejected" to rejected, "corrupt" to corrupt,
+                        "failed" to failed, "verified" to verified, "error" to null)
+                )
+            }
+        }
     }
 
     /**

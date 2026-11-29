@@ -61,11 +61,58 @@
 - **设备当前状态**：lite 包 + `/sdcard/Download` 4 个 zip + `files/Hymn_Downloads` 残留 50 个文件
   （前十首已有钢琴音频 → 冷启动会被判定为 **piano**；属"半成品素材"，51 首以后播放会失败）
 
+## 五、更新（同日 21:0x）：P0 已定位并修复 → 形态已到 piano，但轮次仍未完成
+
+### 5.1 根因（不是插件问题，是**我们自己的 Kotlin 代码**）
+
+用 `build/app/outputs/mapping/liteRelease/mapping.txt` 还原崩溃帧：
+
+| 崩溃帧 | 真实符号 |
+| --- | --- |
+| `h0.b` | **`com.echohymn.app.MainActivity$$ExternalSyntheticLambda3`**（我们的后台导入线程） |
+| `a1.o` | `io.flutter.plugin.common.MethodChannel` |
+| `r0.i` | `io.flutter.embedding.engine.dart.DartMessenger` |
+| `android.support.v4.media.i` | R8 方法合并后的库类名（干扰项） |
+
+即：`MainActivity.kt` 里 `Thread { importZip(...) }`（L123）在**后台线程**直接
+`packChannelRef?.invokeMethod("packProgress", …)`（`processed % 50 == 0` 处）→ 新引擎要求主线程 → 崩溃。
+**与「第 50 个文件必崩」完全吻合**；「导入完整素材（选择目录）」每 20 个文件同理（同一 bug）。
+
+### 5.2 修复（`MainActivity.kt`，5 处通道回调）
+
+- 新增 `postToFlutter { }`：主线程直接执行、否则 `Handler(Looper.getMainLooper()).post`
+- 覆盖：`importProgress` / `importDone` / `packProgress` / `packDone`（早退 + 正常结束）共 5 处
+- 修复范围**仅 Android 原生导入通道**；Dart 与 Windows 桌面零改动
+
+### 5.3 验证
+
+| 项 | 结果 |
+| --- | --- |
+| 重建 lite x64 包 | BUILT（55.6 MB，66.7 s） |
+| `-Fresh -Cases A01` | **OK**，素材清零（残留 50 文件已随卸载清掉） |
+| 导入 `piano-0-237.zip` | **成功**：`数据包导入结束：钢琴音频 ｜ 导入 237 / 规则外丢弃 0 / 失败 0`（49 s），无崩溃 |
+| 落盘 | `files/Hymn_Downloads` = **237** 个文件 |
+| 形态判定 | 冷启动日志 `抽样 10 首：钢琴=true / 人声=false / 扫描图=false → piano`；主界面出现「播放」控件 |
+
+### 5.4 新发现（待跟进，未修）
+
+- **导入大包时进度/收尾异常**：第二次「导入钢琴」交互后，进度对话框停在
+  `已处理 201 个（导入 200 / 规则外丢弃 0）`、落盘文件数不再增长（仍 237），
+  应用日志无「导入结束」；强杀重启后状态正常。**待确认**：是重复导入同一包（覆盖同名 → 计数不增）、
+  还是大包在特定条目上卡住（需带进度日志复现）；本轮按「未完成」处理，不记 OK。
+
+### 5.5 轮次状态
+
+- **piano 轮仍未完成**（用户素材只导入了 `piano-0-237`；`piano-238-474` / 两个 `scores-*` 未导入）
+  → J 组只验证了「单包导入成功」这一条，其余项（播放条 / 通知 / 替代 / 版本 / 扫描图模式）待继续
+- `NG-2`（lite 仍有 media session）**仍未处理**，等你的修法选择
+
 ## 四、证据索引
 
 | 项 | 位置 |
 | --- | --- |
 | 崩溃堆栈 | 本报告 §二 NG-1；`adb logcat -d | Select-String 'FATAL EXCEPTION'` |
-| 应用日志（导入中止） | 设备 `files/logs/app_2026-11-29.log`（12:20:22 / 12:24:08 两次「数据包导入开始」后无「导入结束」） |
-| 落盘文件数 | `find files/Hymn_Downloads -type f | wc -l` → 50 |
+| 应用日志（修复前导入中止） | 设备 `files/logs/app_2026-11-29.log`（12:20:22 / 12:24:08 两次「数据包导入开始」后无「导入结束」） |
+| 落盘文件数（修复前） | `find files/Hymn_Downloads -type f | wc -l` → 50 |
+| 修复后导入成功 | 同日志 12:55:13「导入 237 / 规则外丢弃 0 / 失败 0」；`find … | wc -l` → 237 |
 | media session | `adb shell dumpsys media_session`（`com.echohymn.app.lite/media-session/377`） |
