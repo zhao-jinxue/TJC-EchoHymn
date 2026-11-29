@@ -32,6 +32,13 @@
   `-Check` 可校验），`build_android_release.ps1` / `publish_all.ps1` 构建前自动同步；关于页显示
   `v1.9.12（build 13）` + `形态：读谱版（lite） · 无播放功能`（运行时 `AudioVariant`）；I06 由 NG → **OK**；
   `flutter analyze` 0 issue + `flutter test` 83/83
+- **piano 轮（2026-11-29）阻塞于 P0（导入崩溃）**：通道 A 导入 `piano-0-237.zip` 时应用崩溃
+  （`FATAL EXCEPTION` / `Methods marked with @UiThread must be executed on the main thread` @ `FlutterJNI.dispatchPlatformMessage`
+  ← `android.support.v4.media`），**2/2 复现**（各落盘 50 个文件后崩）→ 报告
+  `hymn_app/test/android/reports/PIANO_UI_TEST_REPORT_2026-11-29.md`；**未完成，不宣布通过**
+- **lite 仍有 media session（2026-11-29 新发现）**：`dumpsys media_session` 见
+  `com.echohymn.app.lite/media-session/377` + `MediaButtonReceiver`；lite 未调 `AudioService.init`（应用日志无初始化）
+  → 与「lite 无媒体会话」口径冲突，且 `Case_A03` 只查应用日志 → 漏检
 - **H02/H03 中文输入已打通（2026-11-28）**：自建**测试用**无界面 IME `com.echohymn.adbime/.TestIme`
   （`am broadcast -a ADB_INPUT_B64` → `commitText`；**源码 `tools/test_ime/` + 一键 `tools/build_test_ime.ps1`**，
   步骤见 `TRIAL_GUIDE.md` §六）；ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；
@@ -84,7 +91,9 @@
 | 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声 | 已随 A05 修复（并发写不再丢状态）；双初始化日志仍在，无害 |
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
-| **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`（2026-11-28 新增）；导入通道 = **A（应用内 SAF）**；建议**每会话跑 1 个形态**（含 1.4~2.55 GB 导入 + 手工 K/H/I/J/L 项）；脚本 `-Round piano/full` 编排项**未实现**，需先补或全程手工 |
+| **piano / vocal / full 三轮未跑**（形态专项用例已就绪） | 有音频形态的播放/通知/替代/版本切换均未经整轮回归 | 用例：`piano_ui_action_test_cases.md` · `vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`；导入通道 = **A（应用内 SAF）**；**piano 轮 2026-11-29 已启动但阻塞于下面的 P0**（未完成）；脚本 `-Round piano/full` 编排项**未实现** |
+| **P0 · 应用内导入钢琴包必崩（Android 16）** | 素材导不进去 → 形态轮 J 组与「真实素材」验收全部阻塞 | **未修（等你决定）**：`FATAL EXCEPTION` / `Methods marked with @UiThread must be executed on the main thread` @ `FlutterJNI.dispatchPlatformMessage` ← `android.support.v4.media.*` ← `a1.o.d` ← `h0.b.run`；**2/2 复现**（各落盘 50 个文件后崩）；证据 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §二 |
+| **P1 · lite 形态仍有 media session（与定稿口径冲突）** | lite「无媒体会话」不成立；`A03` 只查应用日志 → 漏检 | **未修/待定**：`dumpsys media_session` 见 `com.echohymn.app.lite/media-session/377` + `MediaButtonReceiver`；lite 未调 `AudioService.init`（日志无初始化）→ 插件原生侧创建；建议 `A03` 增补 `dumpsys` 断言（需你批准） |
 | ~~**H（搜索页 6 条）+ I（设置页 7 条）未覆盖**~~ | lite 覆盖缺口 | **✅ 已补并全量通过（2026-11-28）**：`Case_H*/Case_I*` 已实现且**并入 `-Round lite`**（全量 65 条）→ **OK 62 / NG 0 / N/A 3**（`reports/UI_TEST_REPORT_2026-11-28_full65.md`）；H02/H03 中文输入走测试用 IME（`TRIAL_GUIDE.md` §六） |
 | ~~**P2 · 「关于」页版本号 / 形态文案陈旧（I06）**~~ | 用户可见版本信息不实（v1.8.5 vs 1.9.12），且看不到当前形态 | **✅ 已修 2026-11-28（方案 A）**：`tools/gen_app_version.ps1`（pubspec 单源 → `lib/generated/app_version.dart`）+ 关于页显示版本与 `形态：读谱版（lite）`；证据：I06 **OK**（全量轮）、`flutter analyze` 0 / `flutter test` 83/83 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |
