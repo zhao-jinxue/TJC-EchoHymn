@@ -33,8 +33,9 @@
   `v1.9.12（build 13）` + `形态：读谱版（lite） · 无播放功能`（运行时 `AudioVariant`）；I06 由 NG → **OK**；
   `flutter analyze` 0 issue + `flutter test` 83/83
 - **H02/H03 中文输入已打通（2026-11-28）**：自建**测试用**无界面 IME `com.echohymn.adbime/.TestIme`
-  （`am broadcast -a ADB_INPUT_B64` → `commitText`；源码/构建在 `_shots/adbime_build/`，步骤见 `TRIAL_GUIDE.md` §六）；
-  ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；实测 `恩典` → 50 条、`平安` → 83 条
+  （`am broadcast -a ADB_INPUT_B64` → `commitText`；**源码 `tools/test_ime/` + 一键 `tools/build_test_ime.ps1`**，
+  步骤见 `TRIAL_GUIDE.md` §六）；ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；
+  实测 `恩典` → 50 条、`平安` → 83 条
 - **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— 阶段 0 ✅ 已完成
   → **下一步阶段 1/2/3 = piano / vocal / full**；含门禁、通道 A 导入、回填与收尾 Checklist；`I04/I06` 需在形态轮重测
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
@@ -100,7 +101,7 @@
 | NDK / CMake | `D:\Android\Sdk\ndk\28.2.13676358` · `cmake\3.22.1` |
 | AVD | `echohymn_phone36`（API 36；数据分区 16 GB / RAM 4 GB，用于大包验证） |
 | 后台构建 | `Start-Process` 会话 PATH 必须含 `System32` + Git，否则 flutter 报 `Unable to find git` |
-| 测试输入法（仅 UI 自动化） | `com.echohymn.adbime/.TestIme`（自建无界面 IME，`ADB_INPUT_B64` 广播注入中文）；源码/构建在 `_shots/adbime_build/`（gitignored），构建/安装见 `docs/Android/TRIAL_GUIDE.md` §六；ADBKeyboard 2.0 在 API 36 不可用（已卸载） |
+| 测试输入法（仅 UI 自动化） | `com.echohymn.adbime/.TestIme`（自建无界面 IME，`ADB_INPUT_B64` 广播注入中文）。**源码入库 `tools/test_ime/`**，一键 `pwsh -NoProfile -File tools\build_test_ime.ps1 -SelfCheck`（构建输出在 `_shots/adbime_build/`，gitignored）；ADBKeyboard 2.0 在 API 36 不可用（已卸载） |
 
 ## 最近里程碑
 

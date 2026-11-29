@@ -126,28 +126,26 @@ adb shell am force-stop com.echohymn.app.lite
 > 因此本项目自建一个**仅供测试**的最小 IME（不参与应用依赖、不打包进 APK）。
 
 - 包名 / 组件：`com.echohymn.adbime` / `com.echohymn.adbime/.TestIme`
-- 源码与构建目录：`_shots/adbime_build/`（`_shots/` 已 gitignore，不入库）
+- **源码已入库**：`tools/test_ime/`（极小 Android 工程）；**构建输出**：`_shots/adbime_build/`（gitignored，不入库）
 - 协议与 ADBKeyboard 兼容：
   - `adb shell am broadcast -a ADB_INPUT_B64 --es msg <UTF-8 文本的 base64>`（推荐，中文安全）
   - `adb shell am broadcast -a ADB_INPUT_TEXT --es msg <ASCII 文本>`
   - `adb shell am broadcast -a ADB_ACTION_SEARCH` / `ADB_CLEAR_TEXT`
 
-首次准备（换机 / 清空 `_shots/` 后）：
+首次准备 / 换机 / 清空 `_shots/` 后（**一键**：构建 → 安装 → 启用 → 中文广播自检）：
 
 ```powershell
-# 1) 构建（复用 hymn_app 的 Gradle 9.1 + AGP 9.0.1）
-$env:ANDROID_HOME='D:\Android\Sdk'
-cd e:\EchoHymn\hymn_app\android
-.\gradlew.bat -p e:\EchoHymn\_shots\adbime_build assembleDebug
+pwsh -NoProfile -File tools\build_test_ime.ps1 -SelfCheck
+# 从零验证可重建（清空构建目录；约 40~90 s）：
+pwsh -NoProfile -File tools\build_test_ime.ps1 -Clean -SelfCheck
+# 只构建不安装：-NoInstall
+```
 
-# 2) 安装并启用
-adb install -r e:\EchoHymn\_shots\adbime_build\app\build\outputs\apk\debug\app-debug.apk
-adb shell ime enable com.echohymn.adbime/.TestIme
-adb shell ime set com.echohymn.adbime/.TestIme
+手工验证（可选）：
 
-# 3) 验证（搜索框内应出现「恩典」）
-adb shell input tap 880 137                     # 打开搜索页
-adb shell am broadcast -a ADB_INPUT_B64 --es msg 5oGp5YW4
+```powershell
+adb shell input tap 880 137                     # 打开被测应用搜索页
+adb shell am broadcast -a ADB_INPUT_B64 --es msg 5oGp5YW4   # base64("恩典")
 ```
 
 - 测试脚本会自动切换 / 还原输入法：`-Cases H02,H03`（`Use-UnicodeIme` → 广播输入 → `Restore-Ime`）；
