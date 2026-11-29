@@ -42,8 +42,9 @@
   （`am broadcast -a ADB_INPUT_B64` → `commitText`；**源码 `tools/test_ime/` + 一键 `tools/build_test_ime.ps1`**，
   步骤见 `TRIAL_GUIDE.md` §六）；ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；
   实测 `恩典` → 50 条、`平安` → 83 条
-- **后续会话总提示词（2026-11-28 v2）**：`docs/Android/UI_TEST_NEXT_SESSIONS_PROMPT.md` —— 阶段 0 ✅ 已完成
-  → **下一步阶段 1/2/3 = piano / vocal / full**；含门禁、通道 A 导入、回填与收尾 Checklist；`I04/I06` 需在形态轮重测
+- **下一步（新会话）：piano 轮收尾** → 提示词 `docs/Android/UI_TEST_PROMPT_PIANO_FINISH.md`
+  （门禁 / 现状交接 / 剩余 3 包导入 / 通用项脚本 / 手工项清单 / 回填与复原 lite）；
+  后续阶段 2/3 = vocal / full（同套路，见 `UI_TEST_NEXT_SESSIONS_PROMPT.md`）
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
