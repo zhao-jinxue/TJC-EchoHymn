@@ -1,6 +1,8 @@
 # 【EchoHymn · 修复轮：piano 轮 4 条缺陷 + 脚本增强 + 通知链复测】
 
-> 用途：**本文件整份就是新会话提示词**（直接粘贴即可）；一次会话 1~2 个工单，建议拆成 **2 个会话**：工单 1~3 → 工单 4~6。
+> 用途：**本文件整份就是新会话提示词**（直接粘贴即可）；按「一次重建覆盖全部代码改动」拆 **2 个会话**：
+> **会话 1 = 工单 1~4（代码修复，一次 APK 重建 + 一次重导验证）** → **会话 2 = 工单 5~6（工具增强 + full 变体包通知链复测）**
+> → 之后 **会话 3 = vocal 轮**。
 > 上下文入口：`docs/Android/STATE.md` → 本文件 → `hymn_app/test/android/reports/PIANO_UI_TEST_REPORT_2026-11-29.md` 的 §六。
 
 ## ■ 会话提示词（新会话开头照抄）
@@ -22,9 +24,13 @@
 - 视口 = 1080x2400 / 420（否则 adb shell wm size reset; adb shell wm density reset）
 
 ■ 本次会话范围（二选一，不要跨组）
-- A 组 = 工单 1~3：导入白名单 / 进度框关闭 / 播放条进度
-  （要重建 lite x64 包 + 清素材 + 重导 piano 2 包 + 2 个 scores）
-- B 组 = 工单 4~6：设置页文案 / 脚本增强 / full 变体包通知链复测
+- **会话 1 = 工单 1~4（代码修复）**：`packAllowed` 白名单 / 进度框 `pop()` / 播放条 `initialData` / 设置页文案
+  → 一次 `flutter analyze`+`test` → **一次 lite x64 重建** → 清素材后重导 piano 2 包 + 2 个 scores → 逐条复测
+  → **保留素材不复原（供会话 2 用），并在 STATE 里写明「设备当前为 piano 素材、下会话 B 组用」**
+- **会话 2 = 工单 5~6（工具 + 通知链）**：`Get-Ui` 不看旧树 / `-CaseFile` / `A03` 补 `dumpsys` 断言
+  → 用会话 1 留下的素材复跑假 NG 那 6 条 → 换 `AUDIO_VARIANT=full` 的 x64 包（`install -r` 保数据）验 A03/K04/O08
+  → **本会话收尾时复原 lite**
+- 会话 3 = vocal 轮（`vocal_ui_action_test_cases.md`），必须先确认工单 1 已修（vocal 包含 9 首鋼琴版替代）
 
 ■ 硬约束
 - 零改 Windows 桌面行为；不新增依赖/权限
@@ -186,6 +192,7 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 5. 会话日志 `docs/sessions/<YYYY-MM>/<会话开始时间>.md`（含提问/思路/最终结果）
 6. 提交（`fix(android): piano 轮 4 条缺陷…`）→ `git status` 干净 → 核对 `release/auto-release-summary.log`
 7. 复原 lite（删 `files/Hymn_Downloads` + `pack_manifests` → 冷启动 `→ lite`）
+   —— **例外：会话 1 保留 piano 素材给会话 2，由会话 2 收尾时复原**
 
 ## 十、硬约束
 
