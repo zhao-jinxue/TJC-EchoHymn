@@ -1,7 +1,47 @@
 # 【EchoHymn · 修复轮：piano 轮 4 条缺陷 + 脚本增强 + 通知链复测】
 
-> 用途：新会话直接照抄执行（一次会话 1~2 个工单；建议拆成 **2 个会话**：工单 1~3 → 工单 4~6）。
+> 用途：**本文件整份就是新会话提示词**（直接粘贴即可）；一次会话 1~2 个工单，建议拆成 **2 个会话**：工单 1~3 → 工单 4~6。
 > 上下文入口：`docs/Android/STATE.md` → 本文件 → `hymn_app/test/android/reports/PIANO_UI_TEST_REPORT_2026-11-29.md` 的 §六。
+
+## ■ 会话提示词（新会话开头照抄）
+
+```text
+【EchoHymn · piano 修复轮（一次会话只做 1~2 个工单）】
+
+■ 会话开头（照抄执行）
+1) 读 docs/Android/STATE.md（唯一续接入口）
+2) 整读 docs/Android/UI_TEST_PROMPT_PIANO_FIX.md（本文件：工单 1~6 / 验收 / 收尾 / 硬约束）
+3) 读 hymn_app/test/android/reports/PIANO_UI_TEST_REPORT_2026-11-29.md 的「§六 NG 明细」（NG-3~NG-7 的现象与根因）
+4) git log --oneline -3 ; git status --short ; adb devices ; adb shell id ;
+   adb shell wm size ; adb shell wm density
+
+■ 门禁（任一不满足 → 停下报告，不要开工）
+- git status --short 为空（脏树不得改代码/跑回归）
+- HEAD ≥ e021539
+- adb devices 有 device；adb shell id = uid=0(root)
+- 视口 = 1080x2400 / 420（否则 adb shell wm size reset; adb shell wm density reset）
+
+■ 本次会话范围（二选一，不要跨组）
+- A 组 = 工单 1~3：导入白名单 / 进度框关闭 / 播放条进度
+  （要重建 lite x64 包 + 清素材 + 重导 piano 2 包 + 2 个 scores）
+- B 组 = 工单 4~6：设置页文案 / 脚本增强 / full 变体包通知链复测
+
+■ 硬约束
+- 零改 Windows 桌面行为；不新增依赖/权限
+- 禁止改测试口径 / 放宽断言 / 只凭截图判 OK / 脏树跑回归
+- 改了 Kotlin 必须重建 APK 并复验（先例 cdcead4：后台线程派发通道会崩）
+- 改了 Dart：cd hymn_app; $env:PUB_CACHE='E:\pub-cache'; flutter analyze（0）+ flutter test（全绿）
+- 播放中 uiautomator dump 会失败（could not get idle state）→ 断言前先暂停播放
+- 每条新 NG 记「编号 · P0/P1/P2 · 现象 · 截图 · 日志时间点（UTC = 主机 −8h）」，是否修由我决定
+
+■ 收尾（缺一不算完成）
+1) 复测工单对应条目并留证（截图 + 应用日志时间点）
+2) 更新报告（§六 各条加「修复 + 复测」段或新开 …_fix.md）+ 用例「实际结果」列
+3) 回写 STATE（阻塞表 4 行 → 状态；「下一步」改为 vocal 轮）
+4) 会话日志 docs/sessions/<YYYY-MM>/<会话开始时间>.md
+5) 提交「fix(android): …」→ git status 干净 → 核对 release/auto-release-summary.log
+6) 复原 lite：删 files/Hymn_Downloads + files/pack_manifests → 冷启动应为 → lite
+```
 
 ## 〇、本轮目标（用户已批准）
 
