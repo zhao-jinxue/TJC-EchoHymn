@@ -45,16 +45,17 @@
   `main.dart` 的 `if (Platform.isAndroid && kHasAudio)` 在能力检测**之前**求值 → 不初始化 audio_service
   → `dumpsys media_session` 仅空会话 `state=NONE(0)`、无媒体通知、不弹通知权限。**形态轮应改用 `AUDIO_VARIANT=full` 的 x64 包**
   （运行期形态仍由素材判定），或评估「检测完成后再初始化媒体会话」
-- **lite 仍有 media session（2026-11-29 新发现）**：`dumpsys media_session` 见
-  `com.echohymn.app.lite/media-session/377` + `MediaButtonReceiver`；lite 未调 `AudioService.init`（应用日志无初始化）
-  → 与「lite 无媒体会话」口径冲突，且 `Case_A03` 只查应用日志 → 漏检
+- **lite 仍有 media session（2026-11-29 新发现，已并入阻塞表）**：`dumpsys media_session` 见
+  `com.echohymn.app.lite/media-session/380` + `MediaButtonReceiver`，但 `state=NONE(0)`、无通知；
+  `Case_A03` 只查应用日志 → 漏检（修法待批：`A03` 增补 `dumpsys` 断言）
 - **H02/H03 中文输入已打通（2026-11-28）**：自建**测试用**无界面 IME `com.echohymn.adbime/.TestIme`
   （`am broadcast -a ADB_INPUT_B64` → `commitText`；**源码 `tools/test_ime/` + 一键 `tools/build_test_ime.ps1`**，
   步骤见 `TRIAL_GUIDE.md` §六）；ADBKeyboard 2.0 因缺 `RECEIVER_EXPORTED` 在 API 36 收不到广播（已卸载）；
   实测 `恩典` → 50 条、`平安` → 83 条
-- **下一步（新会话）：piano 轮收尾** → 提示词 `docs/Android/UI_TEST_PROMPT_PIANO_FINISH.md`
-  （门禁 / 现状交接 / 剩余 3 包导入 / 通用项脚本 / 手工项清单 / 回填与复原 lite）；
-  后续阶段 2/3 = vocal / full（同套路，见 `UI_TEST_NEXT_SESSIONS_PROMPT.md`）
+- **下一步（新会话）：修复轮（piano 轮 4 条缺陷 + 脚本增强 + 通知链复测）** → 提示词
+  `docs/Android/UI_TEST_PROMPT_PIANO_FIX.md`（工单 1~5：导入白名单对齐 / 进度框关闭 / 播放条进度恢复 /
+  设置页开关文案 / 脚本 `Get-Ui`+`-CaseFile`+`A03` 断言；工单 6 = `AUDIO_VARIANT=full` 包复测 K04/K05/A03/O08）；
+  修完再跑 vocal 轮（`vocal_ui_action_test_cases.md`）——**vocal 包同样含 9 首鋼琴版替代音源**，未修会重演 NG-4
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
