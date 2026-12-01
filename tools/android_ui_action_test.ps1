@@ -14,9 +14,17 @@
 
     轮次：
       · lite  —— 无素材（无播放条 / 无模式行 / 28dp 浏览条）
-      · piano —— 需已导入 piano + scores（本轮仅占位，未实现导入驱动）
+      · piano —— 需已导入 piano + scores（J01 导入驱动见 `-ImportZip`）
+      · vocal —— 需已导入 vocal（形态专项用例见 `vocal_ui_action_test_cases.md`）
       · full  —— 需已导入 vocal（同上）
     某条用例在当轮不适用（如 E02/E03 需要扫描图包）会记为 `N/A` 并写明原因。
+
+    dump 口径（2026-12-01 修正）：
+      `uiautomator dump` 在**播放中**会 `ERROR: could not get idle state.` 且**不重写**旧文件。
+      旧实现 dump 失败后仍 `pull` → 读到上一帧语义树（piano 轮 6 条假 NG 的根因）。
+      现在：每次 dump 前先 `rm -f`，只有 `dumped to` 才 pull；连续失败 → 抛
+      `UI_TREE_UNREADABLE`，主循环把该用例记 **N/A**（理由「播放中语义树不可读」），不误判 NG。
+      `-PauseBeforeDump` 可在每次 dump 前先暂停播放（非默认：会打断播放类用例）。
 
     前置：
       1. 模拟器/真机已连接（`adb devices` 有 device）；
@@ -30,6 +38,10 @@
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Cases A01,A02,B01 -Vision
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -ReviewOnly -Cases A02,B05,N01
         pwsh -NoProfile -File tools\android_ui_action_test.ps1 -RandomActions 200 -Seed 20261123
+        # 形态轮（piano）：用例口径 + 已实现项
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round piano -CaseFile hymn_app\test\android\piano_ui_action_test_cases.md
+        # 真实导入一个包（SAF，包须已在 /sdcard/Download）
+        pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Cases J01 -ImportZip piano-0-237.zip
 
 .NOTES
     退出码：0 = 无 NG（N/A 不算 NG）；1 = 至少一条 NG；2 = 环境错误（无设备 / 无 adb）。
@@ -37,7 +49,7 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('lite', 'piano', 'full')][string]$Round = 'lite',
+    [ValidateSet('lite', 'piano', 'vocal', 'full')][string]$Round = 'lite',
     [string[]]$Cases = @(),
     [string]$Package = 'com.echohymn.app',
     [string]$Activity = '.MainActivity',
@@ -51,6 +63,10 @@ param(
     [switch]$NoVision,
     [switch]$ReviewOnly,
     [switch]$KeepViewport,
+    # dump 前先发 KEYCODE_MEDIA_PAUSE（播放中 uiautomator 拿不到 idle state）——按需开
+    [switch]$PauseBeforeDump,
+    # J01 单包导入（SAF）用的包名：须已在 /sdcard/Download 下（不指定则 J01 记 N/A）
+    [string]$ImportZip = '',
     [int]$RandomActions = 0,
     [int]$Seed = 0
 )
@@ -72,7 +88,8 @@ New-Item -ItemType Directory -Force -Path $ShotDir | Out-Null
 if (-not (Test-Path -LiteralPath $CaseFile)) { throw "用例清单不存在：$CaseFile" }
 $script:CaseTable = [ordered]@{}
 foreach ($line in (Get-Content -LiteralPath $CaseFile -Encoding UTF8)) {
-    if ($line -match '^\|\s*([A-O]\d{2})\s*\|') {
+    # 兼容 `| A01 | …` 与 `| **L02** | …`（形态轮用例文件把重点项加粗）
+    if ($line -match '^\|\s*\**\s*([A-O]\d{2})\s*\**\s*\|') {
         $id = $Matches[1]
         $cells = @($line -split '\|' | ForEach-Object { $_.Trim() })
         if ($cells.Count -ge 4) {
@@ -104,19 +121,30 @@ $script:RoundCases = @{
         'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07'
     )
     piano = @('L02', 'J07', 'J01', 'J04', 'J05')
+    vocal = @('L02', 'J07')   # 形态轮：总览 + 形态判定（其余项按 vocal 用例文件逐条跑）
     full  = @('L03', 'K01', 'K02', 'K03')
 }
 
 # 当轮不适用（N/A）：写明原因，报告里如实标注，不算 NG
 $script:NotApplicable = @{
-    'lite' = @{
+    'lite'  = @{
         E02 = '需导入 scores-* 扫描图包（lite 轮无素材）'
         E03 = '需导入 scores-* 扫描图包（lite 轮无素材）'
         J07 = '需导入 piano-* 音频包（lite 轮无素材）'
         O08 = '需音频形态（lite 无播放能力 / 无前台服务）'
     }
-    'piano' = @{}
-    'full'  = @{}
+    # 形态轮：E01 判据与 lite **相反**（有扫描图时 displayMode=jianpu 合法、不回退）→ 不判
+    'piano' = @{
+        E01 = 'piano 形态已导扫描图时 displayMode=jianpu 合法（不回退），与 lite 口径相反 → 另见 E05b'
+    }
+    'vocal' = @{
+        E01 = 'vocal 形态已导扫描图时 displayMode=jianpu 合法（不回退），与 lite 口径相反 → 另见 E05b'
+        A01 = 'vocal 形态首启前必须已导素材 → A01 的「未导素材基线」不适用'
+    }
+    'full'  = @{
+        E01 = 'full 形态已导扫描图时 displayMode=jianpu 合法（不回退），与 lite 口径相反 → 另见 E05b'
+        A01 = 'full 形态首启前必须已导素材（vocal）→ A01 的「未导素材基线」不适用'
+    }
 }
 
 # NG 严重度（默认 P1；崩溃/无法启动/数据丢失类记 P0）
@@ -210,13 +238,27 @@ function ConvertTo-UiNode {
 
 function Get-Ui {
     param([int]$Retry = 3)
-    for ($i = 0; $i -lt $Retry; $i++) {
-        $r = Adb shell uiautomator dump /sdcard/echohymn_ui.xml
-        if ($r -notmatch 'ERROR|could not') { break }
+    $remote = '/sdcard/echohymn_ui.xml'
+    if ($script:PauseBeforeDump) {
+        Adb shell input keyevent 127 | Out-Null   # KEYCODE_MEDIA_PAUSE
         Start-Sleep -Milliseconds 500
     }
-    Adb pull /sdcard/echohymn_ui.xml $script:UiLocal | Out-Null
-    if (-not (Test-Path -LiteralPath $script:UiLocal)) { throw 'uiautomator dump 失败（无法取得语义树）' }
+    $out = ''
+    for ($i = 0; $i -lt $Retry; $i++) {
+        # **必须先删旧文件**：dump 失败时 uiautomator 不重写该文件，
+        # 不删就会 pull 到上一帧语义树 → 读到旧值（piano 轮 6 条假 NG 的根因）
+        Adb shell rm -f $remote | Out-Null
+        $out = (((Adb shell uiautomator dump $remote) | Out-String)).Trim()
+        if ($out -match 'dumped to') { break }
+        if ($i -lt ($Retry - 1)) { Start-Sleep -Milliseconds 700 }
+    }
+    if ($out -notmatch 'dumped to') {
+        # **不 pull**：旧树不得复用；抛专用错误，由主循环记 N/A（播放中语义树不可读）
+        throw "UI_TREE_UNREADABLE: uiautomator dump 失败（$out）"
+    }
+    if (Test-Path -LiteralPath $script:UiLocal) { Remove-Item -LiteralPath $script:UiLocal -Force }
+    Adb pull $remote $script:UiLocal | Out-Null
+    if (-not (Test-Path -LiteralPath $script:UiLocal)) { throw 'UI_TREE_UNREADABLE: dump 成功但 pull 失败（本地无新树）' }
     try {
         [xml]$doc = Get-Content -LiteralPath $script:UiLocal -Encoding UTF8 -Raw
     }
@@ -271,6 +313,26 @@ function Wait-Ui {
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
     return $false
+}
+
+# 播放中 `uiautomator dump` 拿不到 idle state → 断言前必须先暂停。
+# 暂停按钮坐标只能在**暂停态**（dump 可用）时取得，故先缓存坐标，播放中直接按坐标点。
+$script:PlayPausePoint = $null
+function Update-PlayPausePoint {
+    try { Get-Ui | Out-Null } catch { return $false }
+    $n = @(Find-Ui '^(播放|暂停)$')
+    if ($n.Count -eq 0) { return $false }
+    $script:PlayPausePoint = @{ X = $n[0].CX; Y = $n[0].CY }
+    return $true
+}
+
+function Pause-Playback {
+    # 有播放条时把播放暂停（用缓存的中间按钮坐标）；返回是否点击过
+    if ($null -eq $script:PlayPausePoint) { Update-PlayPausePoint | Out-Null }
+    if ($null -eq $script:PlayPausePoint) { return $false }
+    Tap-Point -X $script:PlayPausePoint.X -Y $script:PlayPausePoint.Y
+    Start-Sleep -Milliseconds 900
+    return $true
 }
 
 function Save-Shot {
@@ -711,6 +773,13 @@ function Get-LyricNodes {
         if ($n.Label -match '^\d+\r?\n') { continue }
         if ($drawerRight -gt 0 -and $n.X -lt $drawerRight) { continue }
         if ($n.Label -match '^(自动|手动|第 \d+ / \d+ (节|页).*|EchoHymn.*)$') { continue }
+        # 翻页条按钮 / 页码 / 播放条控件都不属于歌词（2026-12-01 修：piano 轮 F03 假 NG 的成因
+        # ——「下一页：第 2 节」节点的 bottom=2027 被当成歌词末行底边）
+        if ($n.Label -match '第\s*\d+\s*/\s*\d+\s*(节|页)') { continue }
+        if ($n.Label -match '^(已是第.+节|最后一节|上一页|下一页)') { continue }
+        if ($n.Label -match '^(播放|暂停|上一首|下一首)$') { continue }
+        if ($n.Label -match '^\d+:\d{2}( / \d+:\d{2})?$') { continue }
+        if ($n.Label -match '^播放进度') { continue }
         $han = ([regex]::Matches($n.Label, '[\u4e00-\u9fa5]')).Count
         if ($han -ge 3) { $list += $n }
     }
@@ -763,22 +832,73 @@ function Case_A02 {
         })
     Check ($mid.Count -eq 0) "歌词区不显示诗歌名称（中部命中 $($mid.Count) 个）"
     Check (@(Find-Ui '^第 \d+ / \d+ 节').Count -gt 0) '翻页条「第 N / M 节」存在'
-    Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '底部浏览条（上一首 / 下一首）存在'
-    Check (@(Find-Ui '^(简谱|五线谱|曲谱)$').Count -eq 0) '无模式行（简谱 / 五线谱 / 曲谱都不出现）'
-    Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放条（播放 / 暂停不出现）'
+    $form = Get-AudioForm
+    if (@('piano', 'vocal', 'full') -contains $form) {
+        # 音频形态口径（piano 用例文件 A02「本版期望」）：有播放条 + 有模式行（至少「歌词」）
+        Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) "音频形态（$form）：播放条存在（播放 / 暂停）"
+        Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '播放条含上一首 / 下一首'
+        Check (@(Find-Ui '^(歌词|简谱|五线谱)$').Count -gt 0) '模式行存在（歌词 / 简谱 / 五线谱，至少「歌词」）'
+        Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
+        Update-PlayPausePoint | Out-Null   # 暂停态下缓存播放条中间按钮坐标（供后续用例暂停）
+    }
+    else {
+        Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '底部浏览条（上一首 / 下一首）存在'
+        Check (@(Find-Ui '^(简谱|五线谱|曲谱)$').Count -eq 0) '无模式行（简谱 / 五线谱 / 曲谱都不出现）'
+        Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放条（播放 / 暂停不出现）'
+    }
     $shot = Save-Shot 'A02'
     Complete-Case -Id 'A02' -Shot $shot
 }
 
 function Case_A03 {
-    $hits = @(Get-AppLogMatch '媒体会话|通知权限|MediaSession|POST_NOTIFICATIONS' -Lines 300)
-    Check ($hits.Count -eq 0) "应用日志无媒体会话 / 通知权限初始化（命中 $($hits.Count) 行）"
-    Get-Ui | Out-Null
-    Check (@(Find-Ui '允许|通知权限|Allow notifications').Count -eq 0) '界面无通知权限请求弹窗'
-    $perm = Adb shell dumpsys package $Package
-    Check ($perm -notmatch 'POST_NOTIFICATIONS: granted=true') '未授予 POST_NOTIFICATIONS（说明未发起请求）'
+    # 2026-12-01（工单 5）：增补**平台侧**断言 —— 原实现只查应用日志，漏检
+    # 「lite 形态仍有 media session（state=NONE(0)）」这一现态。
+    # 口径按**运行期形态**（素材能力检测）分流：有音频形态应有会话/通知/权限；lite 应完全没有。
+    $form = Get-AudioForm
+    $isAudio = @('piano', 'vocal', 'full') -contains $form
+    Write-Host "    [form] 运行期形态 = $(if ($form) { $form } else { '（日志未取到 → 按 lite 口径判定）' })" -ForegroundColor DarkGray
+
+    if ($isAudio) {
+        # 有音频形态：先起播，媒体会话才会进入 PLAYING 并生成通知
+        Ensure-Main | Out-Null
+        Get-Ui | Out-Null
+        if (@(Find-Ui '^播放$').Count -gt 0) {
+            Tap-Ui '^播放$' | Out-Null
+            Start-Sleep -Seconds 3
+        }
+        elseif (@(Find-Ui '^暂停$').Count -gt 0) {
+            Write-Host '    [info] 已在播放中（无需点播放）' -ForegroundColor DarkGray
+            Start-Sleep -Seconds 1
+        }
+    }
+
+    $block = Get-MediaSessionBlock
+    $hasSession = ($block -ne '')
+    $stateLine = (@($block -split "`r?`n") | Where-Object { $_ -match 'state=PlaybackState' } | Select-Object -First 1)
+    $stateCode = if ($stateLine -match 'state=([A-Z]+)\(') { $Matches[1] } else { '（无）' }
+    $notif = Get-PlaybackNotificationCount
+    $permLog = @(Get-AppLogSinceStart | Select-String '通知权限')
+    $permDump = ((Adb shell dumpsys package $Package) | Out-String)
+    $granted = ($permDump -match 'POST_NOTIFICATIONS: granted=true')
+
+    if ($isAudio) {
+        Check $hasSession "存在本包媒体会话（$form 形态应有）"
+        Check ($stateCode -eq 'PLAYING') "媒体会话状态 = PLAYING（实测 $stateCode）"
+        Check ($notif -gt 0) "通知栏存在本包播放通知（NotificationRecord 命中 $notif）"
+        Check ($permLog.Count -gt 0) "应用日志有「通知权限」记录（$($permLog.Count) 行）"
+        Check $granted 'POST_NOTIFICATIONS 已授予'
+    }
+    else {
+        # lite 口径（定稿 §3.1.15）：没有播放能力 → 不应有媒体会话 / 通知 / 权限请求
+        Check ($hasSession -eq $false) "lite 不应存在媒体会话（实测：$(if ($hasSession) { "有会话 state=$stateCode" } else { '无' })）"
+        Check ($notif -eq 0) "lite 不应有播放通知（命中 $notif）"
+        Check ($permLog.Count -eq 0) "应用日志无通知权限初始化（命中 $($permLog.Count) 行）"
+        Get-Ui | Out-Null
+        Check (@(Find-Ui '允许|通知权限|Allow notifications').Count -eq 0) '界面无通知权限请求弹窗'
+        Check (-not $granted) '未授予 POST_NOTIFICATIONS（说明未发起请求）'
+    }
     $shot = Save-Shot 'A03'
-    Complete-Case -Id 'A03' -Shot $shot
+    Complete-Case -Id 'A03' -Shot $shot -Extra ("形态=$($form)；会话=$hasSession/state=$stateCode；通知=$notif；权限=$granted")
 }
 
 function Case_A04 {
@@ -1190,12 +1310,27 @@ function Case_C02 {
     Check $open '诗歌列表可展开'
     $ok = Tap-HymnNumber '2'
     Check $ok '点击第 2 首'
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 1500
+    # 音频形态：点选会自动起播 → 断言前先暂停（播放中语义树不可读）
+    $form = Get-AudioForm
+    $isAudioForm = @('piano', 'vocal', 'full') -contains $form
+    if ($isAudioForm) { Pause-Playback | Out-Null }
     Get-Ui | Out-Null
     $title = Get-MainTitle
     Check ($title -match '^第 2 首《') "浏览切换到第 2 首：$title"
     Check (@(Find-Ui '无音频文件').Count -eq 0) '未弹「无音频文件」'
     Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '点击后左抽屉自动收起'
+    # 音频形态口径（piano 用例文件 C02「本版期望」）：切歌**并开始播放**（进度从 0:00 前进）
+    if ($isAudioForm) {
+        $played = @(Get-AppLogMatch '播放诗歌：第 2 首' -Lines 200)
+        Check ($played.Count -gt 0) "应用日志记录起播「第 2 首」（$($played.Count) 行）"
+        # 播放条时间在语义树里是**分离**的两个节点（左当前位置 / 右总时长）+ SeekBar 的 content-desc
+        $seek = @($script:Nodes | Where-Object { $_.Label -match '^播放进度 ' }) | Select-Object -First 1
+        $seekText = if ($seek) { $seek.Label } else { '' }
+        $times = @($script:Nodes | Where-Object { $_.Label -match '^\d+:\d{2}$' } | ForEach-Object { $_.Label })
+        $total = if ($times.Count -ge 2) { $times[$times.Count - 1] } else { '' }
+        Check ($seekText -ne '' -and $seekText -notmatch '播放进度 0:00$') "音频形态（$form）：播放进度已前进（$seekText；总时长 $total）"
+    }
     $shot = Save-Shot 'C02'
     Complete-Case -Id 'C02' -Shot $shot
 }
@@ -1324,7 +1459,9 @@ function Case_C06 {
     Check $open '诗歌列表可展开'
     $ok = Tap-HymnNumber '5'
     Check $ok '点击第 5 首'
-    Start-Sleep -Milliseconds 900
+    Start-Sleep -Milliseconds 1500
+    # 音频形态：点选会自动起播 → 断言前先暂停
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     Get-Ui | Out-Null
     Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '选择诗歌后左抽屉自动收起'
     Check ((Get-MainTitle) -match '^第 5 首《') "标题已切到第 5 首：$(Get-MainTitle)"
@@ -1370,14 +1507,27 @@ function Case_F01 {
     $title = Get-MainTitle
     $name = if ($title -match '《(.+)》') { $Matches[1] } else { '' }
     $mid = @()
+    $outside = @()
     if ($name) {
+        # 判据 1：中部不得出现标题形式「第 N 首《…》」
         $mid = @($script:Nodes | Where-Object {
-                $_.Label -and $_.Label.Contains($name) -and
+                $_.Label -match '第 \d+ 首《' -and
                 $_.CY -gt ($si.Height * 0.16) -and $_.CY -lt ($si.Height * 0.84)
             })
+        # 判据 2：与歌名**同文**的节点必须落在歌词正文块内（piano 轮「歌词首行与歌名同辞」不算标题）
+        $same = @($script:Nodes | Where-Object {
+                $_.Label -and $_.Label.Trim() -eq $name -and
+                $_.CY -gt ($si.Height * 0.16) -and $_.CY -lt ($si.Height * 0.84)
+            })
+        $block = Get-LyricBlock
+        $outside = if ($block) {
+            @($same | Where-Object { $_.Y -lt ($block.Top - 2) -or $_.Bottom -gt ($block.Bottom + 2) })
+        }
+        else { $same }
     }
     Check ($name -ne '') "取得当前诗歌名称：$name"
-    Check ($mid.Count -eq 0) "歌词区顶部不显示诗歌名称（中部命中 $($mid.Count)）"
+    Check ($mid.Count -eq 0) "歌词区不显示标题形式「第 N 首《…》」（中部命中 $($mid.Count)）"
+    Check ($outside.Count -eq 0) "与歌名同文的节点均在歌词正文块内（区外命中 $($outside.Count)）"
     $shot = Save-Shot 'F01'
     Complete-Case -Id 'F01' -Shot $shot
 }
@@ -1912,6 +2062,8 @@ function Case_O07 {
         $picked = Tap-SearchResult -Keyword '7'
         if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
     }
+    # 音频形态：点搜索结果会自动起播 → 断言前先暂停（播放中语义树不可读）
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     Ensure-Main | Out-Null
     $t0 = Get-MainTitle
     Check ($t0 -match '^第 7 首《') "定位到第 7 首：$t0"
@@ -2482,6 +2634,258 @@ function Case_I07 {
 }
 
 
+# ============ 形态轮（piano / vocal / full）：媒体会话 / 导入 / 自检 / 总览 ============
+# 2026-12-01（工单 5）：把 `-Round piano` 的编排项（J01/J04/J05/J07/L02）落成真实脚本用例。
+function Get-AudioForm {
+    # 运行期形态的唯一确定性来源：应用日志「… 抽样 10 首：… → piano」
+    $lines = @(Get-AppLogMatch '→ (lite|piano|vocal|full)' -Lines 600)
+    if ($lines.Count -eq 0) { return '' }
+    $last = $lines[$lines.Count - 1].Line
+    if ($last -match '→ (lite|piano|vocal|full)') { return $Matches[1] }
+    return ''
+}
+
+function Get-MediaSessionBlock {
+    # dumpsys media_session 里**本包**的会话块（`media-session <pkg>/media-session/N` 到下一条会话）
+    $dump = ((Adb shell dumpsys media_session) | Out-String)
+    $out = New-Object System.Collections.Generic.List[string]
+    $in = $false
+    foreach ($l in ($dump -split "`r?`n")) {
+        if ($l -match 'media-session\s+(\S+)/media-session/') {
+            $in = ($Matches[1] -eq $Package)
+            if ($in) { $out.Add($l.Trim()) }
+            continue
+        }
+        if ($in) { $out.Add($l.Trim()) }
+    }
+    return ($out -join "`n").Trim()
+}
+
+function Get-PlaybackNotificationCount {
+    # 平台侧通知记录（确定性证据：`NotificationRecord(... pkg=<本包> ...)`）
+    $dump = ((Adb shell dumpsys notification --noredact) | Out-String)
+    return @(($dump -split "`r?`n") | Where-Object {
+            $_ -match 'NotificationRecord\(' -and $_ -match ('pkg=' + [regex]::Escape($Package) + '\b')
+        }).Count
+}
+
+function Get-DataFileCount {
+    # 设备侧素材文件数（find | wc -l）；非 root 返回 -1
+    if (-not $script:IsRoot) { return -1 }
+    $raw = ((Adb shell "find /data/data/$Package/files/Hymn_Downloads -type f 2>/dev/null | wc -l") | Out-String)
+    if ($raw -match '(\d+)') { return [int]$Matches[1] }
+    return -1
+}
+
+function Get-AppLogSinceStart {
+    # 本次启动之后的日志（以最后一条「应用启动」为界）；用于不把历史日志当现态
+    param([int]$Lines = 2000)
+    $all = @(Get-AppLog -Lines $Lines)
+    for ($i = $all.Count - 1; $i -ge 0; $i--) {
+        if ($all[$i] -match '应用启动') { return @($all[$i..($all.Count - 1)]) }
+    }
+    return $all
+}
+
+function Test-ForegroundApp {
+    # 当前焦点窗口是否为本应用（SAF 返回、切前后台的确定性判据）
+    $f = (@((Adb shell dumpsys window) -split "`r?`n") |
+            Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+    return ($f -match [regex]::Escape($Package))
+}
+
+function Case_L02 {
+    # 形态总览（piano / vocal）：播放条 + 无版本按钮 + 无「曲谱」+ 音频为钢琴（piano 口径）
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $form = Get-AudioForm
+    Check (@('piano', 'vocal', 'full') -contains $form) "运行期形态为音频形态（实测 $(if ($form) { $form } else { '（日志未取到）' })）"
+    Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条存在（播放 / 暂停 按钮）'
+    # 播放条的进度 / 总时长在语义树里是 SeekBar（desc「播放进度 X」）+ 两个独立时间节点
+    $seek = @($script:Nodes | Where-Object { $_.Label -match '^播放进度 ' })
+    $times = @($script:Nodes | Where-Object { $_.Label -match '^\d+:\d{2}$' })
+    Check (($seek.Count -gt 0) -and ($times.Count -ge 2)) "播放条显示进度 / 总时长（SeekBar $($seek.Count) 个 / 时间节点 $($times.Count) 个）"
+    Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '播放条含上一首 / 下一首'
+    Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无版本切换按钮（piano / vocal 左组为空）'
+    Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
+    if ($form -eq 'piano') {
+        $probe = @(Get-AppLogMatch '钢琴=true' -Lines 600)
+        Check ($probe.Count -gt 0) "能力检测：钢琴=true（$($probe.Count) 行）"
+    }
+    $shot = Save-Shot 'L02'
+    Complete-Case -Id 'L02' -Shot $shot -Extra "形态=$form"
+}
+
+function Case_J07 {
+    # 导入 piano-* 后重启 → 形态变 piano（播放条出现、无版本按钮）
+    $null = Restart-App -Wait 12
+    Start-Sleep -Milliseconds 1500
+    $probe = @(Get-AppLogMatch '抽样 10 首' -Lines 400)
+    Check ($probe.Count -gt 0) "重启后日志出现「抽样 10 首」能力检测（$($probe.Count) 行）"
+    $last = if ($probe.Count -gt 0) { $probe[$probe.Count - 1].Line } else { '' }
+    Check ($last -match '→ piano') "冷启动能力判定 = piano（$last）"
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条出现（播放 / 暂停 存在）'
+    Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无版本切换按钮（piano 左组为空）'
+    $shot = Save-Shot 'J07'
+    Complete-Case -Id 'J07' -Shot $shot -Extra $last.Trim()
+}
+
+
+function Case_J04 {
+    # 免重启刷新：导入结束日志（importTick）+ 界面已按新素材刷新
+    $hits = @(Get-AppLogMatch '素材导入后已刷新界面' -Lines 2000)
+    Check ($hits.Count -gt 0) "应用日志有「素材导入后已刷新界面」（$($hits.Count) 行）"
+    $cap = @(Get-AppLogMatch '能力[:：]\s*(piano|vocal|full)' -Lines 2000)
+    $val = ''
+    if ($cap.Count -gt 0 -and $cap[$cap.Count - 1].Line -match '能力[:：]\s*(piano|vocal|full)') { $val = $Matches[1] }
+    Check (@('piano', 'vocal', 'full') -contains $val) "导入后刷新的能力值为音频形态（实测 $(if ($val) { $val } else { '（未取到）' })）"
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '主界面已出现播放条（免重启刷新的结果）'
+    $shot = Save-Shot 'J04'
+    Complete-Case -Id 'J04' -Shot $shot -Extra "刷新日志 $($hits.Count) 行；能力=$val"
+}
+
+function Case_J05 {
+    # 素材自检：正常数 = 设备侧已导入文件数，缺失 0 / 损坏 0
+    $fileCount = Get-DataFileCount
+    Check ($fileCount -ge 0) "设备侧素材文件数可读（find 计数 = $fileCount；非 -1 需 adb root）"
+    $open = Open-Settings
+    Check $open '设置页可打开'
+    Check (Tap-ScrollTo '^素材自检$') '点「素材自检」'
+    $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 90000
+    Check $shown '弹出「素材自检」报告对话框'
+    Get-Ui | Out-Null
+    $l1 = @(Find-Ui '^已校验 \d+ 个文件$')
+    $l2 = @(Find-Ui '^正常 \d+ / 缺失 \d+ / 损坏 \d+$')
+    $checked = -1; $okN = -1; $miss = -1; $bad = -1
+    if ($l1.Count -gt 0 -and $l1[0].Label -match '(\d+)') { $checked = [int]$Matches[1] }
+    if ($l2.Count -gt 0 -and $l2[0].Label -match '^正常 (\d+) / 缺失 (\d+) / 损坏 (\d+)$') {
+        $okN = [int]$Matches[1]; $miss = [int]$Matches[2]; $bad = [int]$Matches[3]
+    }
+    Check ($miss -eq 0 -and $bad -eq 0) "缺失 0 / 损坏 0（实测 $miss / $bad）"
+    if ($fileCount -ge 0) { Check ($okN -eq $fileCount) "正常 $okN = 设备文件数 $fileCount" }
+    Check ($checked -eq ($okN + $miss + $bad)) "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
+    $shot = Save-Shot 'J05'
+    Tap-Ui '^关闭$' | Out-Null
+    Start-Sleep -Milliseconds 700
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 600
+    Complete-Case -Id 'J05' -Shot $shot -Extra "已校验 $checked / 正常 $okN / 缺失 $miss / 损坏 $bad / 设备文件 $fileCount"
+}
+
+function Case_J01 {
+    # 单包导入（通道 A = 应用内 SAF）：需 -ImportZip 指定 /sdcard/Download 下已存在的包名
+    if (-not $ImportZip) {
+        Skip-Case 'J01' '未指定 -ImportZip（例：-ImportZip piano-0-237.zip）→ 未做真实导入'
+        return
+    }
+    $exists = ((Adb shell "ls -1 /sdcard/Download/$ImportZip 2>/dev/null") | Out-String)
+    if ($exists -notmatch [regex]::Escape($ImportZip)) {
+        Skip-Case 'J01' "包不在 /sdcard/Download：$ImportZip"
+        return
+    }
+    $entry = ''
+    if ($ImportZip -match '^piano-') { $entry = '导入钢琴' }
+    elseif ($ImportZip -match '^scores-') { $entry = '导入扫描图' }
+    elseif ($ImportZip -match '^vocal-') { $entry = '导入人声' }
+    if (-not $entry) { Skip-Case 'J01' "无法按包名判断导入类别：$ImportZip"; return }
+
+    $before = Get-DataFileCount
+    $beforeCount = @(Get-AppLogMatch '导入 \d+ / 规则外丢弃 \d+ / 失败 \d+' -Lines 400).Count
+    $cancelBefore = @(Get-AppLogMatch '数据包导入：用户取消' -Lines 400).Count
+    Check (Open-Settings) '设置页可打开'
+    Check (Tap-ScrollTo ('^' + $entry + '$')) "点「$entry」"
+    # SAF：先断言 DocumentsUI 到前台（焦点）
+    $focus = ''
+    $saf = $false
+    for ($i = 0; $i -lt 15; $i++) {
+        Start-Sleep -Milliseconds 800
+        $focus = (@((Adb shell dumpsys window) -split "`r?`n") |
+                Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+        if ($focus -match 'documentsui') { $saf = $true; break }
+    }
+    Check $saf "DocumentsUI 到前台（$($focus.Trim())）"
+    if (-not $saf) { Complete-Case -Id 'J01' -Shot (Save-Shot 'J01'); return }
+
+    # 选包：**单选 SAF** —— 点文件卡片即返回（实测 API 36 DocumentsUI 无「Select」步骤）。
+    # 只点**文件名文本节点**（网格里缩略图节点的 desc 是「Preview the file …」，点它会开预览）
+    $card = $null
+    for ($i = 0; $i -lt 8; $i++) {
+        try { Get-Ui | Out-Null } catch { Start-Sleep -Milliseconds 800; continue }
+        $card = @($script:Nodes | Where-Object {
+                $_.Class -eq 'android.widget.TextView' -and $_.Label -match [regex]::Escape($ImportZip)
+            }) | Select-Object -First 1
+        if ($card) { break }
+        Start-Sleep -Milliseconds 800
+    }
+    Check ($null -ne $card) "文件卡片可见（$ImportZip）"
+    if (-not $card) {
+        Adb shell input keyevent 4 | Out-Null
+        Complete-Case -Id 'J01' -Shot (Save-Shot 'J01')
+        return
+    }
+    Tap-Point -X $card.CX -Y $card.CY
+
+    # 等 DocumentsUI 关闭、回到本应用前台（首次未返回则再点一次文件名）
+    $back = $false
+    for ($i = 0; $i -lt 20; $i++) {
+        Start-Sleep -Milliseconds 500
+        if (Test-ForegroundApp) { $back = $true; break }
+    }
+    if (-not $back) {
+        Tap-Point -X $card.CX -Y $card.CY
+        for ($i = 0; $i -lt 16; $i++) {
+            Start-Sleep -Milliseconds 500
+            if (Test-ForegroundApp) { $back = $true; break }
+        }
+    }
+    Check $back 'DocumentsUI 选择后返回应用（无「Select」步骤）'
+
+    # 等导入结束：以**应用日志出现新的计数行**为确定性判据（进度框可能一闪而过）
+    $lastDone = ''
+    $canceled = $false
+    $deadline = (Get-Date).AddMinutes(15)
+    while ((Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 2
+        $done = @(Get-AppLogMatch '导入 \d+ / 规则外丢弃 \d+ / 失败 \d+' -Lines 400)
+        if ($done.Count -gt $beforeCount) { $lastDone = $done[$done.Count - 1].Line; break }
+        $cancel = @(Get-AppLogMatch '数据包导入：用户取消' -Lines 400)
+        if ($cancel.Count -gt $cancelBefore) { $canceled = $true; break }
+    }
+    Check (-not $canceled) '导入未被取消（日志无「用户取消」）'
+    Check ($lastDone -ne '') '应用日志出现新的导入结束计数行'
+    $imported = -1; $dropped = -1; $failed = -1
+    if ($lastDone -match '导入 (\d+) / 规则外丢弃 (\d+) / 失败 (\d+)') {
+        $imported = [int]$Matches[1]; $dropped = [int]$Matches[2]; $failed = [int]$Matches[3]
+    }
+    Check ($failed -eq 0) "失败 0（实测 $failed）"
+    Check ($imported -gt 0) "导入数 > 0（实测 $imported）"
+
+    # 进度框自动弹栈（NG-3 修复口径）：此刻语义树可读则断言；不可读则记为观测而非 NG
+    $dialogOpen = $null
+    try {
+        Get-Ui | Out-Null
+        $dialogOpen = (@(Find-Ui '已处理 \d+').Count -gt 0)
+    }
+    catch { Write-Host '    [info] 语义树暂不可读，跳过「进度框已关闭」语义断言（以日志为准）' -ForegroundColor DarkGray }
+    if ($null -ne $dialogOpen) { Check (-not $dialogOpen) '进度框已自动关闭（无需强杀）' }
+
+    $after = Get-DataFileCount
+    if ($before -ge 0 -and $after -ge 0) {
+        $delta = $after - $before
+        $expectDelta = $imported - $dropped
+        Check (($delta -eq $expectDelta) -or ($delta -eq 0)) `
+            "文件数增量 = 导入 − 丢弃（$before → $after，增量 $delta；期望 $expectDelta；重导同名包时为 0）"
+    }
+    else {
+        Write-Host '    [info] 非 root：跳过文件数增量核对' -ForegroundColor DarkGray
+    }
+    $shot = Save-Shot 'J01'
+    Complete-Case -Id 'J01' -Shot $shot -Extra "$ImportZip → 导入 $imported / 丢弃 $dropped / 失败 $failed；文件 $before → $after"
+}
+
 # ============ 报告 ============
 $script:SectionNames = [ordered]@{
     'A' = 'A. 启动与首启（lite 无素材）'
@@ -2493,6 +2897,9 @@ $script:SectionNames = [ordered]@{
     'G' = 'G. 底部浏览条（lite）'
     'H' = 'H. 搜索页'
     'I' = 'I. 设置页'
+    'J' = 'J. 数据导入与完整性校验（形态轮）'
+    'K' = 'K. 播放与媒体会话（形态轮）'
+    'L' = 'L. 形态差异（形态轮）'
     'M' = 'M. 持久化与容错'
     'N' = 'N. 尺寸与横竖屏'
     'O' = 'O. 返回栈与系统交互'
@@ -2798,6 +3205,9 @@ else {
     Ensure-Main | Out-Null
 }
 
+# 音频形态：趁暂停态先缓存播放条中间按钮坐标（播放中 dump 不可读，暂停断言靠坐标）
+Update-PlayPausePoint | Out-Null
+
 $naMap = $script:NotApplicable[$Round]
 $started = Get-Date
 try {
@@ -2821,6 +3231,13 @@ try {
         }
         catch {
             $msg = $_.Exception.Message
+            if ($msg -like 'UI_TREE_UNREADABLE*') {
+                # 播放中语义树不可读 → 记 N/A（不是产品缺陷）；旧树已禁止复用
+                Write-Host "    [N/A] 语义树不可读：$msg" -ForegroundColor DarkGray
+                $script:Checks.Clear()
+                Skip-Case $id '播放中语义树不可读（uiautomator dump 连续失败）→ 先暂停播放再重跑'
+                continue
+            }
             Write-Host "    [EXC] $msg" -ForegroundColor Red
             $last = if ($script:Results.Count -gt 0) { $script:Results[$script:Results.Count - 1] } else { $null }
             if ($null -eq $last -or $last.Id -ne $id) {

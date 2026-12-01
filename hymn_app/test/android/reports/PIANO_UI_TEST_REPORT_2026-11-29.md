@@ -206,6 +206,60 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 - **现象**：piano 形态下两个开关恒为关闭、不可点，副标题仍是「试用版暂未开启（计划 M4 系统集成）」——
   M4 已于 2026-10-25 完成，用户会误以为后台播放不支持。
 - **代码位置**：`lib/screens/settings_page.dart` `_buildPlaybackSection()`（L410–L421，`value: false, onChanged: null` 硬编码）。**未改**。
+- **✅ 修复 + 复测（2026-12-01，B 组工单 4 · 方案 A）**：去掉两个置灰假 `Switch`（`_switchTile` → 新 `_autoRow` 只读行），
+  文案改实态：`后台播放 / 媒体通知` →「播放时自动启用（前台服务 + 通知卡片）」、
+  `屏幕常亮（歌词 / 谱面页）` →「播放时自动常亮」（依据 `main.dart` 的 `AudioServiceConfig` 与
+  `AudioService._applyAndroidAudioContext` 的 `stayAwake=true`）。
+  复测（lite x64 重建 `install -r` 保数据 → 运行期仍 piano）：设置页语义树该分组为
+  `播放\n默认音频版本\n后台播放 / 媒体通知\n播放时自动启用（前台服务 + 通知卡片）\n屏幕常亮（歌词 / 谱面页）\n播放时自动常亮`，
+  **`android.widget.Switch` 节点 0 个**、全文无「试用版暂未开启」；
+  截图 `_shots/android/fix2026-12-01/fix02_settings_playback_rows.png`；`flutter analyze` 0 issue + `flutter test` 83/83
+  → **NG-6 关闭**（I01 分组语义不变；lite 形态该分组本就 `if (kHasAudio)` 隐藏）。
+
+## 六·续、修复轮 B 组（2026-12-01：工单 4~6）
+
+### 工单 4 · 设置页文案去假开关 → 已完成（见 NG-6 的「✅ 修复 + 复测」）
+
+### 工单 5 · 脚本三处增强 → 已完成
+
+| 增强 | 落地 | 证据 |
+| --- | --- | --- |
+| `Get-Ui` 不看旧树 | dump 前 `rm -f` 远程文件、只有输出 `dumped to` 才 `pull`、先删本地旧树；连续 3 次失败抛 `UI_TREE_UNREADABLE`，主循环把该用例记 **N/A**（「播放中语义树不可读」）| 播放中直接跑 6 条 → 首轮全 N/A、**0 假 NG**（此前为 4~6 条假 NG） |
+| dump 前暂停（可选） | 新增 `-PauseBeforeDump`（`KEYCODE_MEDIA_PAUSE`）；另加**播放条坐标缓存** `Update-PlayPausePoint`/`Pause-Playback`，供 C02/C06/O07 在断言前点暂停 | `-Cases A02,C02,C06,F01,F03,O07` → **OK 6 / NG 0 / N/A 0**（报告 `PIANO_UI_TEST_REPORT_2026-12-01_auto.md`） |
+| 形态轮 `-CaseFile` | 用例表解析兼容 `\| **L02** \|`（加粗编号）→ piano 用例文件解析 **88 条**；`piano/vocal/full` 各补 `NotApplicable` 表（E01；vocal/full 另含 A01）；`-Round vocal` 加入编排 | `-CaseFile hymn_app\test\android\piano_ui_action_test_cases.md` 可直接跑 |
+| `-Round piano` 落成真实用例 | 新增 `Case_L02 / J07 / J04 / J05 / J01`；`Case_L02` 断言播放条（SeekBar + 两个时间节点）、无版本按钮、无「曲谱」 | `L02/J07/J04/J05/J01` 全部 **OK**（`J01` 需 `-ImportZip`，见下） |
+| `Case_A03` 平台侧断言 | 按**运行期形态**分流：音频形态断 `dumpsys media_session` = `PLAYING`、`dumpsys notification` 有本包 `NotificationRecord`、`POST_NOTIFICATIONS granted=true`、日志有「通知权限」；lite 断「无会话 / 无通知 / 未请求」 | lite 形态实测 → **NG：lite 不应存在媒体会话（实测：有会话 state=NONE）**（即 NG-2 现态，判定可复现） |
+| 顺带修掉的脚本误判 | `Get-LyricNodes` 把翻页条按钮「下一页：第 2 节」（bottom=2027）当歌词末行 → F03 假 NG；F01 把「歌词首行与歌名同辞」当标题；C02 用「0:00 / 0:00」合并正则（实际是分离节点） | F01/F03/C02 在 piano 形态 **OK** |
+
+### 工单 6 · `AUDIO_VARIANT=full` x64 包复测通知链 → **NG（新缺陷 NG-8）**
+
+构建/安装：`flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full`
+（55.6 MB，27 s）→ `adb install -r`（保数据）；冷启动日志
+`抽样 10 首：钢琴=true / 人声=false / 扫描图=true → piano` → **运行期形态仍是 piano**（构建变体不影响 UI）✅。
+
+### NG-8［P1］`audio_service` 初始化失败 → 媒体会话 / 前台服务 / 通知链整体不可用
+
+- **现象**：full 变体包冷启动日志
+  `[ERROR] 媒体会话初始化失败（不影响播放）｜异常类型: PlatformException｜异常信息: PlatformException(The Activity class declared in your AndroidManifest.xml is wrong or has not provided the correct FlutterEngine. Please see the README for instructions., null, null, null)`
+  （14:17:36 / 14:18:14 两次），其后 `媒体会话初始化完成` 是**第二轮**启动的假成功日志（插件会话被动建出，无播放态）。
+- **播放本身正常**：14:18:28 `点击播放条：播放` → `播放成功：第 1 首《頌讚獨一真神》`（界面出声、进度条前进）；
+  但同一时刻 `dumpsys media_session` 本包为
+  `state=PlaybackState {state=PAUSED(2), position=0, ...}`、`active=false`；
+  `dumpsys notification --noredact` 中本包 `NotificationRecord` **0 条**（`mRecords(0)`）。
+- **根因（代码级）**：`hymn_app/android/app/src/main/kotlin/com/echohymn/app/MainActivity.kt:28`
+  `class MainActivity : FlutterActivity()` —— `audio_service` 要求宿主 Activity 继承
+  `com.ryanheise.audioservice.AudioServiceActivity`（由它把 FlutterEngine 共享给 `AudioService`）；
+  全仓库搜 `AudioServiceActivity` **0 命中**（`AndroidManifest.xml` 里只声明了 `AudioService` 与 `MediaButtonReceiver`）。
+- **影响面**：`K04`（通知栏/锁屏媒体卡片）、`K05`（音频焦点抢占）、`O08`（息屏 30 分钟不断音）**全部无法成立**；
+  `A03`（通知权限）在音频形态下断言 `PLAYING`/通知 → **NG**（权限本身可授予：`granted=true`，
+  但通知不会显示）；也解释了历次「`dumpsys media_session` 只有空会话」的观察。
+- **建议修法（待批，未改）**：`MainActivity` 改继承 `AudioServiceActivity`（保留现有 `configureFlutterEngine`
+  与 `onActivityResult`；`super.configureFlutterEngine` 已在位）；改 Kotlin 后需重建并把 A03/K04/K05/O08 重跑。
+- **截图/日志**：`_shots/android/fix2026-12-01/fix03_full_variant_permission.png`（首次启动通知权限框）、
+  `fix03_probe_now.png`（播放中界面）、日志副本 `_shots/android/b_full2.log`（14:17:36 / 14:18:14 / 14:18:28）。
+- **本轮判定**：`A03`（音频形态）= **NG**（`reports/PIANO_UI_TEST_REPORT_2026-12-01_full.md`）；
+  `K04/K05/O08` = **NG-8 阻塞，未执行**（无媒体会话可断，30 分钟息屏项在无前台服务下无意义）。
+
 
 ### NG-7［P1 · 待定性］冷启动直接进入「五线谱」时模拟器 ANR
 
@@ -230,21 +284,26 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 
 ## 八、遗留与下一步
 
-1. **~~NG-3 / NG-4 / NG-5 待修~~** → **✅ 2026-12-01 已修并复测 OK**（A 组工单 1~3，见 §六）；**NG-6 未修**（B 组工单 4：
-   设置页播放开关置灰 + 陈旧文案，方案 A = 去假开关 + 文案改实态）；**NG-7（ANR）仍未定性**（待真机复核）。
-2. **通知 / 媒体会话需用 full 变体包复测**：本轮 x64 包用 `--dart-define=AUDIO_VARIANT=lite` 构建，
-   `main.dart` 的 `if (Platform.isAndroid && kHasAudio)` 在能力检测**之前**求值（此时仍是构建变体 lite）→ 不初始化 audio_service，
-   故 K04 / K05 / A03 / O08 记 N/A。建议形态轮统一改用 `AUDIO_VARIANT=full` 的 x64 包（运行期形态仍由素材决定为 piano），
-   并评估「检测完成后再决定是否初始化媒体会话」。
-3. **脚本增强**（§4.1）：dump 失败不得复用旧文件；形态轮改用 `-CaseFile piano_ui_action_test_cases.md`。
+1. **~~NG-3 / NG-4 / NG-5 / NG-6~~** → **✅ 2026-12-01 全部已修并复测 OK**（A 组工单 1~3 + B 组工单 4，见 §六/§六·续）；
+   **NG-7（ANR）仍未定性**（待真机复核）。
+1b. **NG-8（新，P1）**：`MainActivity` 未继承 `AudioServiceActivity` → `audio_service` 初始化
+   `PlatformException` → 媒体会话/前台服务/通知卡片全部不成立（`dumpsys` 空会话 + 无通知；
+   播放本身正常）。修法待批（改基类 1 行），修后须重跑 A03/K04/K05/O08。见 §六·续。
+2. **~~通知 / 媒体会话需用 full 变体包复测~~** → **已复测（2026-12-01）**：`AUDIO_VARIANT=full` x64 包
+   确认 `kHasAudio=true`（日志出现 `媒体会话初始化完成`、运行期形态仍 piano），但初始化本身抛
+   `PlatformException` → 结论并入 NG-8；「检测完成后再初始化」的问题已不成立（构建变体不再决定 UI）。
+3. **~~脚本增强~~** → **已完成（2026-12-01，工单 5）**：`Get-Ui` 不再复用旧树（失败记 N/A）、
+   `-CaseFile` 兼容加粗编号（piano 文件 88 条）、`-Round piano` 的 J01/J04/J05/J07/L02 落成真实用例、
+   `A03` 增补平台侧断言。`J01` 用法：`… -Cases J01 -ImportZip piano-0-237.zip`（单选 SAF，点卡片即返回）。
 4. **文档口径**：A04（手册 9 → 10 节，音频形态多「播放」一节）；`ui_action_test_cases.md` 的 A02/C02/F01/F03 需补形态差异说明。
-5. **本轮未执行（范围外）**：J02、J06、C07、F08、H02/H03/H05/H06、M03/M04、N06、E05b。
-6. **下一轮**：**B 组（工单 4~6）** —— 设置页文案 / 脚本三处增强 / `AUDIO_VARIANT=full` 包复测 K04·K05·A03·O08；
-   之后才是 vocal（`vocal_ui_action_test_cases.md`）。
-   **设备当前为 piano 素材（`files/Hymn_Downloads` 1422 文件 + 4 个 manifest），供 B 组复用，未复原 lite
-   —— 按 B 组收尾 `rm -rf` 复原。** 4 个 zip 仍在 `/sdcard/Download`。
+5. **本轮未执行（范围外）**：J02、J06、C07、F08、H02/H03/H05/H06、M03/M04、N06、E05b；K04/K05/O08 被 NG-8 阻塞。
+6. **下一轮**：**vocal 轮**（`vocal_ui_action_test_cases.md`，工单 1 已放开 9 首鋼琴版替代）；
+   NG-8 是否本轮一并修由你决定（改 `MainActivity` 基类 → 重建 → A03/K04/K05/O08 重跑）。
+   **设备已复原 lite（2026-12-01）**：`files/Hymn_Downloads` / `pack_manifests` 已删、冷启动 `→ lite`、
+   重装 `AUDIO_VARIANT=lite` 的 x64 包；4 个 zip 仍在 `/sdcard/Download`（可再次导入）。
 6b. **工单 1 对 vocal 的连带影响**：`packAllowed(kind=vocal)` 同步放开 9 首 `鋼琴版` 替代音源，
    vocal 轮不会再重演 NG-4（包内条目无需改动）。
+
 
 ## 九、证据索引
 

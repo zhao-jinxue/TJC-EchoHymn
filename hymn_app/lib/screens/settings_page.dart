@@ -407,17 +407,17 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        _switchTile(
+        // NG-6 方案 A（2026-12-01）：这两项能力**没有开关**，播放时自动生效
+        // （前台服务 + 通知卡片见 main.dart 的 AudioServiceConfig；常亮见
+        // AudioService._applyAndroidAudioContext 的 stayAwake=true）
+        // → 不再画置灰的假 Switch，只用只读行说明实态。
+        _autoRow(
           title: '后台播放 / 媒体通知',
-          subtitle: '试用版暂未开启（计划 M4 系统集成）',
-          value: false,
-          onChanged: null,
+          subtitle: '播放时自动启用（前台服务 + 通知卡片）',
         ),
-        _switchTile(
+        _autoRow(
           title: '屏幕常亮（歌词 / 谱面页）',
-          subtitle: '试用版暂未开启（计划 M4 系统集成）',
-          value: false,
-          onChanged: null,
+          subtitle: '播放时自动常亮',
         ),
         const SizedBox(height: 8),
         _divider(),
@@ -425,39 +425,25 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _switchTile({
+  /// 只读信息行（NG-6 方案 A）：该能力没有开关 → 不渲染 Switch，只说明实态。
+  Widget _autoRow({
     required String title,
-    String? subtitle,
-    required bool value,
-    ValueChanged<bool>? onChanged,
+    required String subtitle,
   }) {
-    final enabled = onChanged != null;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color:
-                        enabled ? AppColors.textPrimary : AppColors.textTertiary,
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                        fontSize: 11, color: AppColors.textTertiary),
-                  ),
-              ],
-            ),
+          Text(
+            title,
+            style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
           ),
-          Switch(value: value, onChanged: onChanged),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
+          ),
         ],
       ),
     );

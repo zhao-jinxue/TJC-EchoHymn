@@ -19,6 +19,15 @@
 > —— 见报告 §六各条的「✅ 修复 + 复测」段。复测口径：lite x64 自建包（`AUDIO_VARIANT=lite`，运行期按素材判形态）
 > + 4 包重导（`scores-0-237` / `scores-238-474` / `piano-0-237` / `piano-238-474`）→ `files/Hymn_Downloads` **1422**；
 > 证据目录 `_shots/android/fix2026-12-01/`。**NG-6（设置页开关/文案）未修**，留 B 组（工单 4）。
+>
+> **修复轮复测（2026-12-01，B 组 = 工单 4~6）**：**NG-6 已修（方案 A：去掉两个假 Switch + 文案改实态）**；
+> 脚本增强（`Get-Ui` 不再复用旧树、`-CaseFile` 兼容加粗编号、`-Round piano` 的 J01/J04/J05/J07/L02 落成真实用例、
+> `A03` 增补 `dumpsys` 断言）；`AUDIO_VARIANT=full` x64 包复测 → 发现 **NG-8（P1）**：
+> `MainActivity` 未继承 `AudioServiceActivity` → `audio_service` 初始化抛 `PlatformException` →
+> 媒体会话/前台服务/通知卡片不可用（K04/K05/O08 阻塞、A03 音频形态 NG）。
+> 报告：[`reports/PIANO_UI_TEST_REPORT_2026-11-29.md`](reports/PIANO_UI_TEST_REPORT_2026-11-29.md) §六·续；
+> 自动段：`reports/PIANO_UI_TEST_REPORT_2026-12-01_auto.md`（6 条 OK）、`…_2026-12-01_J.md`（J01 OK）、
+> `…_2026-12-01_full.md`（A03 NG）、`reports/LITE_A03_2026-12-01.md`（lite 空会话判定）。
 
 ---
 
@@ -104,8 +113,8 @@ adb shell am force-stop com.echohymn.app.lite
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | A01 | 安装 lite x64 包后首次启动（**未导素材**） | 进入 lite 形态（无播放条）—— 作为导入前基线 | ✅ | 未执行（本轮范围外；lite 轮已 OK） | 与 `-Fresh` 配合 |
-| A02 | 导入 piano(+scores) 后重启 | **本版期望**：顶部 56dp 顶栏 + 模式行（「歌词」，有扫描图时含「简谱/五线谱」）+ 歌词区 + **播放条**；**无 28dp 浏览条**；版本栏**左组为空** | ✅ | OK（piano 口径成立：模式行「歌词/简谱/五线谱」+ 播放条 + 版本栏左组空；脚本按 lite 口径误判 NG，见报告 §四） | 与 lite 的 A02 判据相反 |
-| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ⛔ | N/A（lite 构建变体未初始化媒体会话 → 无权限弹窗；需 AUDIO_VARIANT=full 的 x64 包复测） | lite 为「不弹」 |
+| A02 | 导入 piano(+scores) 后重启 | **本版期望**：顶部 56dp 顶栏 + 模式行（「歌词」，有扫描图时含「简谱/五线谱」）+ 歌词区 + **播放条**；**无 28dp 浏览条**；版本栏**左组为空** | ✅ | OK（piano 口径成立：模式行「歌词/简谱/五线谱」+ 播放条 + 版本栏左组空；**B 组脚本已按运行期形态分口径 → 复测 OK**） | 与 lite 的 A02 判据相反 |
+| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ✅+脚本 | **NG（P1 · NG-8）**：`AUDIO_VARIANT=full` 的 x64 包已弹出权限框并 `granted=true`、`kHasAudio=true`，但 `audio_service` 初始化抛 `PlatformException`（Activity 未继承 `AudioServiceActivity`）→ `dumpsys media_session` 停在 `PAUSED(2)`、`dumpsys notification` 无本包记录 → 见报告 §六·续 NG-8 | lite 形态脚本判定：有会话 `state=NONE` → NG（NG-2 现态） |
 | A04 | 「启动时显示本手册」为开 | 自动弹出手册 9 节；音频相关表述适用（不应出现"本版不能播放"类话术） | ✅ | OK（音频形态手册 10 节，多「播放」一节；文档 9 节口径待更新 · P3） | |
 | A05 | 杀进程后重启 | 恢复曲目 / 配色 / 字号档 / `lyricScale` / 抽屉状态 + **`audioVersion` = `鋼琴版`** | ✅ | OK（state.json：audioVersion=鋼琴版 / displayMode=lyrics / appTheme=morningBlue / lyricScale=1.0） | `audioVersion` 需手工核对 `state.json` |
 
@@ -125,11 +134,11 @@ adb shell am force-stop com.echohymn.app.lite
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | C01 | 打开「诗歌列表」 | 474 首、每页 35 首、「第 1/14 页」 | ✅ | OK（脚本断言通过） | |
-| C02 | 点击第 2 首 | **本版期望**：切歌 **并开始播放**（进度从 0:00 前进）；不弹「无音频文件」 | ✅+人工 | OK（切歌并播放 0:42/1:20 + 抽屉自动收起；脚本按 lite 口径误判 NG） | 脚本只断言不报错，需人工确认"已出声" |
+| C02 | 点击第 2 首 | **本版期望**：切歌 **并开始播放**（进度从 0:00 前进）；不弹「无音频文件」 | ✅+人工 | OK（切歌并播放 0:42/1:20 + 抽屉自动收起；**B 组脚本已按形态断「播放进度前进」→ OK**） | 脚本断言前先暂停（播放中语义树不可读） |
 | C03 | 下一页 / 上一页 | 页码与列表联动；首/末页按钮禁用 | ✅ | OK（脚本断言通过） | |
 | C04 | 默认歌单 → 一级分类 → 二级 | 显示该目录诗歌；标题出现目录名 + 返回箭头 | ✅ | OK（脚本断言通过） | |
 | C05 | 我的歌单 → 新建 / 改名 / 删除 | 弹窗正常、删除二次确认、列表即时刷新 | ✅ | OK（脚本断言通过） | |
-| C06 | 选择诗歌后 | 左抽屉**自动收起** | ✅ | OK（第 5 首《万有赞美天父》播放中 1:12/2:31；脚本播放中 dump 失败读旧树误判） | |
+| C06 | 选择诗歌后 | 左抽屉**自动收起** | ✅ | OK（第 5 首《万有赞美天父》播放中 1:12/2:31；**B 组脚本断言前先暂停 → OK**） | |
 | **C07** | 在「我的歌单」内点第 2 首播放，再点「下一首」 | 播放队列**按当前歌单顺序**推进，不跳到全库顺序 | ⛔ | 未执行（范围外） | 本版专属（有播放才可验） |
 
 
@@ -156,9 +165,9 @@ adb shell am force-stop com.echohymn.app.lite
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| F01 | 歌词区顶部 | **不显示诗歌名称**（只有歌词行） | ✅ | OK（歌词区无诗歌名称；脚本「中部命中 1」= 歌词首行与歌名同辞的误命中） | |
+| F01 | 歌词区顶部 | **不显示诗歌名称**（只有歌词行） | ✅ | OK（歌词区无诗歌名称；**B 组判据改为「无标题形式 + 同文节点须落在歌词正文块内」→ 脚本 OK**） | |
 | F02 | 默认 `lyricScale=1.0` | 上下留白 ≤ 约 10%，字号按折行后高度填满 | ✅ | OK（脚本断言通过：上 11.6% / 下 -3.5%） | |
-| F03 | 翻页条 | 「＜ 第 N / M 节 ＞」紧凑（32dp 热区），不遮挡歌词 | ✅ | OK（歌词文本末行 bottom=1855 < 翻页条 top=1943，无遮挡；脚本取容器底边 2027 误判） | |
+| F03 | 翻页条 | 「＜ 第 N / M 节 ＞」紧凑（32dp 热区），不遮挡歌词 | ✅ | OK（歌词文本末行 bottom=1855 < 翻页条 top=1943，无遮挡；**B 组修正歌词节点过滤（翻页条按钮不再计入）→ 脚本 OK**） | |
 | F04 | 点「自动 / 手动」 | 图标与文案切换；**自动模式随播放进度翻节**（本版可真正验证） | ✅+人工 | OK（自动模式随播放进度翻节：0:58 → 第 2 节） | lite 无进度源，只能验 UI |
 | F05 | 点 `A+` / `A−` | 15% 步进（0.8~2.0），即时生效 | ✅ | OK（脚本断言通过） | |
 | F06 | 连点 `A+` 两次后重启 | `state.json.lyricScale` 递增（如 1.30），重启保持 | ✅ | OK（脚本断言通过：lyricScale 递增并重启保持） | |
@@ -202,13 +211,13 @@ adb shell am force-stop com.echohymn.app.lite
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| J01 | 导入 `piano-0-237.zip` | 进度对话框 → 结果「导入 N 个（已逐文件校验）」；N ≈ 237 | ⛔ | **OK（2026-12-01 复测）**：4 包 = `scores-0-237` 474 / `scores-238-474` 474 / `piano-0-237` 237 / `piano-238-474` **237（丢弃 0）**，失败 0、崩溃 0；进度框均**自动关闭** + SnackBar | 证据同上目录 `fix01_*_snackbar.png` |
+| J01 | 导入 `piano-0-237.zip` | 进度对话框 → 结果「导入 N 个（已逐文件校验）」；N ≈ 237 | ✅+`-ImportZip` | **OK（2026-12-01 复测）**：4 包 = `scores-0-237` 474 / `scores-238-474` 474 / `piano-0-237` 237 / `piano-238-474` **237（丢弃 0）**，失败 0、崩溃 0；进度框均**自动关闭** + SnackBar。**B 组脚本化**：`-Cases J01 -ImportZip piano-0-237.zip` → 单选 SAF（点卡片即返回，无「Select」步）→ 日志新增 `导入 237 / 丢弃 0 / 失败 0`（25 s） | 证据同上目录 `fix01_*_snackbar.png` |
 | J02 | 再导入同一包 | 同名覆盖；无重复文件、无报错 | ⛔ | **OK（2026-12-01 复测）**：会话内连做 4 次导入，每次进度框到位后**自动弹栈**（不再卡死、无需强杀） | 修复前 3/3 卡死（NG-3） |
 | J03 | 导入含非法路径/命名的包（可用改名的包构造） | 规则外文件**被丢弃且不落盘**；结果提示丢弃数 | ⛔ | **OK（2026-12-01 复测）**：把 `piano-238-474.zip` 误投「导入扫描图」通道 → `导入 0 / 规则外丢弃 237 / 失败 0`（类别规则仍严格），文件数不变；NG-4 修复只放开**替代音源**（249 人聲版 / 9 首鋼琴版） | 反证：白名单未放宽到跨类别 |
-| J04 | 导入后立即看主界面（不重启） | **免重启**：模式行/播放条/标题语义即时更新（`importTick`） | ⛔ | OK（日志「素材导入后已刷新界面 能力: piano / 扫描图: true」；视觉确认被 NG-3 进度框遮挡） | 与「重启后判定」区分 |
-| J05 | 点「素材自检」 | 正常 = 已导入数，缺失 0、损坏 0 | ⛔ | **OK（2026-12-01 复测）**：已校验 1422 / 正常 1422 / 缺失 0 / 损坏 0（= 实际文件数） | 同 I04 |
+| J04 | 导入后立即看主界面（不重启） | **免重启**：模式行/播放条/标题语义即时更新（`importTick`） | ✅ | OK（日志「素材导入后已刷新界面 能力: piano / 扫描图: true」；**B 组已脚本化：断言该日志 + 能力值 + 播放条即时出现 → OK**） | 与「重启后判定」区分 |
+| J05 | 点「素材自检」 | 正常 = 已导入数，缺失 0、损坏 0 | ✅ | **OK（2026-12-01 复测）**：已校验 1422 / 正常 1422 / 缺失 0 / 损坏 0（= 实际文件数）；**B 组脚本化**：`find` 计数与「正常 N」逐值比对 → OK | 同 I04 |
 | J06 | 手工截断一个已导入文件 | 自检报「损坏 1」并列出文件名 | ⛔ | 未执行（范围外） | 需 `adb root` |
-| **J07** | **导入 `piano-*` 后重启** | **形态变 `piano`**：播放条出现、版本按钮不出现；日志 `钢琴=true / 人声=false → piano` | ⛔ | OK（冷启动「钢琴=true / 人声=false / 扫描图=true → piano」） | **本版达成的判定项** |
+| **J07** | **导入 `piano-*` 后重启** | **形态变 `piano`**：播放条出现、版本按钮不出现；日志 `钢琴=true / 人声=false → piano` | ✅ | OK（冷启动「钢琴=true / 人声=false / 扫描图=true → piano」；**B 组脚本化：重启 → 抽样 10 首 → 播放条 + 无版本按钮 → OK**） | **本版达成的判定项** |
 | **J08** | 导入前后核对文件数 | `files/Hymn_Downloads` 文件数增加 = 包内条目数（去掉 manifest） | ⛔ | **OK（2026-12-01 复测）**：474 → 948 → 1185 → **1422**（`piano-238-474` 增量 **237**；修复前为 236） | 确定性证据（`find … | wc -l`） |
 
 
@@ -219,8 +228,8 @@ adb shell am force-stop com.echohymn.app.lite
 | K01 | 播放 / 暂停 | 图标与状态切换；进度前进 / 停住 | ⛔ | OK（同 G02） | |
 | K02 | 拖动进度条 | 跳转并继续播放 | ⛔ | OK（同 G04） | |
 | K03 | 上一首 / 下一首 | 列表内循环切换、不越界；250ms 防抖 | ⛔ | OK（同 G03） | |
-| K04 | 下拉通知栏 / 锁屏 | 媒体卡片显示曲名；播放/暂停/上一首/下一首可用 | ⛔ | N/A（本轮 lite 构建变体未初始化媒体会话：dumpsys media_session 仅空会话 state=NONE、无通知） | 需先授予通知权限 |
-| K05 | 用另一个 App 播放音乐 | 本应用**自动暂停**；回到本应用可继续 | ⛔ | N/A（同上，无媒体会话/前台服务；需 full 变体包复测） | 音频焦点 |
+| K04 | 下拉通知栏 / 锁屏 | 媒体卡片显示曲名；播放/暂停/上一首/下一首可用 | ⛔ | **NG（P1 · NG-8）**：`AUDIO_VARIANT=full` x64 包实测播放中 `dumpsys media_session` = `PAUSED(2)/position=0`、`dumpsys notification` 本包 `NotificationRecord` 0 条 → 无媒体卡片（根因：Activity 未继承 `AudioServiceActivity`） | 见报告 §六·续 NG-8 |
+| K05 | 用另一个 App 播放音乐 | 本应用**自动暂停**；回到本应用可继续 | ⛔ | **NG-8 阻塞（未执行）**：无媒体会话/前台服务，音频焦点抢占无从判定 | 修 NG-8 后重跑 |
 | K06 | 调音量键 | 系统媒体音量变化（应用内无音量控件） | ⛔ | 未执行（范围外） | |
 | **K07** | 播放**第 249 首** | 正常出声（实际音源=人聲版）；顶栏标题带「（替代音频）」 | ⛔ | **OK（2026-12-01 复测 · NG-4 已修）**：`249_人聲版.mp3` 正常落盘（文件夹内 3 个文件），日志 `替代音频：第 249 首《靈洗各人》 期望 鋼琴版 → 实际 人聲版` + `播放成功`，无 `FileNotFoundException`；实际出声、进度 1:39/2:17 | 本版唯一替代曲目；证据 `_shots/android/fix2026-12-01/` |
 | **K08** | 观察版本栏左组 | **空**：无「钢琴 / 人声」按钮、无版本循环按钮（`kFullAudioVariant=false`） | ⛔ | OK（版本栏左组为空，无版本按钮 / 无 👥） | 与 full 的关键差异 |
@@ -230,7 +239,7 @@ adb shell am force-stop com.echohymn.app.lite
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| **L02** | piano 形态总览 | 有播放条、**无版本切换按钮**、音频为钢琴；通知/媒体会话存在 | ⛔ | OK（播放条 + 无版本按钮 + 钢琴音频 + 无「曲谱」） | 本轮结论主项 |
+| **L02** | piano 形态总览 | 有播放条、**无版本切换按钮**、音频为钢琴；通知/媒体会话存在 | ✅ | OK（播放条 + 无版本按钮 + 钢琴音频 + 无「曲谱」）；**B 组脚本化 OK**（SeekBar「播放进度」+ 两个时间节点 + `钢琴=true`）；「通知/媒体会话存在」→ 被 NG-8 否证 | 本轮结论主项 |
 | L05 | （可选，跨形态）piano 状态下再导入 `vocal-*` 并重启 | 变为 `full`：出现「钢琴 / 人声」双按钮与 `👥` | ⛔ | 未执行（会污染本轮 piano 结论，按计划另轮） | 会污染本轮 piano 结论 → **放最后或另开会话** |
 
 ### M. 持久化与容错
@@ -264,7 +273,7 @@ adb shell am force-stop com.echohymn.app.lite
 | O05 | 右抽屉打开时按返回 | 只关抽屉 | ✅ | OK（脚本断言通过） | |
 | O06 | 主界面按返回 | 退到后台（进程存活、**通知卡片保留、继续出声**） | ✅+人工 | OK（脚本断言通过：退到后台进程存活） | 本版新增音频语义 |
 | O07 | 旋屏（竖↔横） | 布局切换；当前诗歌/节数/**播放状态与进度**不丢 | ✅+人工 | **OK（2026-12-01 复测 · NG-5 已修）**：暂停在 **1:39 / 2:17** → 转横仍 `1:39 / 2:17` → 转回竖仍 `1:39 / 2:17`；续播从 1:39 衔接（4 s 后 1:43）；换歌后进度归零（第 250 首 `0:01 / 1:26`） | 证据 `_shots/android/fix2026-12-01/fix01_progress_*.png` |
-| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | N/A（需媒体会话/前台服务 + 30 分钟长时项；本轮变体未初始化，另轮执行） | 长时项，可最后跑 |
+| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | **NG-8 阻塞（未执行）**：无前台服务/媒体会话，息屏长时项无意义；修 NG-8 后按 30 分钟跑 | 长时项，可最后跑 |
 
 ---
 
@@ -286,17 +295,26 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 
 # 2) 通道 A 导入 4 个包（见 §1.3），导入完成后重启并确认 → piano
 
-# 3) 脚本可跑的部分（A/B/C/D/E04/E05a/F/G01..G05 中的 ✅ 项）
+# 3) 形态轮脚本项（2026-12-01 起 J01/J04/J05/J07/L02 已实现）
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round piano -Package com.echohymn.app.lite `
-  -ReportPath hymn_app\test\android\reports\PIANO_UI_TEST_REPORT_<yyyy-MM-dd>.md
-# ⚠️ 当前 -Round piano 只编排 L02,J07,J01,J04,J05 且脚本未实现 → 会全标 N/A；
-#    如需脚本覆盖，先手工执行并截图，或在报告中明确写「手工执行」。
-#    建议显式跑已实现的通用项：
-pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `
+  -CaseFile hymn_app\test\android\piano_ui_action_test_cases.md `
+  -ImportZip piano-0-237.zip `
+  -ReportPath hymn_app\test\android\reports\PIANO_UI_TEST_REPORT_<yyyy-MM-dd>_J.md
+# 通用项（脚本已按运行期形态分口径；播放中会先暂停再断言）：
+pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round piano -Package com.echohymn.app.lite `
+  -CaseFile hymn_app\test\android\piano_ui_action_test_cases.md `
   -Cases A02,A04,A05,B01,B02,B03,B04,B05,C01,C02,C03,C04,C05,C06,D01,D02,D03,D04,E04,F01,F02,F03,F04,F05,F06,F07,M01,M02,N01,N02,N03,N04,N05,O01,O02,O03,O04,O05,O06,O07 `
   -ReportPath hymn_app\test\android\reports\PIANO_UI_TEST_REPORT_<yyyy-MM-dd>_auto.md
 
-# 4) 手工项（⛔）：G01~G05、K01~K09、H01~H06、I01~I07、J01~J08、B06、C07、F08、E02/E03/E05b、M04、N06、O08、L02
+# 3b) 通知链复测（需 AUDIO_VARIANT=full 的 x64 包；运行期形态仍由素材决定为 piano）
+#     ⚠️ 现状：audio_service 初始化抛 PlatformException（NG-8，Activity 未继承 AudioServiceActivity）
+#     → A03 音频形态 NG、K04/K05/O08 无法验证，修 NG-8 后重跑本条
+flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
+pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round piano -Package com.echohymn.app.lite `
+  -CaseFile hymn_app\test\android\piano_ui_action_test_cases.md -Cases A03
+
+# 4) 仍为手工项（⛔）：G01~G05、K01~K06/K08/K09、H01~H06、I01~I07、J02/J03/J06/J08、
+#    B06、C07、F08、E02/E03/E05b、M04、N06、O08
 #    每条：操作 → screencap → 存 _shots/android/piano/<编号>.png → 记录日志时间点
 
 # 5) 崩溃/溢出自查
