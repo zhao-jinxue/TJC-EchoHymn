@@ -857,7 +857,10 @@ class _PackProgressDialogState extends State<_PackProgressDialog> {
     super.initState();
     _sub = PackImport.doneStream.listen((result) {
       if (!mounted) return;
-      Navigator.of(context).maybePop(result);
+      // 用 `pop` 而非 `maybePop`：本弹窗包在 `PopScope(canPop: false)` 里，
+      // `maybePop` 会因 `popDisposition == doNotPop` 直接返回 → 弹窗永不关闭（NG-3，3/3 复现）；
+      // `pop` 不受 `canPop` 限制，`PopScope` 仍能挡住返回键。
+      Navigator.of(context).pop(result);
     });
   }
 

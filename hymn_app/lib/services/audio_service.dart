@@ -52,8 +52,15 @@ class AudioService {
   /// 媒体会话（Android 通知栏/锁屏）；桌面为 null（D-2）
   EchoHymnAudioHandler? _mediaHandler;
 
-  /// 最近一次播放位置（媒体会话进度用）
+  /// 最近一次播放位置（**媒体会话进度 + 播放条 `initialData` 回读**共用）
   Duration _lastPosition = Duration.zero;
+
+  /// 最近一次音频总时长（播放条 `initialData` 回读用）
+  ///
+  /// `positionStream` / `durationStream` 是 **broadcast 流（无重放）**：旋屏等场景重建
+  /// `StreamBuilder` 后收不到历史事件 → 播放条显示 `0:00 / 0:00`（NG-5）。
+  /// 故 service 侧保留最后一次值，供 `hymn_display` 的 `initialData` 回填。
+  Duration _lastDuration = Duration.zero;
 
   /// 上次向媒体会话推送的毫秒时间戳（**节流 1s**，避免高频跨平台调用）
   int _lastPushMs = 0;
@@ -150,6 +157,7 @@ class AudioService {
     await _applyAndroidAudioContext();
     // 时长 / 进度
     _player.onDurationChanged.listen((d) {
+      _lastDuration = d;
       if (!_durationCtrl.isClosed) _durationCtrl.add(d);
     });
     _player.onPositionChanged.listen((p) {
@@ -192,6 +200,12 @@ class AudioService {
   Stream<PlayerStatus> get statusStream => _statusCtrl.stream;
   Stream<Duration> get positionStream => _positionCtrl.stream;
   Stream<Duration> get durationStream => _durationCtrl.stream;
+
+  /// 最近一次播放位置（broadcast 流无重放 → 部件重建时用 `initialData` 回读，NG-5）
+  Duration get currentPosition => _lastPosition;
+
+  /// 最近一次总时长（同上；换歌/加载失败时被 [_resetProgress] 清零）
+  Duration get currentDuration => _lastDuration;
 
   Hymn? get currentHymn => _currentHymn;
 
@@ -292,6 +306,17 @@ class AudioService {
     return index;
   }
 
+  /// 换歌 / 加载失败：**缓存与流一起清零**
+  ///
+  /// 只清缓存不够——`StreamBuilder` 仍持有上一首的最后一次事件（加载失败时不会再有新事件），
+  /// 界面会残留上一首的 `2:00 / 2:24`（NG-5 的附带现象）。
+  void _resetProgress() {
+    _lastPosition = Duration.zero;
+    _lastDuration = Duration.zero;
+    if (!_positionCtrl.isClosed) _positionCtrl.add(Duration.zero);
+    if (!_durationCtrl.isClosed) _durationCtrl.add(Duration.zero);
+  }
+
   void setPlaylist(List<Hymn> hymns, {int? startIndex}) {
     _playlist = hymns;
     if (startIndex != null && startIndex >= 0 && startIndex < hymns.length) {
@@ -304,6 +329,7 @@ class AudioService {
   /// [version] 指定音频版本（同时记忆为当前版本，供版本栏高亮）。
   Future<void> loadHymn(Hymn hymn, {int? index, String? version}) async {
     _currentHymn = hymn;
+    _resetProgress(); // 换歌：进度/总时长归零（缓存 + 流）
     final loadedIndex = _validIndex(index);
     if (loadedIndex != null) _currentIndex = loadedIndex;
     if (version != null) {
@@ -343,6 +369,8 @@ class AudioService {
   /// 播放指定诗歌；[version] 指定音频版本（缺省用当前版本或默认）
   Future<void> playHymn(Hymn hymn, {int? index, String? version}) async {
     _currentHymn = hymn;
+    // 换歌 / 重播 / 加载失败：进度与总时长先归零（缓存 + 流），避免 UI 残留上一首（NG-5）
+    _resetProgress();
     final playedIndex = _validIndex(index);
     if (playedIndex != null) _currentIndex = playedIndex;
     onCurrentChanged?.call();

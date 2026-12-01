@@ -1530,11 +1530,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
   }
 
   Widget _buildProgress() {
+    // `positionStream/durationStream` 是 broadcast 流（无重放）：旋屏/重建部件后收不到历史
+    // 事件 → 播放条会显示 0:00 / 0:00（NG-5）。用 service 缓存值作 initialData 回填。
     return StreamBuilder<Duration>(
+      initialData: widget.audio.currentPosition,
       stream: widget.audio.positionStream,
       builder: (context, posSnap) {
         final pos = posSnap.data ?? Duration.zero;
         return StreamBuilder<Duration>(
+          initialData: widget.audio.currentDuration,
           stream: widget.audio.durationStream,
           builder: (context, durSnap) {
             final dur = durSnap.data ?? Duration.zero;

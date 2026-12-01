@@ -332,6 +332,10 @@ class MainActivity : FlutterActivity() {
      * 路径 + 文件名白名单（2026-11-13 用户规则）：
      * 只接受 `Hymn_Downloads/<目录>/<编号>_<类型>.<ext>`，且类型与本包类别匹配；
      * 规则外（`..`、绝对路径、不认识的命名/扩展名）一律**拒绝且不落盘**。
+     *
+     * **2026-12-01（NG-4）**：类别白名单与**打包白名单对齐**（`ANDROID_PLAN §1.4`）——
+     * 单音频版的包里含「缺口互补」替代音源（钢琴版 `249_人聲版`、人声版 9 首 `*_鋼琴版`），
+     * 旧规则只按「必须含本版字样」判定 → 替代音源被当规则外丢弃 → 该曲永远播不出。
      */
     private fun packAllowed(path: String, kind: String): Boolean {
         if (path.isEmpty() || path.contains("..") || path.startsWith("/") || path.contains(":")) {
@@ -343,11 +347,18 @@ class MainActivity : FlutterActivity() {
         if (name.isEmpty()) return false
         val ext = name.substringAfterLast('.', "").lowercase()
         if (ext !in setOf("m4a", "mp3", "png")) return false
-        if (!Regex("^[0-9]+(_b)?_").containsMatchIn(name)) return false
+        // 编号取第 1 组（`274_b` 的 `_b` 不能丢：它是 DB 里独立的曲目编号）
+        val number = Regex("^([0-9]+(_b)?)_").find(name)?.groupValues?.get(1) ?: return false
         return when (kind) {
             "scores" -> ext == "png" && (name.contains("简谱") || name.contains("五线谱"))
-            "piano" -> ext != "png" && name.contains("鋼琴版")
-            "vocal" -> ext != "png" && (name.contains("人聲版") || name.contains("合唱"))
+            // 钢琴版 = 鋼琴版 ∪ `249` 的人聲版替代音源 ∪ png（不含其它）
+            "piano" -> ext != "png" &&
+                (name.contains("鋼琴版") ||
+                    (name.contains("人聲版") && number == PIANO_VOCAL_FALLBACK))
+            // 人声版 = 人聲版 ∪ 合唱（`3`/`389` 四部合唱）∪ 9 首鋼琴版替代 ∪ png
+            "vocal" -> ext != "png" &&
+                (name.contains("人聲版") || name.contains("合唱") ||
+                    (name.contains("鋼琴版") && number in VOCAL_PIANO_FALLBACK))
             else -> false
         }
     }
@@ -480,5 +491,13 @@ class MainActivity : FlutterActivity() {
         private const val REQ_TREE = 2001
         private const val REQ_ZIP = 2002
         private const val MANIFEST_NAME = "ECHOHYMN-MANIFEST.json"
+
+        /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */
+        private const val PIANO_VOCAL_FALLBACK = "249"
+
+        /** 人声版 9 首「云端无原版 → 用鋼琴版替代」的曲目编号（同上） */
+        private val VOCAL_PIANO_FALLBACK = setOf(
+            "103", "107", "178", "255", "268", "274_b", "308", "386", "387",
+        )
     }
 }

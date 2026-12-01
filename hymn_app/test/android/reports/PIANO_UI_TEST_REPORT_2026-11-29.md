@@ -13,9 +13,10 @@
 | 判定 | 可判定 **72 条** → **OK 65 / NG 2 / N/A 5**（其余 12 条属本轮范围外，见 §八） |
 | 崩溃 | **0**（`FATAL EXCEPTION` 0 命中；上一轮的 P0 导入崩溃已验证修复） |
 | 溢出 | **0**（`RenderFlex overflowed` 0 命中，含 5 视口 × 3 档字号） |
-| 编号 NG | **K07**（P1，249 替代音频缺失）· **O07**（P2，旋屏后播放条进度显示归零） |
+| 编号 NG | **K07**（P1，249 替代音频缺失）· **O07**（P2，旋屏后播放条进度显示归零）——**均已于 2026-12-01 修复并复测 OK** |
 | 非编号缺陷 | **NG-3** 导入进度框不关闭（P1）· **NG-4** 249 替代音源被规则丢弃（P1，含 K07）· **NG-5** 旋屏后播放条进度显示归零（P2，含 O07）· **NG-6** 设置页播放开关置灰 + 陈旧文案（P2）· **NG-7** 冷启动进「五线谱」时模拟器 ANR（P1，待复现定性） |
 | 结论口径 | **不宣布整轮通过**：K07 属功能缺失、NG-3 影响导入收尾交互；是否修由用户决定 |
+| **修复轮 A 组（2026-12-01）** | **NG-3 / NG-4 / NG-5 已修并复测 OK**（K07 → OK、O07 → OK、J02 → OK）：`packAllowed` 白名单对齐 / `pop` 关框 / 播放条 `initialData` + 进度缓存；详见 §六各条「✅ 修复 + 复测」，证据 `_shots/android/fix2026-12-01/`。**NG-6 / NG-7 未修**（NG-6 留 B 组工单 4） |
 
 ## 一、执行时间线（设备时钟 UTC = 主机 −8h）
 
@@ -152,6 +153,13 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
   日志被强杀截断）；**导入线程本身未卡死**。
 - **参考修法（待批）**：改用 `Navigator.of(context).pop(result)`（`pop` 不受 `canPop` 限制）或 `removeRoute`；修完需重跑 J01/J04/J07。
 - **截图**：`_shots/android/piano/import_scores_after_done_dialog.png`、`_shots/android/piano/NG_import_dialog_stuck_2nd.png`
+- **✅ 修复 + 复测（2026-12-01）**：`_PackProgressDialogState.initState` 改 `maybePop(result)` → `Navigator.of(context).pop(result)`
+  （`pop` 不受 `PopScope(canPop:false)` 的 `doNotPop` 限制；`PopScope` 继续挡返回键）。
+  复测：连做 **4 次**导入（`scores-0-237` 474 / `scores-238-474` 474 / `piano-0-237` 237 / `piano-238-474` 237），
+  每次 `doneStream` 到达后进度框**自动弹栈**、无需强杀，且立即出现 SnackBar
+  「钢琴音频 导入完成：237 个（已逐文件校验）；界面已自动更新」
+  （日志 12:53:54 / 13:04:16 / 13:12:11 / 13:27:36；截图 `_shots/android/fix2026-12-01/fix01_piano_238_474_snackbar.png`、
+  `fix01_scores_238_474_after.png`）→ **NG-3 关闭**（J02 由「未执行」转为 OK）。
 
 ### NG-4［P1］第 249 首（piano 唯一替代音源）无音频可播
 
@@ -166,6 +174,15 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 - **可选修法（待批）**：① `kind=piano` 额外接受 `人聲版`（仅编号属替代清单）；② 构建脚本把该文件挪进 piano 专用白名单；
   ③ 包内改名为 `249_鋼琴版.m4a`（同内容）——影响构建产物，需你定。
 - **附带 UX 问题**：播放失败**无任何界面提示**（仅日志），进度条残留上一首的 `2:00 / 2:24`，图标仍「播放」。
+- **✅ 修复 + 复测（2026-12-01）**：`MainActivity.packAllowed()` 的类别白名单**对齐打包白名单**（`ANDROID_PLAN §1.4`）——
+  `kind=piano` 额外接受 `249` 的 `人聲版`；`kind=vocal` 额外接受 9 首 `鋼琴版`（`103/107/178/255/268/274_b/308/386/387`），
+  编号取 `Regex("^([0-9]+(_b)?)_")` 第 1 组（保住 `274_b`）；构建产物（`installer/output/android/*.zip`）**未动**。
+  复测（lite x64 自建包 + 4 包重导）：`piano-238-474` → **导入 237 / 规则外丢弃 0 / 失败 0**（修复前 236/1/0），
+  文件数 **1421 → 1422**；`252_249靈洗各人/` 内已含 `249_人聲版.mp3`；素材自检
+  **已校验 1422 / 正常 1422 / 缺失 0 / 损坏 0**（修复前 1421/1）；13:34:29 播放日志
+  `替代音频：第 249 首《靈洗各人》 期望 鋼琴版 → 实际 人聲版` + `播放成功`、**无 `FileNotFoundException`**；
+  `FATAL EXCEPTION` 0 命中。反证：把 `piano-238-474.zip` 误投「导入扫描图」→ `导入 0 / 丢弃 237`（类别规则仍严格）
+  → **NG-4 关闭**（K07 → OK）。同时修掉「加载失败后残留上一首进度」（见 NG-5 的 `_resetProgress`）。
 
 ### NG-5［P2］旋屏后播放条进度与总时长显示归零（O07 的可判定缺陷）
 
@@ -175,6 +192,14 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 - **根因（推断，未验证）**：位置/时长来自 service 流，旋屏重建部件后未回读当前值，直到下一次 position 事件才刷新；
   日志无重新加载诗歌记录（14:26:46 仅「布局模式切换」）。
 - **截图**：`_shots/android/piano/O07_portrait_back.png`、`O07_resume_after_rotate.png`
+- **✅ 修复 + 复测（2026-12-01）**：`AudioService` 新增 `_lastDuration` 缓存（`_lastPosition` 已有）并暴露
+  `currentPosition` / `currentDuration`；`hymn_display._buildProgress()` 的两个 `StreamBuilder` 加
+  `initialData:`（broadcast 流无重放，重建部件时用缓存值回填）；换歌 / 加载失败由 `_resetProgress()`
+  **缓存与流一起清零**（`playHymn` / `loadHymn` 开头）。
+  复测（第 249 首，暂停态）：竖 **1:39 / 2:17** → 横 **1:39 / 2:17** → 竖 **1:39 / 2:17**；
+  再播从 1:39 衔接（4 s 后 1:43）；换到第 250 首进度归零（`0:01 / 1:26`）。
+  截图 `_shots/android/fix2026-12-01/fix01_progress_portrait_paused.png` / `_landscape.png` /
+  `_portrait_back.png` / `_resume_after_rotate.png` / `_switch_song.png` → **NG-5 关闭**（O07 → OK）。
 
 ### NG-6［P2］设置页「后台播放 / 媒体通知」「屏幕常亮」置灰且文案陈旧
 
@@ -205,8 +230,8 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 
 ## 八、遗留与下一步
 
-1. **是否修 NG-3 / NG-4 / NG-5 / NG-6**：等你决定（本轮严格「只记录不修」）。
-   推荐优先级：NG-4（功能缺失）> NG-3（交互阻断）> NG-5（显示）≈ NG-6（文案）。
+1. **~~NG-3 / NG-4 / NG-5 待修~~** → **✅ 2026-12-01 已修并复测 OK**（A 组工单 1~3，见 §六）；**NG-6 未修**（B 组工单 4：
+   设置页播放开关置灰 + 陈旧文案，方案 A = 去假开关 + 文案改实态）；**NG-7（ANR）仍未定性**（待真机复核）。
 2. **通知 / 媒体会话需用 full 变体包复测**：本轮 x64 包用 `--dart-define=AUDIO_VARIANT=lite` 构建，
    `main.dart` 的 `if (Platform.isAndroid && kHasAudio)` 在能力检测**之前**求值（此时仍是构建变体 lite）→ 不初始化 audio_service，
    故 K04 / K05 / A03 / O08 记 N/A。建议形态轮统一改用 `AUDIO_VARIANT=full` 的 x64 包（运行期形态仍由素材决定为 piano），
@@ -214,8 +239,12 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
 3. **脚本增强**（§4.1）：dump 失败不得复用旧文件；形态轮改用 `-CaseFile piano_ui_action_test_cases.md`。
 4. **文档口径**：A04（手册 9 → 10 节，音频形态多「播放」一节）；`ui_action_test_cases.md` 的 A02/C02/F01/F03 需补形态差异说明。
 5. **本轮未执行（范围外）**：J02、J06、C07、F08、H02/H03/H05/H06、M03/M04、N06、E05b。
-6. **下一轮**：vocal（`vocal_ui_action_test_cases.md`）。设备已复原 lite（`Hymn_Downloads` / `pack_manifests` 已删，
-   4 个 zip 仍留在 `/sdcard/Download`）。
+6. **下一轮**：**B 组（工单 4~6）** —— 设置页文案 / 脚本三处增强 / `AUDIO_VARIANT=full` 包复测 K04·K05·A03·O08；
+   之后才是 vocal（`vocal_ui_action_test_cases.md`）。
+   **设备当前为 piano 素材（`files/Hymn_Downloads` 1422 文件 + 4 个 manifest），供 B 组复用，未复原 lite
+   —— 按 B 组收尾 `rm -rf` 复原。** 4 个 zip 仍在 `/sdcard/Download`。
+6b. **工单 1 对 vocal 的连带影响**：`packAllowed(kind=vocal)` 同步放开 9 首 `鋼琴版` 替代音源，
+   vocal 轮不会再重演 NG-4（包内条目无需改动）。
 
 ## 九、证据索引
 
