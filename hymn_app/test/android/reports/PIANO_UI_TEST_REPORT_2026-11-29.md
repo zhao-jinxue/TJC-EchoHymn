@@ -297,10 +297,35 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
   - **根因（证据链已定位到系统侧策略与 FGS 状态）**：进入后台后 `AudioService` 不再是前台服务
     （`startRequested=false`，通知丢 `FOREGROUND_SERVICE`）→ Android 16 的 `TAKE_AUDIO_FOCUS` appop
     为 `foreground`，后台不得取焦点 → 焦点请求被拒 → 该镜像的 `AudioHardening` 策略把后台播放静音/不启动。
-  - **待定性**：① 是否 `audio_service` 的 FGS 在曲目切换/暂停态被 `stopForeground`
-    （`androidStopForegroundOnPause: true`）后未重新进入前台；② 该 `AudioHardening` 是否为模拟器镜像特有策略
-    （真机 Android 16 行为需复核）。**是否修 + 修法待你定**（候选：显式保活 `startForeground`、
-    调整 `androidStopForegroundOnPause`、或在 `playHymn` 前确保 FGS 已在前台）。
+  - **根因（2026-12-03 诊断轮已定位，证据完整）**：
+    1. `main.dart` 的 `AudioServiceConfig(androidStopForegroundOnPause: true)` →
+       插件 `AudioService.exitPlayingState()` 在**曲目切换的瞬时 PAUSED** 调
+       `stopForeground(STOP_FOREGROUND_DETACH)`（`AudioService.java:716/722`）→ 服务退出前台；
+    2. 随后新曲 `PLAYING` → `enterPlayingState()` 调 `ContextCompat.startForegroundService(...)`
+       （`AudioService.java:706`）——**此时应用已在后台**，被 Android 12+ 的后台 FGS 启动限制拒绝：
+       logcat（12:58:44 与 13:00:04 各一次）
+       `W/ActivityManager: Background started FGS: Disallowed [callingPackage: com.echohymn.app.lite; uidState: SVC]`、
+       `startForegroundService() not allowed due to mAllowStartForeground false`，
+       应用进程抛出 `android.app.ForegroundServiceStartNotAllowedException`（栈顶 `com.ryanheise.audioservice.AudioService.m(...)`）；
+    3. 无 FGS 的普通后台应用请求音频焦点被拦：
+       `W/AS.HardeningEnforcer: AudioHardening focus request for req 1 ignored … level: partial` +
+       `W/AS.AudioService: Audio focus request blocked by hardening` →
+       `dumpsys media.audio_flinger` = `1 Tracks of which 0 are active`（静音），
+       而 Dart 状态机仍推 `PLAYING`、通知被 `stopForeground` 后的 `NO_CLEAR|NO_DISMISS` 残留、UI 显示「暂停」图标 + 0:00。
+    - **为何第一次切歌（第 1→2 首，12:58:44）还能出声、第二次（第 2→3 首，13:00:04）就不行**：
+      第一次的 `requestAudioFocus()`（12:58:44.080）仍被放行（系统对刚失去 FGS 的应用有短暂宽限），
+      第二次被 `HardeningEnforcer` 拦（13:00:04.562）→ 与 piano 轮「第 3 首起无声」完全一致（不是巧合，是**第二次切歌**开始失败）。
+  - **修复候选（诊断轮未改代码，待你拍板）**：
+    - **A（首选，1 行 Dart 配置）**：`androidStopForegroundOnPause: false` → 暂停/切歌不再退出前台，
+      FGS 常驻、不触发「后台重启 FGS 被拒」→ 焦点可保持（需实测确认 `enterPlayingState` 的
+      `startForegroundService` 在「已在前台」时不再被拒）；
+    - B：保持 `true`，改用后台 FGS 启动豁免（复杂、Android 14+ 难获批）；
+    - C：改切歌流程避免瞬时 PAUSED（不经过 pause/stop，直接换源续播），风险较高。
+  - **附（非缺陷，避免误判）**：媒体会话 `position` 只在状态变更时推一次，之后由 `speed=1.0` 让系统外推，
+    故 `dumpsys` 里 `position/updated` 长时间不变属正常；通知进度显示不受影响。
+  - **诊断证据**：`_shots/android/ng9_logcat.txt`（12:58:43–13:00:05 全段）、
+    探针快照（t=0/+90s/+210s：`isForeground=true→false`、`NOTIF` 丢 `FOREGROUND_SERVICE`、`0 active tracks`）。
+
   - 截图：`fix05_O08_after_30min_shade.png`（通知栏）、`fix05_O08_app_after.png`（0:00 卡住 + 暂停图标）。
 
 ### 口径定稿变更（2026-12-01，用户决定）：「放宽契约」+ 形态边界模糊化
