@@ -71,7 +71,8 @@
   → **OK 6 / NG 0 / N/A 0**；`-Round piano` → L02/J07/J04/J05 **OK**、`J01 -ImportZip piano-0-237.zip`
   → **OK（导入 237 / 丢弃 0 / 失败 0，25 s）**；lite 形态 `A03` → NG「有会话 state=NONE」（NG-2 可复现）；
   full 形态 `A03` → NG（NG-8）。报告 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §六·续（+ 三份 `…_2026-12-01_*.md`）
-- **下一步（新会话）：vocal 轮**（`vocal_ui_action_test_cases.md`）—— 工单 1 已放开 9 首鋼琴版替代；
+- **下一步（新会话）：vocal 轮** —— **提示词 = `docs/Android/UI_TEST_PROMPT_VOCAL.md`（整份粘贴）**；
+  用例 `vocal_ui_action_test_cases.md`；工单 1 已放开 9 首鋼琴版替代；
   **NG-8 已于 2026-12-01 修复**（`MainActivity` 继承 `AudioServiceActivity`，A03/K04 转 OK；K05 待真机补验）；
   **NG-9 已于 2026-12-03 修复并复测**（`androidStopForegroundOnPause:false` + `androidNotificationOngoing:false`
   → 息屏 32 分钟连续播放第 15 首，O08 转 OK）；
