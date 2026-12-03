@@ -92,7 +92,7 @@
 | 完整性 | zip 首条目 `ECHOHYMN-MANIFEST.json`（逐文件 sha256）→ 导入时逐文件校验；设置「素材自检」全量核对 |
 | full 音频口径 | **鋼琴版 + 人聲版**（合唱类不打包；仅 `3`/`389` 四部合唱版作人声版替代音源） |
 | 替代规则 | piano 1 首（`249`→人聲版）；vocal 11 首（`3`/`389`→四部合唱、9 首→鋼琴）；`substitutionOrder` 按变体优先级 |
-| lite | **完全没有播放功能**（无播放条 / 媒体会话 / 通知权限）；底部为 **28dp 浏览条**（上一首 / 当前诗歌 / 下一首） |
+| lite | **基础读谱形态**：无播放条、不请求通知权限、无播放通知（**允许插件空/就绪媒体会话 `state=NONE`**，2026-12-01 口径放宽）；底部为 **28dp 浏览条**（上一首 / 当前诗歌 / 下一首）。**导入什么素材就开放什么能力**（鋼琴→piano / 人聲→vocal / 两者→full） |
 | 歌词页（2026-11-18） | 移动端**不显示诗歌名称**；字号按**折行后高度**填满；右上角 `A− / A+` 字号缩放（0.8~2.0，`state.json.lyricScale`）；翻页条紧凑（32dp） |
 | 源考 | 移动端宽度**除以字号系数**（不超屏）；正文 14×scale、标题 15×scale（字号档差异明显） |
 | 曲谱模式 | **仅 Windows**；Android/iOS 无按钮，残留 `score` 状态回退歌词 |
@@ -125,7 +125,7 @@
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29 完成**（可判定 72 条 → OK 65 / NG 2 → 后续 A 组修 K07/O07）；**B 组（2026-12-01）**：脚本 `-Round piano` 的 J01/J04/J05/J07/L02 **已实现并全部 OK**（J01 需 `-ImportZip`）、通用 6 条（A02/C02/C06/F01/F03/O07）**OK 6/0/0**；**vocal / full 未跑**（`vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`）；通知链被 **NG-8** 阻塞 |
 | ~~**P0 · 应用内导入钢琴包必崩（Android 16）**~~ | 素材导不进去 → 形态轮 J 组全部阻塞 | **✅ 已修 2026-11-29**：根因 = `MainActivity.kt` 的 `Thread { importZip(...) }` 在后台线程直接 `MethodChannel.invokeMethod`（`processed % 50` 处）→ 新增 `postToFlutter{}`（主线程 Handler）覆盖 5 处通道回调；验证：导入 `piano-0-237` → **导入 237 / 丢弃 0 / 失败 0**（49 s，无崩溃），形态达 `→ piano`；证据 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §五 |
-| **P1 · lite 形态仍有 media session（与定稿口径冲突）** | lite「无媒体会话」不成立；`A03` 只查应用日志 → 漏检 | **可复现判定（2026-12-01）**：`Case_A03` 已增补 `dumpsys media_session` / `dumpsys notification` / 权限断言 → lite 形态跑出 **NG「lite 不应存在媒体会话（实测：有会话 state=NONE）」**（会话号随启动递增，如 `media-session/21`），无通知、未请求权限；**修法未定**（属 NG-2 口径冲突，是否消除空会话由你定） |
+| ~~**P1 · lite 形态仍有 media session（与定稿口径冲突）**~~ | lite「无媒体会话」不成立；`A03` 只查应用日志 → 漏检 | **✅ 口径放宽（2026-12-01，用户定稿）**：lite 的「无播放功能」= **界面无播放条 / 不请求通知权限 / 无播放通知**；插件 `AudioService` 被拉起产生的空会话（`state=NONE`、无通知、不可控）**不计缺陷**。`Case_A03` 判据已改为「会话非 PLAYING + 无通知 + 未请求权限 + 界面无播放条」→ lite 形态实测 **OK**（`reports/LITE_A03_2026-12-03.md`）；`ANDROID_PLAN` §1.4 与架构定稿同步更新 |
 | ~~**P1 · NG-3 导入完成后进度框不关闭**（2026-11-29）~~ | 导入收尾交互阻断：必须强杀应用 | **✅ 已修 2026-12-01**：`_PackProgressDialogState` 用 `Navigator.pop(result)` 替代 `maybePop`（`PopScope(canPop:false)` 挡不住 `pop`）；证据：连做 4 次导入（474/474/237/237）每次自动弹栈 + SnackBar「导入完成 N 个」，无需强杀（日志 12:53:54 / 13:04:16 / 13:12:11 / 13:27:36） |
 | ~~**P1 · NG-4 第 249 首（piano 替代音源）无音频**（2026-11-29）~~ | piano 唯一替代曲目永不可播（K07） | **✅ 已修 2026-12-01**：`MainActivity.packAllowed()` 类别白名单对齐打包白名单（piano 收 `249_人聲版`；vocal 收 9 首`鋼琴版`，`Regex("^([0-9]+(_b)?)_")` 保 `274_b`）；证据：`piano-238-474` → **导入 237 / 丢弃 0**、文件数 **1422**、自检 **1422/1422/0/0**、249 播放成功（`替代音频…人聲版`，无 ENOENT）、`FATAL EXCEPTION` 0 |
 | ~~**P2 · NG-5 旋屏后播放条进度/总时长归零**（2026-11-29）~~ | 用户看到 0:00/0:00 | **✅ 已修 2026-12-01**：`AudioService` 曝 `currentPosition/currentDuration` + `hymn_display` 两个 `StreamBuilder` 加 `initialData`；换歌/失败由 `_resetProgress()` 缓存与流一起清零；证据：竖 1:39/2:17 → 横 → 竖**保持**，续播衔接 1:43，换歌归零 0:01/1:26 |

@@ -889,12 +889,15 @@ function Case_A03 {
         Check $granted 'POST_NOTIFICATIONS 已授予'
     }
     else {
-        # lite 口径（定稿 §3.1.15）：没有播放能力 → 不应有媒体会话 / 通知 / 权限请求
-        Check ($hasSession -eq $false) "lite 不应存在媒体会话（实测：$(if ($hasSession) { "有会话 state=$stateCode" } else { '无' })）"
+        # lite 口径（**2026-12-01 放宽，用户定稿**）：lite = 基础读谱形态 —— **不提供播放能力**，
+        # 但允许插件保留空/就绪媒体会话（`state=NONE`）；「导入什么素材就开放什么功能」
+        # （鋼琴→piano / 人聲→vocal / 两者→full）。故判据 = 无通知 + 未请求权限 + 界面无播放条 + 非 PLAYING。
+        Check ($stateCode -ne 'PLAYING') "lite 会话不处于 PLAYING（实测 state=$stateCode；允许空会话/就绪态）"
         Check ($notif -eq 0) "lite 不应有播放通知（命中 $notif）"
         Check ($permLog.Count -eq 0) "应用日志无通知权限初始化（命中 $($permLog.Count) 行）"
         Get-Ui | Out-Null
         Check (@(Find-Ui '允许|通知权限|Allow notifications').Count -eq 0) '界面无通知权限请求弹窗'
+        Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) 'lite 界面无播放条（无播放能力）'
         Check (-not $granted) '未授予 POST_NOTIFICATIONS（说明未发起请求）'
     }
     $shot = Save-Shot 'A03'

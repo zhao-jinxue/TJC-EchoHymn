@@ -303,6 +303,17 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
     调整 `androidStopForegroundOnPause`、或在 `playHymn` 前确保 FGS 已在前台）。
   - 截图：`fix05_O08_after_30min_shade.png`（通知栏）、`fix05_O08_app_after.png`（0:00 卡住 + 暂停图标）。
 
+### 口径定稿变更（2026-12-01，用户决定）：「放宽契约」+ 形态边界模糊化
+
+- **新口径**：lite 是**基础读谱形态**；**导入什么素材就开放什么能力**（`piano-*` → 钢琴播放；`vocal-*` → 人声播放；
+  两者都有 → 完整版含版本切换）。lite 的「无播放功能」= **界面无播放条 / 不请求通知权限 / 无播放通知**，
+  **不再要求「系统中不存在媒体会话」**——`audio_service` 插件清单里的 `AudioService` / `MediaButtonReceiver`
+  被拉起时会产生空会话（`state=NONE`、无通知、不可控），**不计为缺陷**（原「lite 空会话」冲突关闭）。
+- **落地**：`Case_A03` 的 lite 判据改为「会话非 `PLAYING` + 无通知 + 未请求/未授予权限 + 界面无播放条」；
+  回填 `ANDROID_PLAN` §1.4 形态表 + 新增口径说明段、`STATE.md` 架构定稿表与阻塞表。
+- **复测**：lite 形态 `-Cases A03` → **OK**（5 s，`reports/LITE_A03_2026-12-03.md`）。
+
+
 
 
 ### NG-7［P1 · 待定性］冷启动直接进入「五线谱」时模拟器 ANR

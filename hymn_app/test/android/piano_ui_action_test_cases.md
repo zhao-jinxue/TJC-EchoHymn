@@ -114,7 +114,7 @@ adb shell am force-stop com.echohymn.app.lite
 | --- | --- | --- | --- | --- | --- |
 | A01 | 安装 lite x64 包后首次启动（**未导素材**） | 进入 lite 形态（无播放条）—— 作为导入前基线 | ✅ | 未执行（本轮范围外；lite 轮已 OK） | 与 `-Fresh` 配合 |
 | A02 | 导入 piano(+scores) 后重启 | **本版期望**：顶部 56dp 顶栏 + 模式行（「歌词」，有扫描图时含「简谱/五线谱」）+ 歌词区 + **播放条**；**无 28dp 浏览条**；版本栏**左组为空** | ✅ | OK（piano 口径成立：模式行「歌词/简谱/五线谱」+ 播放条 + 版本栏左组空；**B 组脚本已按运行期形态分口径 → 复测 OK**） | 与 lite 的 A02 判据相反 |
-| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ✅+脚本 | **OK（2026-12-01 NG-8 修复后复测）**：`AUDIO_VARIANT=full` x64 包 → 权限框「Allow」→ `granted=true`；`媒体会话初始化完成` + `媒体会话已就绪`（无 `PlatformException`）；脚本判定 `形态=piano / 会话=True / state=PLAYING / 通知=1 / 权限=True`（`reports/NG8_FIX_A03.md`） | 修复前 NG（见报告 §六·续 NG-8）；lite 形态脚本判定：有会话 `state=NONE` → NG（NG-2 现态） |
+| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ✅+脚本 | **OK（2026-12-01 NG-8 修复后复测）**：`AUDIO_VARIANT=full` x64 包 → 权限框「Allow」→ `granted=true`；`媒体会话初始化完成` + `媒体会话已就绪`（无 `PlatformException`）；脚本判定 `形态=piano / 会话=True / state=PLAYING / 通知=1 / 权限=True`（`reports/NG8_FIX_A03.md`） | 修复前 NG（见报告 §六·续 NG-8）；**lite 形态（2026-12-01 口径放宽后）**：会话非 `PLAYING` + 无通知 + 未请求权限 + 界面无播放条 → 脚本 **OK**（`reports/LITE_A03_2026-12-03.md`） |
 | A04 | 「启动时显示本手册」为开 | 自动弹出手册 9 节；音频相关表述适用（不应出现"本版不能播放"类话术） | ✅ | OK（音频形态手册 10 节，多「播放」一节；文档 9 节口径待更新 · P3） | |
 | A05 | 杀进程后重启 | 恢复曲目 / 配色 / 字号档 / `lyricScale` / 抽屉状态 + **`audioVersion` = `鋼琴版`** | ✅ | OK（state.json：audioVersion=鋼琴版 / displayMode=lyrics / appTheme=morningBlue / lyricScale=1.0） | `audioVersion` 需手工核对 `state.json` |
 
