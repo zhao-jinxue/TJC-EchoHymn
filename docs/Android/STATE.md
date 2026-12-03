@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-01 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`9bda550`（A 组）+ 本轮 `fix(android): piano 修复轮 B 组（工单 4~6）`
+**更新**：2026-12-03 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`41acc1a`（vocal 轮提示词）+ 本轮 `test(android): vocal 轮 …`
 
 ## 当前
 
@@ -71,14 +71,27 @@
   → **OK 6 / NG 0 / N/A 0**；`-Round piano` → L02/J07/J04/J05 **OK**、`J01 -ImportZip piano-0-237.zip`
   → **OK（导入 237 / 丢弃 0 / 失败 0，25 s）**；lite 形态 `A03` → NG「有会话 state=NONE」（NG-2 可复现）；
   full 形态 `A03` → NG（NG-8）。报告 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §六·续（+ 三份 `…_2026-12-01_*.md`）
-- **下一步（新会话）：vocal 轮** —— **提示词 = `docs/Android/UI_TEST_PROMPT_VOCAL.md`（整份粘贴）**；
-  用例 `vocal_ui_action_test_cases.md`；工单 1 已放开 9 首鋼琴版替代；
-  **NG-8 已于 2026-12-01 修复**（`MainActivity` 继承 `AudioServiceActivity`，A03/K04 转 OK；K05 待真机补验）；
-  **NG-9 已于 2026-12-03 修复并复测**（`androidStopForegroundOnPause:false` + `androidNotificationOngoing:false`
-  → 息屏 32 分钟连续播放第 15 首，O08 转 OK）；
-  lite「空会话」口径已按「导入什么素材就开放什么能力」**放宽**（A03 lite 判据已更新，实测 OK）
-- **设备当前 = 复原 lite（2026-12-01 收尾）**：删 `files/Hymn_Downloads` + `pack_manifests` → 冷启动 `→ lite`，
-  重装 `AUDIO_VARIANT=lite` 的 x64 包；4 个 zip 仍在 `/sdcard/Download`
+- **vocal 轮（2026-12-03，**本轮完成**）**：`AUDIO_VARIANT=full` x64 包 → 通道 A 导入 4 包（`vocal-0-237` 237 / `vocal-238-474` 241 /
+  `scores-0-237` 474 / `scores-238-474` 474，**丢弃 0 · 失败 0**）→ `files/Hymn_Downloads` **1426 文件**，
+  自检 **1426/1426/0/0**；冷启动 `钢琴=false / 人声=true / 扫描图=true → vocal`；
+  脚本 41 条 **OK 40 / NG 1（A04）** + `J01` 4/4 OK；手工 41 条 **OK 35 / 部分 2（K05、F08）/ N/A 2（E05a、M03）/ 未执行 2（C07、L05）**；
+  **O08 息屏 32 min soak → 连续播到第 396 首**（14 次切歌，`lastStartId=17`、1 active track、FGS 异常 0）；
+  **G06 `👥` 版本切换 OK**（第 389 首 5 个非鋼琴版本，切「四部合唱-2/3部版」后继续播放）、
+  **K07 替代 11 首全部出声**（`PLAYING` + `1 active track`）、`K04` 通知卡片、`N06` 320dp 三键+`👥` 不重叠、
+  `M04/M05` 记忆与不续播、`E02/E03/E05b` 扫描图；报告 `hymn_app/test/android/reports/VOCAL_UI_TEST_REPORT_2026-12-03.md`
+  （+ 分批自动段/`J01` 段），用例「实际结果」列已回填
+- **vocal 轮新增缺陷（待你决定是否修）**：**NG-11［P1］** `home_screen.dart:215` 在 `audioVersion` 为空时硬编码 `鋼琴版`
+  → vocal 形态默认版本错误、**全库 474 首标题都标「（替代音频）」**（`AudioService._variantDefaultVersion()` 已有 人聲版 口径，`home_screen` 未复用）；
+  **NG-10［P2］** 手册「音频」节缺「👥 多人声版本」说明（`android_manual_sections.dart` vocal 分支仅 1 条）
+- **脚本增强（2026-12-03，测试资产，未放宽断言）**：标题正则接受文档化后缀「（替代音频）」；`J07` 按 `-Round` 判形态；
+  `A04` 章节数按形态取精确值（lite 9 / 音频 10）+ vocal 判「手册含 👥」；`A05/B05/F07/M01` 音频形态**断言前先暂停**；
+  `J04` 日志扫 40000 行；`Get-Ui` 非播放态退避重试（播放中仍记 N/A）；`-Round vocal` 补 `J01/J04/J05`；
+  用例清单 13 组区间行展开为逐条行（解析 47 → 91，期望未改）
+- **下一步（新会话）**：①（可选）修 **NG-11 / NG-10**（1 行 Dart + 1~2 条文案 → `flutter analyze` 0 + `flutter test` + 重建 x64 包 + 复测 A05/M04/M05/A04/B06）；
+  ② **full 轮**（提示词待写：双版本按钮「钢琴 / 人声」+ 合并循环，需 6 包全导）；③ 真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱
+
+- **设备当前 = vocal 素材（2026-12-03 vocal 轮收尾前）**：`files/Hymn_Downloads` **1426**（vocal 478 音频 + 948 扫描图）；
+  `/sdcard/Download` = 6 个 zip（piano×2 / scores×2 / vocal×2）；收尾后已复原 lite（见下条）
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
   2026-11-28 高风险子集 7/7 OK（`UI_RETEST_RUN_2026-11-28_highrisk.md`）
@@ -125,7 +138,10 @@
 | 首启双引擎初始化（`HomeScreen 初始化` ×2） | 日志噪声 | 已随 A05 修复（并发写不再丢状态）；双初始化日志仍在，无害 |
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
-| **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29 完成**（可判定 72 条 → OK 65 / NG 2 → 后续 A 组修 K07/O07）；**B 组（2026-12-01）**：脚本 `-Round piano` 的 J01/J04/J05/J07/L02 **已实现并全部 OK**（J01 需 `-ImportZip`）、通用 6 条（A02/C02/C06/F01/F03/O07）**OK 6/0/0**；**vocal / full 未跑**（`vocal_ui_action_test_cases.md` · `full_ui_action_test_cases.md`）；通知链被 **NG-8** 阻塞 |
+| **P1 · NG-11 vocal 形态默认音频版本硬编码 `鋼琴版`**（2026-12-03 新） | 首启/清空状态后 `audioVersion=鋼琴版` → **全库 474 首标题都标「（替代音频）」**，A05/M04/M05 的「默认/记忆版本」语义与定稿冲突 | **未修（待拍板）**：`hymn_app/lib/screens/home_screen.dart:215-216` `state.audioVersion.isEmpty ? '鋼琴版' : …`；`AudioService._variantDefaultVersion()`（`audio_service.dart:44-47`）已给出 vocal→`人聲版`，此处未复用。证据：`reports/VOCAL_UI_TEST_REPORT_2026-12-03.md` §六 NG-11（`A02.png`、日志 `音频版本: 鋼琴版（替代：期望 人聲版）`）。**修法 1 行** |
+| **P2 · NG-10 手册「音频」节缺「👥 多人声版本」说明**（2026-12-03 新） | vocal 用户不知道多版本曲目可切声部 | **未修（待拍板）**：`hymn_app/lib/widgets/android_manual_sections.dart:99-105` vocal 分支仅「本应用提供人声演唱音频。」；证据 A04 脚本 NG + `_shots/android/vocal/l_a04_audio_section.png` |
+| **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29**（可判定 72 条 → OK 65 / NG 2 → A 组修 K07/O07）+ **B 组 2026-12-01**（`-Round piano` J01/J04/J05/J07/L02 全 OK）；**vocal ✅ 2026-12-03**（脚本 41 条 **OK 40 / NG 1（A04→NG-10）** + `J01`×4 OK + 手工 39 OK；新增 NG-11/NG-10）；**full 未跑**（`full_ui_action_test_cases.md`） |
+
 | ~~**P0 · 应用内导入钢琴包必崩（Android 16）**~~ | 素材导不进去 → 形态轮 J 组全部阻塞 | **✅ 已修 2026-11-29**：根因 = `MainActivity.kt` 的 `Thread { importZip(...) }` 在后台线程直接 `MethodChannel.invokeMethod`（`processed % 50` 处）→ 新增 `postToFlutter{}`（主线程 Handler）覆盖 5 处通道回调；验证：导入 `piano-0-237` → **导入 237 / 丢弃 0 / 失败 0**（49 s，无崩溃），形态达 `→ piano`；证据 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §五 |
 | ~~**P1 · lite 形态仍有 media session（与定稿口径冲突）**~~ | lite「无媒体会话」不成立；`A03` 只查应用日志 → 漏检 | **✅ 口径放宽（2026-12-01，用户定稿）**：lite 的「无播放功能」= **界面无播放条 / 不请求通知权限 / 无播放通知**；插件 `AudioService` 被拉起产生的空会话（`state=NONE`、无通知、不可控）**不计缺陷**。`Case_A03` 判据已改为「会话非 PLAYING + 无通知 + 未请求权限 + 界面无播放条」→ lite 形态实测 **OK**（`reports/LITE_A03_2026-12-03.md`）；`ANDROID_PLAN` §1.4 与架构定稿同步更新 |
 | ~~**P1 · NG-3 导入完成后进度框不关闭**（2026-11-29）~~ | 导入收尾交互阻断：必须强杀应用 | **✅ 已修 2026-12-01**：`_PackProgressDialogState` 用 `Navigator.pop(result)` 替代 `maybePop`（`PopScope(canPop:false)` 挡不住 `pop`）；证据：连做 4 次导入（474/474/237/237）每次自动弹栈 + SnackBar「导入完成 N 个」，无需强杀（日志 12:53:54 / 13:04:16 / 13:12:11 / 13:27:36） |
@@ -163,7 +179,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-01_21-47-57.md`（B 组：设置页文案去假开关 + 脚本三处增强 + `AUDIO_VARIANT=full` 通知链复测 → 发现 NG-8）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-03_22-17-18.md`（vocal 轮：导入 4 包 + 脚本 41 条 + 手工专项 + 新增 NG-11/NG-10）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行

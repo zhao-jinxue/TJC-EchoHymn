@@ -121,7 +121,7 @@ $script:RoundCases = @{
         'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07'
     )
     piano = @('L02', 'J07', 'J01', 'J04', 'J05')
-    vocal = @('L02', 'J07')   # 形态轮：总览 + 形态判定（其余项按 vocal 用例文件逐条跑）
+    vocal = @('L02', 'J07', 'J01', 'J04', 'J05')   # 形态轮：总览 + 形态判定 + 免重启刷新 / 自检 / 单包导入
     full  = @('L03', 'K01', 'K02', 'K03')
 }
 
@@ -236,6 +236,13 @@ function ConvertTo-UiNode {
     }
 }
 
+function Test-MediaPlaying {
+    # 真在播放（媒体会话 PLAYING）——用于区分「播放中语义树必失败」与「启动动画未完成」。
+    # 播放中 uiautomator 拿不到 idle state 是已知限制 → 主循环记 N/A；非播放态则应重试而非记 N/A。
+    $block = Get-MediaSessionBlock
+    return ($block -match 'state=PLAYING')
+}
+
 function Get-Ui {
     param([int]$Retry = 3)
     $remote = '/sdcard/echohymn_ui.xml'
@@ -251,6 +258,17 @@ function Get-Ui {
         $out = (((Adb shell uiautomator dump $remote) | Out-String)).Trim()
         if ($out -match 'dumped to') { break }
         if ($i -lt ($Retry - 1)) { Start-Sleep -Milliseconds 700 }
+    }
+    if ($out -notmatch 'dumped to' -and -not (Test-MediaPlaying)) {
+        # 非播放态仍失败 → 多半是启动初始化 / 转圈动画未结束（2026-12-03 vocal 轮实测）：
+        # 长退避再试（最多 ~12 s），一旦发现真在播放就停止（交给主循环记 N/A）
+        for ($j = 0; $j -lt 6; $j++) {
+            Start-Sleep -Milliseconds 2000
+            if (Test-MediaPlaying) { break }
+            Adb shell rm -f $remote | Out-Null
+            $out = (((Adb shell uiautomator dump $remote) | Out-String)).Trim()
+            if ($out -match 'dumped to') { break }
+        }
     }
     if ($out -notmatch 'dumped to') {
         # **不 pull**：旧树不得复用；抛专用错误，由主循环记 N/A（播放中语义树不可读）
@@ -583,7 +601,8 @@ function Get-TextNodeAt {
 function Get-TopTitleNode {
     Get-Ui | Out-Null
     $si = Get-ScreenInfo
-    return @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MaxY ([int]($si.Height * 0.14)))
+    # 音频形态的替代曲目标题会带后缀「（替代音频）」（如 `第 3 首《亞伯拉罕的神》（替代音频）`）
+    return @(Get-TextNodeAt '^第 \d+ 首《.+?》(（替代音频）)?$' -MaxY ([int]($si.Height * 0.14)))
 }
 
 function Get-MainTitle {
@@ -912,11 +931,13 @@ function Case_A04 {
     Check $open '「启动时显示本手册」为开 → 启动自动弹出手册'
     Check ($auto.Count -gt 0) "应用日志记录自动弹出（$($auto.Count) 行）"
     $seen = @{}
+    $voiceDoc = $false   # vocal 轮：手册是否说明「👥 多人声版本」（A04 本版判据）
     $titles = @('打开与关闭手册', '主界面', '歌词、简谱与五线谱', '阅读与浏览', '播放', '音频选择', '音频', '诗歌列表与歌单', '设置', '数据导入', '常见问题')
     $prevSig = ''
     for ($i = 0; $i -lt 12; $i++) {
         Get-Ui | Out-Null
         foreach ($n in $script:Nodes) {
+            if ($n.Label -match '多人声|👥') { $voiceDoc = $true }
             foreach ($line in ($n.Label -split "`r?`n")) {
                 $t = $line.Trim()
                 if ($titles -contains $t) { $seen[$t] = $true }
@@ -930,9 +951,15 @@ function Case_A04 {
     # 开关文案与说明合并成一行（'启动时显示本手册\n取消后…'），用前缀匹配
     Check (@(Find-Ui '^启动时显示本手册').Count -gt 0) '底部「启动时显示本手册」开关存在'
     $count = $seen.Count
-    Check ($count -eq 9) "手册章节数 = 9（实测 $count：$($seen.Keys -join ' / ')）"
+    # 章节数按形态取精确值：lite = 9 节；音频形态 = 10 节（多「播放」一节，见 piano 轮 P3 记录）
+    $expectSections = if ($Round -eq 'lite') { 9 } else { 10 }
+    Check ($count -eq $expectSections) "手册章节数 = $expectSections（实测 $count：$($seen.Keys -join ' / ')）"
     # 口径：A04「补 1 节」——第 4 节「阅读与浏览」（翻页条 / A−A+ / 上一首·下一首）
     Check ($seen.ContainsKey('阅读与浏览')) '新增第 4 节「阅读与浏览」已出现'
+    if ($Round -eq 'vocal') {
+        # vocal 用例 A04 本版判据：手册须说明「👥 多人声版本」
+        Check $voiceDoc '手册含「👥 多人声版本」说明'
+    }
     $compare = @(Find-Ui 'Android 版|桌面版|Windows 版|电脑版')
     Check ($compare.Count -eq 0) "无平台对比类文案（命中 $($compare.Count)）"
     $shot = Save-Shot 'A04'
@@ -958,6 +985,8 @@ function Case_A05 {
     Open-Drawer -Tab '诗歌列表' | Out-Null
     $picked = Tap-HymnNumber '3'
     Start-Sleep -Milliseconds 800
+    # 音频形态：点选会自动起播 → 先暂停（播放中 uiautomator dump 必失败）
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     # 2) 设置：配色第二套 + 字号「大」
     $set = Open-Settings
     Check $set '设置页可打开'
@@ -1021,7 +1050,8 @@ function Case_B02 {
     Close-Overlay
     Ensure-Main | Out-Null
     $title = Get-MainTitle
-    Check ($title -match '^第 \d+ 首《.+》$') "标题为「第 N 首《名称》」：$title"
+    # 替代曲目允许带文档化后缀「（替代音频）」（vocal 轮 B06 判据）；其余必须严格为「第 N 首《名称》」
+    Check ($title -match '^第 \d+ 首《.+?》(（替代音频）)?$') "标题为「第 N 首《名称》」（替代曲目可带「（替代音频）」）：$title"
     Check ($title -notmatch '浏览') "标题无「浏览 ·」前缀：$title"
     $shot = Save-Shot 'B02'
     Complete-Case -Id 'B02' -Shot $shot
@@ -1074,6 +1104,11 @@ function Case_B05 {
     if ($ok) {
         $picked = Tap-SearchResult -Keyword $num
         if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
+    }
+    # 音频形态：点搜索结果会切歌并起播 → 断言前先暂停（播放中 uiautomator dump 必失败）
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) {
+        Start-Sleep -Milliseconds 1000
+        Pause-Playback | Out-Null
     }
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
@@ -1643,6 +1678,11 @@ function Case_F07 {
         $picked = Tap-SearchResult -Keyword '349'
         if (-not $picked) { Tap-Ui '^返回$' | Out-Null }
     }
+    # 音频形态：点搜索结果会切歌并起播 → 断言前先暂停（播放中 uiautomator dump 必失败）
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) {
+        Start-Sleep -Milliseconds 1000
+        Pause-Playback | Out-Null
+    }
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
     Check ((Get-MainTitle) -match '^第 349 首《') "定位到第 349 首：$(Get-MainTitle)"
@@ -1771,6 +1811,8 @@ function Case_M01 {
     Open-Drawer -Tab '诗歌列表' | Out-Null
     Tap-HymnNumber '9' | Out-Null
     Start-Sleep -Milliseconds 900
+    # 音频形态：列表点选会自动起播 → 先暂停（播放中 uiautomator dump 必失败）
+    if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     Open-Settings | Out-Null
     Tap-Ui '^静谧绿' | Out-Null
     Tap-Ui '^大$' | Out-Null
@@ -2715,21 +2757,38 @@ function Case_L02 {
         $probe = @(Get-AppLogMatch '钢琴=true' -Lines 600)
         Check ($probe.Count -gt 0) "能力检测：钢琴=true（$($probe.Count) 行）"
     }
+    elseif ($form -eq 'vocal') {
+        # vocal 口径：只有人聲/合唱（无鋼琴）→ 能力检测应为 钢琴=false / 人声=true
+        $probe = @(Get-AppLogMatch '人声=true' -Lines 600)
+        Check ($probe.Count -gt 0) "能力检测：人声=true（$($probe.Count) 行）"
+        $noPiano = @(Get-AppLogMatch '钢琴=false' -Lines 600)
+        Check ($noPiano.Count -gt 0) "能力检测：钢琴=false（$($noPiano.Count) 行）"
+    }
     $shot = Save-Shot 'L02'
     Complete-Case -Id 'L02' -Shot $shot -Extra "形态=$form"
 }
 
 function Case_J07 {
-    # 导入 piano-* 后重启 → 形态变 piano（播放条出现、无版本按钮）
+    # 导入音频包后重启 → 形态变为本轮的音频形态（播放条出现、无版本按钮）
+    # 期望形态按 -Round 取（piano 轮 = piano；vocal 轮 = vocal；full 轮 = full）
+    $expectForm = switch ($Round) { 'piano' { 'piano' } 'vocal' { 'vocal' } 'full' { 'full' } default { '' } }
     $null = Restart-App -Wait 12
     Start-Sleep -Milliseconds 1500
     $probe = @(Get-AppLogMatch '抽样 10 首' -Lines 400)
     Check ($probe.Count -gt 0) "重启后日志出现「抽样 10 首」能力检测（$($probe.Count) 行）"
     $last = if ($probe.Count -gt 0) { $probe[$probe.Count - 1].Line } else { '' }
-    Check ($last -match '→ piano') "冷启动能力判定 = piano（$last）"
+    Check ($expectForm -ne '') "本轮期望形态已确定（$Round → $expectForm）"
+    Check ($last -match ('→ ' + [regex]::Escape($expectForm))) "冷启动能力判定 = $expectForm（$last）"
     Get-Ui | Out-Null
     Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条出现（播放 / 暂停 存在）'
-    Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无版本切换按钮（piano 左组为空）'
+    if ($expectForm -eq 'vocal') {
+        # vocal 形态版本栏左组必须为空（「钢琴 / 人声」双按钮是 full 专属）；
+        # 播放条右侧的 👥（PopupMenuButton「人声版本列表」）只在该首多版本时出现，不在通用断言内
+        Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无「钢琴 / 人声」双按钮（vocal 左组为空）'
+    }
+    else {
+        Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无版本切换按钮（piano 左组为空）'
+    }
     $shot = Save-Shot 'J07'
     Complete-Case -Id 'J07' -Shot $shot -Extra $last.Trim()
 }
@@ -2737,9 +2796,10 @@ function Case_J07 {
 
 function Case_J04 {
     # 免重启刷新：导入结束日志（importTick）+ 界面已按新素材刷新
-    $hits = @(Get-AppLogMatch '素材导入后已刷新界面' -Lines 2000)
+    # 注：导入发生在会话早段，日志按天累积（实测单日 3500+ 行）→ 全量扫描，不能只看末尾 2000 行
+    $hits = @(Get-AppLogMatch '素材导入后已刷新界面' -Lines 40000)
     Check ($hits.Count -gt 0) "应用日志有「素材导入后已刷新界面」（$($hits.Count) 行）"
-    $cap = @(Get-AppLogMatch '能力[:：]\s*(piano|vocal|full)' -Lines 2000)
+    $cap = @(Get-AppLogMatch '能力[:：]\s*(piano|vocal|full)' -Lines 40000)
     $val = ''
     if ($cap.Count -gt 0 -and $cap[$cap.Count - 1].Line -match '能力[:：]\s*(piano|vocal|full)') { $val = $Matches[1] }
     Check (@('piano', 'vocal', 'full') -contains $val) "导入后刷新的能力值为音频形态（实测 $(if ($val) { $val } else { '（未取到）' })）"
