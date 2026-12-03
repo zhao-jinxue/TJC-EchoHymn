@@ -259,6 +259,50 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
   `fix03_probe_now.png`（播放中界面）、日志副本 `_shots/android/b_full2.log`（14:17:36 / 14:18:14 / 14:18:28）。
 - **本轮判定**：`A03`（音频形态）= **NG**（`reports/PIANO_UI_TEST_REPORT_2026-12-01_full.md`）；
   `K04/K05/O08` = **NG-8 阻塞，未执行**（无媒体会话可断，30 分钟息屏项在无前台服务下无意义）。
+- **✅ 修复 + 复测（2026-12-01 同会话，用户批准）**：
+  - **改动**：`MainActivity.kt` 基类 `FlutterActivity` → **`com.ryanheise.audioservice.AudioServiceActivity`**
+    （插件官方要求；该类只覆写 `provideFlutterEngine` 以把 FlutterEngine 共享给 `AudioService`）；
+    `AndroidManifest.xml` 无需改（`launchMode="singleTop"` 已在位）。**1 行基类 + import + 注释**。
+  - **构建**：`AUDIO_VARIANT=full` x64 → 55.6 MB（首次构建产物异常 17.4 MB/`assets` 空 → 判定为上一个被中断的
+    Gradle 构建与本次并发所致，重跑即恢复 55.6 MB，与代码无关）。
+  - **复测（确定性证据）**：
+    - 启动日志：`通知权限: 未授予（已发起请求…）` → 权限框点「Allow」→ `POST_NOTIFICATIONS: granted=true`；
+      **无** `PlatformException`，出现 `媒体会话初始化完成` + `媒体会话已就绪`（12:17:05，副本 `_shots/android/b_ng8_fix2.log`）。
+    - 导回 `piano-0-237`（`J01` → OK，46 s）→ 运行期形态仍 `→ piano`。
+    - `A03`（脚本，音频形态）→ **OK**：`shape=piano；会话=True；state=PLAYING；通知=1；权限=True`
+      （`reports/NG8_FIX_A03.md`）。
+    - `K04`：播放中 `dumpsys media_session` = `state=PLAYING(3), active=true`；
+      `dumpsys notification --noredact` 见
+      `NotificationRecord(... pkg=com.echohymn.app.lite ... channel=com.echohymn.app.playback ... flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE|NO_DISMISS ... category=transport actions=3)`
+      → 通知卡片存在（截图 `_shots/android/fix2026-12-01/fix04_K04_notification_shade.png`）。
+    - `K05`：播放中 `dumpsys audio` 焦点栈顶 = 本包 `gain: GAIN / loss: none / attr: USAGE_MEDIA/CONTENT_TYPE_MUSIC`
+      （焦点已获取；**跨应用抢占**仍需第二个播放器，模拟器未构造 → 部分验证）。
+    - `O08`：息屏 30 分钟 soak（见下方结果）。
+  - **NG-8 关闭**（A03/K04 转 OK；K05 部分、O08 见 soak 结果）。
+- **O08 结果（2026-12-01，息屏 soak：20:16:34 起）→ 暴露新缺陷 NG-9**：
+  前 ~6 分钟正常（第 1 首 12:18:54 → 第 2 首 12:21:19 → 第 3 首 12:22:40 自动续播，
+  20:19 时 `media_session` 为 `PLAYING(3)`、position 33.1 s ✅），**此后无声**：
+  - `dumpsys media.audio_flinger`：`1 Tracks of which 0 are active`、`Standby: yes`（无活动音轨）；
+  - 应用日志停在 12:22:40 `播放成功：第 3 首`，之后**再无**「播放诗歌 / 切换下一首」；
+  - `dumpsys activity services`：`AudioService` **`startRequested=false`**（已不是前台服务），
+    通知 `NotificationRecord` 的 `FOREGROUND_SERVICE` 标志消失（仅 `ONGOING_EVENT|NO_CLEAR|NO_DISMISS`）；
+  - `dumpsys audio`：`Audio Focus stack` **为空**；appops
+    `TAKE_AUDIO_FOCUS: foreground … rejectTime=+16m31s`（焦点请求被拒）；
+  - 系统侧记录：`12:21:24 AudioHardening background playback would be muted for com.echohymn.app.lite … level: partial`、
+    `12:22:40 AudioHardening focus request for req 1 ignored for com.echohymn.app.lite … level: partial`；
+  - 界面证据（`_shots/android/fix2026-12-01/fix05_O08_app_after.png`）：第 3 首、进度 **0:00 / 2:01**、
+    中间按钮仍是「暂停」图标（状态机认为在播）→ **UI 与音频不一致**。
+- **NG-9［P1］息屏后台约 6 分钟后播放被系统静音（FGS 未保持 → 焦点请求被拒）**
+  - **现象**：息屏播放 3 首后无声；进程存活、无崩溃/ANR、会话仍显示 `PLAYING`，但音轨为 0、进度冻结 0:00。
+  - **根因（证据链已定位到系统侧策略与 FGS 状态）**：进入后台后 `AudioService` 不再是前台服务
+    （`startRequested=false`，通知丢 `FOREGROUND_SERVICE`）→ Android 16 的 `TAKE_AUDIO_FOCUS` appop
+    为 `foreground`，后台不得取焦点 → 焦点请求被拒 → 该镜像的 `AudioHardening` 策略把后台播放静音/不启动。
+  - **待定性**：① 是否 `audio_service` 的 FGS 在曲目切换/暂停态被 `stopForeground`
+    （`androidStopForegroundOnPause: true`）后未重新进入前台；② 该 `AudioHardening` 是否为模拟器镜像特有策略
+    （真机 Android 16 行为需复核）。**是否修 + 修法待你定**（候选：显式保活 `startForeground`、
+    调整 `androidStopForegroundOnPause`、或在 `playHymn` 前确保 FGS 已在前台）。
+  - 截图：`fix05_O08_after_30min_shade.png`（通知栏）、`fix05_O08_app_after.png`（0:00 卡住 + 暂停图标）。
+
 
 
 ### NG-7［P1 · 待定性］冷启动直接进入「五线谱」时模拟器 ANR

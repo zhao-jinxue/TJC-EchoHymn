@@ -114,7 +114,7 @@ adb shell am force-stop com.echohymn.app.lite
 | --- | --- | --- | --- | --- | --- |
 | A01 | 安装 lite x64 包后首次启动（**未导素材**） | 进入 lite 形态（无播放条）—— 作为导入前基线 | ✅ | 未执行（本轮范围外；lite 轮已 OK） | 与 `-Fresh` 配合 |
 | A02 | 导入 piano(+scores) 后重启 | **本版期望**：顶部 56dp 顶栏 + 模式行（「歌词」，有扫描图时含「简谱/五线谱」）+ 歌词区 + **播放条**；**无 28dp 浏览条**；版本栏**左组为空** | ✅ | OK（piano 口径成立：模式行「歌词/简谱/五线谱」+ 播放条 + 版本栏左组空；**B 组脚本已按运行期形态分口径 → 复测 OK**） | 与 lite 的 A02 判据相反 |
-| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ✅+脚本 | **NG（P1 · NG-8）**：`AUDIO_VARIANT=full` 的 x64 包已弹出权限框并 `granted=true`、`kHasAudio=true`，但 `audio_service` 初始化抛 `PlatformException`（Activity 未继承 `AudioServiceActivity`）→ `dumpsys media_session` 停在 `PAUSED(2)`、`dumpsys notification` 无本包记录 → 见报告 §六·续 NG-8 | lite 形态脚本判定：有会话 `state=NONE` → NG（NG-2 现态） |
+| A03 | 首启/首次播放的通知权限 | **本版期望**：弹出通知权限请求（有音频形态初始化媒体会话）；拒绝后前台播放仍正常、仅无通知卡片 | ✅+脚本 | **OK（2026-12-01 NG-8 修复后复测）**：`AUDIO_VARIANT=full` x64 包 → 权限框「Allow」→ `granted=true`；`媒体会话初始化完成` + `媒体会话已就绪`（无 `PlatformException`）；脚本判定 `形态=piano / 会话=True / state=PLAYING / 通知=1 / 权限=True`（`reports/NG8_FIX_A03.md`） | 修复前 NG（见报告 §六·续 NG-8）；lite 形态脚本判定：有会话 `state=NONE` → NG（NG-2 现态） |
 | A04 | 「启动时显示本手册」为开 | 自动弹出手册 9 节；音频相关表述适用（不应出现"本版不能播放"类话术） | ✅ | OK（音频形态手册 10 节，多「播放」一节；文档 9 节口径待更新 · P3） | |
 | A05 | 杀进程后重启 | 恢复曲目 / 配色 / 字号档 / `lyricScale` / 抽屉状态 + **`audioVersion` = `鋼琴版`** | ✅ | OK（state.json：audioVersion=鋼琴版 / displayMode=lyrics / appTheme=morningBlue / lyricScale=1.0） | `audioVersion` 需手工核对 `state.json` |
 
@@ -228,8 +228,8 @@ adb shell am force-stop com.echohymn.app.lite
 | K01 | 播放 / 暂停 | 图标与状态切换；进度前进 / 停住 | ⛔ | OK（同 G02） | |
 | K02 | 拖动进度条 | 跳转并继续播放 | ⛔ | OK（同 G04） | |
 | K03 | 上一首 / 下一首 | 列表内循环切换、不越界；250ms 防抖 | ⛔ | OK（同 G03） | |
-| K04 | 下拉通知栏 / 锁屏 | 媒体卡片显示曲名；播放/暂停/上一首/下一首可用 | ⛔ | **NG（P1 · NG-8）**：`AUDIO_VARIANT=full` x64 包实测播放中 `dumpsys media_session` = `PAUSED(2)/position=0`、`dumpsys notification` 本包 `NotificationRecord` 0 条 → 无媒体卡片（根因：Activity 未继承 `AudioServiceActivity`） | 见报告 §六·续 NG-8 |
-| K05 | 用另一个 App 播放音乐 | 本应用**自动暂停**；回到本应用可继续 | ⛔ | **NG-8 阻塞（未执行）**：无媒体会话/前台服务，音频焦点抢占无从判定 | 修 NG-8 后重跑 |
+| K04 | 下拉通知栏 / 锁屏 | 媒体卡片显示曲名；播放/暂停/上一首/下一首可用 | ⛔ | **OK（2026-12-01 NG-8 修复后复测）**：播放中 `dumpsys media_session` = `PLAYING(3) / active=true`；`dumpsys notification` 本包 `NotificationRecord`（channel `com.echohymn.app.playback`、`FOREGROUND_SERVICE|ONGOING_EVENT`、`category=transport`、`actions=3`）；截图为下拉通知栏实拍 | 修复前 NG（报告 §六·续） |
+| K05 | 用另一个 App 播放音乐 | 本应用**自动暂停**；回到本应用可继续 | ⛔ | **部分 OK（2026-12-01）**：播放中 `dumpsys audio` 焦点栈顶 = 本包 `gain: GAIN / loss: none`（`USAGE_MEDIA/CONTENT_TYPE_MUSIC`）；**跨应用抢占**需第二个播放器，模拟器未构造 → 待真机/手工补验 | 焦点配置 `AndroidAudioFocus.gain`（`audio_service._applyAndroidAudioContext`） |
 | K06 | 调音量键 | 系统媒体音量变化（应用内无音量控件） | ⛔ | 未执行（范围外） | |
 | **K07** | 播放**第 249 首** | 正常出声（实际音源=人聲版）；顶栏标题带「（替代音频）」 | ⛔ | **OK（2026-12-01 复测 · NG-4 已修）**：`249_人聲版.mp3` 正常落盘（文件夹内 3 个文件），日志 `替代音频：第 249 首《靈洗各人》 期望 鋼琴版 → 实际 人聲版` + `播放成功`，无 `FileNotFoundException`；实际出声、进度 1:39/2:17 | 本版唯一替代曲目；证据 `_shots/android/fix2026-12-01/` |
 | **K08** | 观察版本栏左组 | **空**：无「钢琴 / 人声」按钮、无版本循环按钮（`kFullAudioVariant=false`） | ⛔ | OK（版本栏左组为空，无版本按钮 / 无 👥） | 与 full 的关键差异 |
@@ -273,7 +273,7 @@ adb shell am force-stop com.echohymn.app.lite
 | O05 | 右抽屉打开时按返回 | 只关抽屉 | ✅ | OK（脚本断言通过） | |
 | O06 | 主界面按返回 | 退到后台（进程存活、**通知卡片保留、继续出声**） | ✅+人工 | OK（脚本断言通过：退到后台进程存活） | 本版新增音频语义 |
 | O07 | 旋屏（竖↔横） | 布局切换；当前诗歌/节数/**播放状态与进度**不丢 | ✅+人工 | **OK（2026-12-01 复测 · NG-5 已修）**：暂停在 **1:39 / 2:17** → 转横仍 `1:39 / 2:17` → 转回竖仍 `1:39 / 2:17`；续播从 1:39 衔接（4 s 后 1:43）；换歌后进度归零（第 250 首 `0:01 / 1:26`） | 证据 `_shots/android/fix2026-12-01/fix01_progress_*.png` |
-| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | **NG-8 阻塞（未执行）**：无前台服务/媒体会话，息屏长时项无意义；修 NG-8 后按 30 分钟跑 | 长时项，可最后跑 |
+| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | **NG（P1 · NG-9，2026-12-01 实测）**：息屏后前 3 首正常（12:18:54 / 12:21:19 / 12:22:40 自动续播），**约 6 分钟后无声**：`audio_flinger` 0 活动音轨、日志停止、`AudioService` `startRequested=false`（丢 `FOREGROUND_SERVICE`）、焦点栈为空（`TAKE_AUDIO_FOCUS … rejectTime`）、系统 `AudioHardening … would be muted / focus request ignored`；界面停在 0:00/2:01 且显示"暂停"图标 | 进程存活 ✅、无崩溃 ✅；根因与修法见报告 §六·续 NG-9 |
 
 ---
 

@@ -41,10 +41,12 @@
 - **piano 轮新增缺陷（已全部收口）**：**NG-3**（`maybePop` 撞 `PopScope`）/ **NG-4**（249 替代音源被类别规则丢弃）/
   **NG-5**（旋屏进度归零）/ **NG-6**（设置页假开关 + 陈旧文案）→ **✅ 2026-12-01 全部已修并复测**（A 组工单 1~3 + B 组工单 4）；
   **NG-7**（冷启动五线谱 ANR）仍未定性；**NG-8**（audio_service 初始化失败）为 B 组新发现
-- **K04/K05/A03/O08 本轮 N/A → 已定性（2026-12-01 B 组）**：改用 `--dart-define=AUDIO_VARIANT=full` 的 x64 包后
-  `kHasAudio=true`（日志 `媒体会话初始化完成`、权限框弹出并可授予），**但 `audio_service` 初始化本身抛
-  `PlatformException`**（Activity 未继承 `AudioServiceActivity`）→ `dumpsys media_session` 停在 `PAUSED(2)`、
-  无 `NotificationRecord` → 见阻塞表 **NG-8**。运行期形态仍为 piano（构建变体不再影响 UI）
+- **K04/K05/A03/O08 → 已定性并修复（2026-12-01）**：改用 `--dart-define=AUDIO_VARIANT=full` 的 x64 包后
+  `kHasAudio=true`（权限框可授予），但暴露 **NG-8**：`audio_service` 初始化抛 `PlatformException`
+  （Activity 未继承 `AudioServiceActivity`）→ **同日已修**（`MainActivity` 改基类）并复测：
+  `媒体会话初始化完成/已就绪`、`dumpsys media_session=PLAYING(3)/active=true`、通知卡片
+  （`NotificationRecord` + `FOREGROUND_SERVICE`）、`A03` **OK**、`K04` **OK**；`K05` 焦点=GAIN（跨应用抢占未构造）；
+  `O08` 息屏 soak → **NG-9**：前 3 首正常，约 6 分钟后系统静音（FGS 掉出 + 焦点被拒），见阻塞表
 - **lite 仍有 media session（2026-11-29 发现，2026-12-01 A03 已能判定）**：`dumpsys media_session` 见
   `com.echohymn.app.lite/media-session/N` + `MediaButtonReceiver`，`state=NONE(0)`、无通知；
   `Case_A03` 已增补 `dumpsys` 断言 → lite 形态脚本判定 **NG「lite 不应存在媒体会话」**（NG-2 现态，可复现）
@@ -70,8 +72,10 @@
   → **OK（导入 237 / 丢弃 0 / 失败 0，25 s）**；lite 形态 `A03` → NG「有会话 state=NONE」（NG-2 可复现）；
   full 形态 `A03` → NG（NG-8）。报告 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §六·续（+ 三份 `…_2026-12-01_*.md`）
 - **下一步（新会话）：vocal 轮**（`vocal_ui_action_test_cases.md`）—— 工单 1 已放开 9 首鋼琴版替代；
-  **NG-8 是否先修由你决定**（`MainActivity` 改继承 `AudioServiceActivity` → 重建 → A03/K04/K05/O08 重跑）。
-  **设备已复原 lite（2026-12-01）**：删 `files/Hymn_Downloads` + `pack_manifests` → 冷启动 `→ lite`，
+  **NG-8 已于 2026-12-01 修复**（`MainActivity` 继承 `AudioServiceActivity`，A03/K04 转 OK；K05 待真机补验）；
+  **NG-9（新，P1）**：息屏约 6 分钟后播放被系统静音（FGS 掉出 + 焦点请求被拒）→ O08 不成立，修法待你定；
+  lite「空会话」口径冲突**待你选**：① 裁剪 lite 的 service/receiver + `AudioService` stub；② 放宽定稿口径（见会话日志任务 4 附）
+- **设备当前 = 复原 lite（2026-12-01 收尾）**：删 `files/Hymn_Downloads` + `pack_manifests` → 冷启动 `→ lite`，
   重装 `AUDIO_VARIANT=lite` 的 x64 包；4 个 zip 仍在 `/sdcard/Download`
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
@@ -127,7 +131,8 @@
 | ~~**P2 · NG-5 旋屏后播放条进度/总时长归零**（2026-11-29）~~ | 用户看到 0:00/0:00 | **✅ 已修 2026-12-01**：`AudioService` 曝 `currentPosition/currentDuration` + `hymn_display` 两个 `StreamBuilder` 加 `initialData`；换歌/失败由 `_resetProgress()` 缓存与流一起清零；证据：竖 1:39/2:17 → 横 → 竖**保持**，续播衔接 1:43，换歌归零 0:01/1:26 |
 | ~~**P2 · NG-6 设置页播放开关置灰 + 陈旧文案**（2026-11-29）~~ | piano 形态下「后台播放 / 媒体通知」「屏幕常亮」显示「试用版暂未开启（计划 M4 系统集成）」，误导用户 | **✅ 已修 2026-12-01（方案 A）**：`settings_page.dart` 的 `_switchTile` → `_autoRow` 只读行（无 Switch），文案改实态「播放时自动启用（前台服务 + 通知卡片）」/「播放时自动常亮」；证据：piano 形态设置页语义树该分组 **Switch 节点 0 个**、全文无「试用版暂未开启」，截图 `_shots/android/fix2026-12-01/fix02_settings_playback_rows.png`；`flutter analyze` 0 / `flutter test` 83/83 |
 | **P1 · NG-7 冷启动直接进「五线谱」时模拟器 ANR**（2026-11-29，待定性） | 冷启动 25 s 无响应、弹「无响应」 | **未定性/未修**：`anr_2026-11-29.txt` 主线程阻塞在 `FlutterJNI.nativeSurfaceCreated`（等光栅线程）；同会话改歌词模式后未复现 → 判为模拟器软件 GPU + 2048px 谱面解码；真机需复核，**形态轮建议冷启动固定 lyrics 模式** |
-| **P1 · NG-8 `audio_service` 初始化失败（通知链整体不可用）**（2026-12-01 新） | K04 通知卡片/锁屏控制、K05 音频焦点、O08 息屏 30 分钟全不成立；A03 音频形态 NG | **未修（修法待你批）**：`MainActivity.kt:28` `class MainActivity : FlutterActivity()` —— `audio_service` 要求继承 `com.ryanheise.audioservice.AudioServiceActivity`（全仓库搜 `AudioServiceActivity` 0 命中）。证据（full 变体 x64 包）：日志 `媒体会话初始化失败｜PlatformException(The Activity class declared in your AndroidManifest.xml is wrong or has not provided the correct FlutterEngine...)`（14:17:36 / 14:18:14）；播放成功（14:18:28 `播放成功：第 1 首`）但 `dumpsys media_session` 停在 `PAUSED(2)/position=0`、`dumpsys notification` 本包 `NotificationRecord` 0 条；报告 §六·续 |
+| **P1 · NG-9 息屏后台约 6 分钟后播放被系统静音**（2026-12-01 新） | 息屏「不断音」不成立（O08）；UI 仍显示播放中、进度冻结 0:00 | **未修/待定性**：息屏 soak（20:16:34 起）中前 3 首正常，12:22:40 起无声。证据：`audio_flinger` `1 Tracks of which 0 are active`；日志停在 12:22:40；`AudioService` `startRequested=false`、通知丢 `FOREGROUND_SERVICE`；焦点栈空 + appops `TAKE_AUDIO_FOCUS: foreground … rejectTime`；系统 `AudioHardening background playback would be muted / focus request ignored`。待查：FGS 是否被 `androidStopForegroundOnPause` 退出后未回前台（真机 + 模拟器策略需分开复核）；截图 `_shots/android/fix2026-12-01/fix05_O08_*` |
+| ~~**P1 · NG-8 `audio_service` 初始化失败（通知链整体不可用）**（2026-12-01 新）~~ | K04 通知卡片/锁屏控制、K05 音频焦点、O08 息屏 30 分钟全不成立；A03 音频形态 NG | **✅ 已修 2026-12-01（用户批准，同会话）**：`MainActivity.kt` 基类 `FlutterActivity` → `com.ryanheise.audioservice.AudioServiceActivity`（插件官方要求，只覆写 `provideFlutterEngine` 共享引擎；manifest 无需改）。证据：修复后启动 `媒体会话初始化完成` + `媒体会话已就绪`（无 `PlatformException`）、权限 `granted=true`、`A03` **OK**、`dumpsys media_session=PLAYING(3)/active=true`、`dumpsys notification` 见 `channel=com.echohymn.app.playback` + `FOREGROUND_SERVICE` 的 `NotificationRecord`、`K04` **OK**；`K05` 焦点=GAIN（跨应用抢占待真机补验）；`O08` → 见 NG-9 |
 | ~~**H（搜索页 6 条）+ I（设置页 7 条）未覆盖**~~ | lite 覆盖缺口 | **✅ 已补并全量通过（2026-11-28）**：`Case_H*/Case_I*` 已实现且**并入 `-Round lite`**（全量 65 条）→ **OK 62 / NG 0 / N/A 3**（`reports/UI_TEST_REPORT_2026-11-28_full65.md`）；H02/H03 中文输入走测试用 IME（`TRIAL_GUIDE.md` §六） |
 | ~~**P2 · 「关于」页版本号 / 形态文案陈旧（I06）**~~ | 用户可见版本信息不实（v1.8.5 vs 1.9.12），且看不到当前形态 | **✅ 已修 2026-11-28（方案 A）**：`tools/gen_app_version.ps1`（pubspec 单源 → `lib/generated/app_version.dart`）+ 关于页显示版本与 `形态：读谱版（lite）`；证据：I06 **OK**（全量轮）、`flutter analyze` 0 / `flutter test` 83/83 |
 | 横屏 + 特大字号需纵向滚动；320dp 顶栏需横向滑动 | 观感 | 可接受 |

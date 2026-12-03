@@ -9,7 +9,11 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.documentfile.provider.DocumentFile
-import io.flutter.embedding.android.FlutterActivity
+// NG-8（2026-12-01）：audio_service 要求宿主 Activity 共享 FlutterEngine 给 AudioService，
+// 否则 AudioService.init 抛 PlatformException（"The Activity class ... is wrong or has not
+// provided the correct FlutterEngine"）→ 媒体会话/前台服务/通知卡片全部不成立。
+// 官方做法：自定义 Activity 继承 AudioServiceActivity（它只覆写 provideFlutterEngine）。
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.BufferedInputStream
@@ -21,11 +25,16 @@ import org.json.JSONObject
 /**
  * EchoHymn 主 Activity。
  *
+ * **继承 `AudioServiceActivity`（NG-8 修复，2026-12-01）**：audio_service 需要 Activity 提供
+ * 与 `AudioService` 共享的 `FlutterEngine`；直接继承 `FlutterActivity` 会让
+ * `AudioService.init()` 抛 `PlatformException(The Activity class ... is wrong or has not provided
+ * the correct FlutterEngine)`，导致媒体会话/前台服务/通知卡片整体不可用。
+ *
  * 额外交付 **D-2 通知权限**通道（`echohymn/permission`）：
  * Android 13+ 需运行时授予 POST_NOTIFICATIONS，否则媒体通知 importance=NONE 不显示。
  * 不引入 permission_handler —— 其 Windows 实现依赖废弃的实验性 coroutine，会破坏桌面构建。
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : AudioServiceActivity() {
     private val permissionChannel = "echohymn/permission"
     private val importChannel = "echohymn/import"
     private val packChannelName = "echohymn/pack"
