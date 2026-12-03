@@ -293,6 +293,25 @@ E04、F02/F04/F05/F06/F07、M01/M02、N01–N05、O01–O06）。
   - 界面证据（`_shots/android/fix2026-12-01/fix05_O08_app_after.png`）：第 3 首、进度 **0:00 / 2:01**、
     中间按钮仍是「暂停」图标（状态机认为在播）→ **UI 与音频不一致**。
 - **NG-9［P1］息屏后台约 6 分钟后播放被系统静音（FGS 未保持 → 焦点请求被拒）**
+  - **✅ 修复 + 复测（2026-12-03，方案 A′）**：
+    - **改动**：`hymn_app/lib/main.dart` 的 `AudioServiceConfig` ——
+      `androidNotificationOngoing: true → false` + `androidStopForegroundOnPause: true → false`
+      （插件断言 `!androidNotificationOngoing || androidStopForegroundOnPause`，故两者必须同置 false；
+      前台服务下通知本来就不可划掉，业务观感不变）。
+    - **原理**：暂停/切歌不再调用 `stopForeground` → 服务常驻前台 → 新曲 `PLAYING` 时的
+      `startForegroundService` 不再落在「后台启动」限制内 → 焦点持续持有，曲目连续播放。
+    - **闸门（5 分钟，覆盖 3 次切歌）**：息屏 13:10:49 起，第 1 首 13:10:35 → 第 2 首 13:13:00 →
+      第 3 首 13:14:21（**修复前正是这次失败**）→ 第 4 首 13:16:22；全程
+      `isForeground=true`、通知带 `FOREGROUND_SERVICE`、`audio_flinger` 1 active、焦点 `gain: GAIN`；
+      logcat `ForegroundServiceStartNotAllowedException` / `Background started FGS: Disallowed` /
+      `HardeningEnforcer … ignored` **各 0 条**。
+    - **30 分钟 soak（13:10:49 → 13:41:24，屏幕全程 `mWakefulness=Asleep`）**：连续播放到**第 15 首**
+      （13:40:00 起播），`lastStartId=15`（15 次起播均被允许）、`isForeground=true`、通知带
+      `FOREGROUND_SERVICE`、`1 Tracks of which 1 are active`、PID 29258 全程未变；
+      logcat `FATAL EXCEPTION` 0 / `ANR in com.echohymn` 0；界面（`fix06_NG9_30min_app.png`）
+      第 15 首 `1:34 / 2:15` + 暂停图标 → **UI 与音频一致**（修复前是 0:00 卡住）。
+      → **O08 通过、NG-9 关闭**。
+  - **原诊断记录（保留作证据链）**：
   - **现象**：息屏播放 3 首后无声；进程存活、无崩溃/ANR、会话仍显示 `PLAYING`，但音轨为 0、进度冻结 0:00。
   - **根因（证据链已定位到系统侧策略与 FGS 状态）**：进入后台后 `AudioService` 不再是前台服务
     （`startRequested=false`，通知丢 `FOREGROUND_SERVICE`）→ Android 16 的 `TAKE_AUDIO_FOCUS` appop

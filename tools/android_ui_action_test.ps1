@@ -3199,13 +3199,27 @@ if (-not $Fresh -and $script:IsRoot) {
     Restart-App | Out-Null
 }
 Adb logcat -c | Out-Null
+# 屏幕可能处于息屏（上一轮 O08 soak / 手动锁屏）→ uiautomator 返回 `null root node`，
+# 整个语料树不可读。先唤醒再进入用例（2026-12-03）。
+$wakeState = ((Adb shell dumpsys power) | Out-String)
+if ($wakeState -notmatch 'mWakefulness=Awake') {
+    Write-Host '[*] 屏幕处于息屏 → 先唤醒（KEYCODE_WAKEUP）' -ForegroundColor DarkGray
+    Adb shell input keyevent 224 | Out-Null
+    Start-Sleep -Seconds 1
+}
 if ($Fresh) {
     Write-Host '[*] 首启：启动应用并等待初始化…' -ForegroundColor Yellow
     Start-App
     Start-Sleep -Seconds 10
 }
 else {
-    Ensure-Main | Out-Null
+    try { Ensure-Main | Out-Null }
+    catch {
+        Write-Host "    [warn] 启动时语义树不可读（$($_.Exception.Message)）→ 再唤醒一次并重试" -ForegroundColor Yellow
+        Adb shell input keyevent 224 | Out-Null
+        Start-Sleep -Seconds 1
+        try { Ensure-Main | Out-Null } catch { Write-Host '    [warn] 仍不可读，继续执行（首个用例会自行重试）' -ForegroundColor Yellow }
+    }
 }
 
 # 音频形态：趁暂停态先缓存播放条中间按钮坐标（播放中 dump 不可读，暂停断言靠坐标）

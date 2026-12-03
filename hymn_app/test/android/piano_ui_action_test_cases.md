@@ -273,7 +273,7 @@ adb shell am force-stop com.echohymn.app.lite
 | O05 | 右抽屉打开时按返回 | 只关抽屉 | ✅ | OK（脚本断言通过） | |
 | O06 | 主界面按返回 | 退到后台（进程存活、**通知卡片保留、继续出声**） | ✅+人工 | OK（脚本断言通过：退到后台进程存活） | 本版新增音频语义 |
 | O07 | 旋屏（竖↔横） | 布局切换；当前诗歌/节数/**播放状态与进度**不丢 | ✅+人工 | **OK（2026-12-01 复测 · NG-5 已修）**：暂停在 **1:39 / 2:17** → 转横仍 `1:39 / 2:17` → 转回竖仍 `1:39 / 2:17`；续播从 1:39 衔接（4 s 后 1:43）；换歌后进度归零（第 250 首 `0:01 / 1:26`） | 证据 `_shots/android/fix2026-12-01/fix01_progress_*.png` |
-| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | **NG（P1 · NG-9，2026-12-01 实测）**：息屏后前 3 首正常（12:18:54 / 12:21:19 / 12:22:40 自动续播），**约 6 分钟后无声**：`audio_flinger` 0 活动音轨、日志停止、`AudioService` `startRequested=false`（丢 `FOREGROUND_SERVICE`）、焦点栈为空（`TAKE_AUDIO_FOCUS … rejectTime`）、系统 `AudioHardening … would be muted / focus request ignored`；界面停在 0:00/2:01 且显示"暂停"图标 | 进程存活 ✅、无崩溃 ✅；根因与修法见报告 §六·续 NG-9 |
+| **O08** | 息屏 30 分钟（播放中） | 不断音、不被杀（`dumpsys` 进程仍在、`state.json` 存活） | ⛔ | **OK（2026-12-03，NG-9 修复后复测）**：息屏 13:10:49 → 13:41:24（32 min）连续播放到**第 15 首**；全程 `isForeground=true`（`lastStartId=15`）、通知带 `FOREGROUND_SERVICE`、`audio_flinger` 1 active、焦点 `GAIN`、PID 未变；`FATAL`/`ANR`/FGS 拒绝异常各 0；界面第 15 首 `1:34 / 2:15`（UI 与音频一致） | 修复前 NG（P1 · NG-9，报告 §六·续）；截图 `_shots/android/fix2026-12-01/fix06_NG9_30min_*` |
 
 ---
 

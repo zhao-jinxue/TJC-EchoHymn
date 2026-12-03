@@ -42,8 +42,15 @@ Future<void> main() async {
         config: const media.AudioServiceConfig(
           androidNotificationChannelId: 'com.echohymn.app.playback',
           androidNotificationChannelName: 'EchoHymn 播放',
-          androidNotificationOngoing: true,
-          androidStopForegroundOnPause: true,
+          // NG-9（2026-12-03）：`true` 会在切歌瞬时的 PAUSED 触发 stopForeground →
+          // 新曲 PLAYING 时插件再 startForegroundService，但此时应用已在后台，
+          // 被 Android 12+ 的后台 FGS 启动限制拒绝（ForegroundServiceStartNotAllowedException）
+          // → 无 FGS 的后台应用取不到音频焦点 → 后续曲目被系统静音（息屏约 6 分钟即无声）。
+          // 改为 false：暂停/切歌不退出前台，FGS 常驻，焦点与播放保持。
+          // 注意：插件断言 `!androidNotificationOngoing || androidStopForegroundOnPause`，
+          // 故 androidNotificationOngoing 必须同置 false（前台服务下通知本来就不可划掉）。
+          androidNotificationOngoing: false,
+          androidStopForegroundOnPause: false,
         ),
       );
       LogService.instance
