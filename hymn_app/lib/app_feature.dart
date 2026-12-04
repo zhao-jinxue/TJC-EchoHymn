@@ -87,3 +87,18 @@ bool get kSingleAudioVariant =>
 
 /// 是否为全量音频版（显示版本切换按钮与 `👥`）
 bool get kFullAudioVariant => kAudioVariant == AudioVariant.full;
+
+/// 变体 → **默认音频版本**（`ANDROID_PLAN §1.4` ④）
+///
+/// - `vocal` → `人聲版`（人声版包只有人聲音频，默认必须是人声，否则每首都会被判成「替代音频」）
+/// - 其余（`full` / `piano` / `lite`）→ `鋼琴版`（`lite` 无播放能力，取占位值）
+///
+/// 纯函数：便于单测覆盖四种变体；运行期请用 [kDefaultAudioVersion]。
+///
+/// 历史缺陷 NG-11（2026-12-03）：`HomeScreen` 在 `state.json` 缺 `audioVersion` 时
+/// **硬编码 `鋼琴版`**，与本函数口径冲突 → 人声版形态下 474 首标题全部被标「（替代音频）」。
+String defaultAudioVersionFor(AudioVariant variant) =>
+    variant == AudioVariant.vocal ? '人聲版' : '鋼琴版';
+
+/// 当前运行期变体的默认音频版本（缺省状态的唯一口径）
+String get kDefaultAudioVersion => defaultAudioVersionFor(kAudioVariant);

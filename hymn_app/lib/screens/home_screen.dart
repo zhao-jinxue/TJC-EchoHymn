@@ -108,7 +108,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String? _playSubcategory; // 当前播放来自默认歌单的二级目录
   String? _playPlaylistName; // 当前播放来自个人歌单名
 
-  // 当前持久化值
+  // 当前持久化值。**占位**：`_init()` 会用 `state.audioVersion` 或变体默认值
+  // （`kDefaultAudioVersion`，vocal → 人聲版）覆盖；勿在此处写死版本口径（NG-11）。
   String _currentAudioVersion = '鋼琴版';
   String _currentDisplayMode = 'lyrics';
 
@@ -212,8 +213,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _repo = repo;
         _audio = audio;
         _allHymns = allHymns;
+        // NG-11（2026-12-03 修）：`state.json` 未记录版本时用**变体默认值**
+        // （vocal → 人聲版）。历史实现硬编码 `鋼琴版`，使人声版形态下
+        // `loadHymn(version: 鋼琴版)` → 实际回退人聲版 → `isSubstitutedVersion`
+        // 对**全部 474 首**成立 → 顶栏标题全被追加「（替代音频）」。
         _currentAudioVersion =
-            state.audioVersion.isEmpty ? '鋼琴版' : state.audioVersion;
+            state.audioVersion.isEmpty ? kDefaultAudioVersion : state.audioVersion;
         _currentDisplayMode =
             state.displayMode.isEmpty ? 'lyrics' : state.displayMode;
         _lyricAutoMode = state.lyricAutoMode;

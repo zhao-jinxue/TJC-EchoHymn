@@ -41,10 +41,10 @@ class AudioService {
   /// - 全量版 / 钢琴版 → `鋼琴版`
   /// - **人声版 → `人聲版`**（此前硬编码 `鋼琴版`，会导致人声版包优先播鋼琴音频，属真实缺陷）
   /// - 读谱版（lite）无播放能力，取 `鋼琴版` 占位即可
-  static String _variantDefaultVersion() => switch (kAudioVariant) {
-        AudioVariant.vocal => '人聲版',
-        _ => '鋼琴版',
-      };
+  ///
+  /// 唯一口径见 `app_feature.dart` 的 [defaultAudioVersionFor]（`HomeScreen` 恢复
+  /// `state.json` 时也用同一个函数，避免两处口径再次分叉 —— NG-11，2026-12-03）。
+  static String _variantDefaultVersion() => defaultAudioVersionFor(kAudioVariant);
 
   String _currentAudioVersion = _variantDefaultVersion(); // 记忆版本（用户偏好，切歌选版本用）
   String _actualAudioVersion = _variantDefaultVersion(); // 实际播放版本（UI 高亮用，含降级场景）
@@ -324,6 +324,24 @@ class AudioService {
     }
   }
 
+  /// 解析该首在 [preferred] 下**实际会播放**的版本
+  ///
+  /// - [preferred] 真有文件 → 用它
+  /// - 否则按 [substitutionOrder] 找该首**首个真有文件**的版本（缺口互补替代，`ANDROID_PLAN §1.4` ⑤）
+  /// - 一个文件都没有 → 仍返回 [preferred]（保持记忆值，交给播放时报「无音频文件」）
+  ///
+  /// **必须与 `playHymn` 的解析口径一致**：`loadHymn` 只加载不播放，但顶栏「（替代音频）」
+  /// 标记取自 `isSubstitutedVersion`（期望版本 vs 实际版本），若这里不做解析就会：
+  /// - 把「请求但不存在」的版本当成实际版本 → 真替代曲目**不显示**标记（NG-11 第二处根因）；
+  /// - 历史缺陷里 `HomeScreen` 硬编码 `鋼琴版` + 这里无条件赋值 → 全库 474 首**全部**误标。
+  String _resolveActualVersion(Hymn hymn, String preferred) {
+    if (_hasAudioFile(hymn, preferred)) return preferred;
+    for (final v in AudioService.substitutionOrder(hymn)) {
+      if (v != preferred && _hasAudioFile(hymn, v)) return v;
+    }
+    return preferred;
+  }
+
   /// 仅加载诗歌（设置当前歌曲与上下文，**不播放**，进度条从 0 开始）。
   /// 用于应用重启后恢复上次状态但静默待播。
   /// [version] 指定音频版本（同时记忆为当前版本，供版本栏高亮）。
@@ -333,26 +351,12 @@ class AudioService {
     final loadedIndex = _validIndex(index);
     if (loadedIndex != null) _currentIndex = loadedIndex;
     if (version != null) {
+      // 记忆用户/状态指定的版本，但**实际版本要解析**（该首可能缺这版文件 → 替代）
       _currentAudioVersion = version;
-      _actualAudioVersion = version;
+      _actualAudioVersion = _resolveActualVersion(hymn, version);
     } else {
-      // 解析「实际会播放的版本」：记忆版本**真有文件** → 用它；否则找该首任一有文件的版本。
-      // 这一步决定单音频版的**替代标记**是否准确（`249` 在钢琴版包里会落到人聲版）。
-      final preferred = _currentAudioVersion;
-      if (_hasAudioFile(hymn, preferred)) {
-        _actualAudioVersion = preferred;
-      }
-      else {
-        final candidates = AudioService.substitutionOrder(hymn);
-        var found = '';
-        for (final v in candidates) {
-          if (v != preferred && _hasAudioFile(hymn, v)) {
-            found = v;
-            break;
-          }
-        }
-        _actualAudioVersion = found.isNotEmpty ? found : preferred;
-      }
+      _actualAudioVersion =
+          _resolveActualVersion(hymn, _currentAudioVersion);
     }
     onCurrentChanged?.call();
     await _player.stop(); // 停止旧源，确保进度归零
