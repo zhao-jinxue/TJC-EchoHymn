@@ -28,6 +28,10 @@ VOCAL_PIANO_FALLBACK = {
 }
 # 人声版 2 首「四部合唱版替代」
 VOCAL_CHOIR_FALLBACK = {'3', '389'}
+# 替代音源**只取整曲的 `四部合唱版`**（不取 `四部合唱-N部版` 单声部伴奏）
+# 2026-12-04（NG-12）：原实现用 `'合唱' in version` → 把 389 的 4 个分部版也打进 vocal 包，
+# 使 vocal 形态 `voiceVersions.length = 5` → 播放条出现设计外的 `👥`（§1.4：单音频版无版本切换）。
+VOCAL_CHOIR_VERSION = '四部合唱版'
 # 钢琴版 1 首「人聲版替代」
 PIANO_VOCAL_FALLBACK = {'249'}
 
@@ -79,7 +83,9 @@ def pick_files(row, kind):
     if kind == 'vocal':
         if num in VOCAL_CHOIR_FALLBACK:
             for version, rel in versions.items():
-                if '合唱' in version:
+                # 只收整曲 `四部合唱版`（`3_四部合唱版.m4a` / `389_四部合唱版.m4a`）；
+                # `四部合唱-1..4部版` 是单声部伴奏，不属于「单音频版」口径 → 不打包（NG-12）
+                if version == VOCAL_CHOIR_VERSION:
                     paths.append(rel)
         if num in VOCAL_PIANO_FALLBACK:
             for version, rel in versions.items():
@@ -176,6 +182,10 @@ def main():
     parser.add_argument('--out', default=os.path.join('installer', 'output', 'android'))
     parser.add_argument('--mid', type=int, default=237,
                         help='前半首数（默认 237 → 0-237 / 238-474）')
+    parser.add_argument('--kind', choices=('scores', 'vocal', 'piano', 'all'),
+                        default='all',
+                        help='只重建某一类数据包（默认 all）。'
+                             '单类重建时 **不** 覆盖 SHA256SUMS.txt（其余包未重建，行会缺失）')
     args = parser.parse_args()
 
     if not os.path.isfile(args.db):
@@ -189,11 +199,17 @@ def main():
     print('曲目 %d 首 → 前半 1..%d / 后半 %d..%d' % (total, mid, mid + 1, total))
 
     packs = []
-    for kind in ('scores', 'vocal', 'piano'):
+    kinds = ('scores', 'vocal', 'piano') if args.kind == 'all' else (args.kind,)
+    for kind in kinds:
         # 命名按用户口径：前半 0-237（对应 id 1..237）/ 后半 238-474
         packs.append(build_pack(rows, kind, (0, mid), 0, mid, args.src_root, args.out))
         packs.append(build_pack(rows, kind, (mid, total), mid + 1, total,
                                 args.src_root, args.out))
+
+    if args.kind != 'all':
+        print('[SKIP] --kind %s：未改写 SHA256SUMS.txt（请手工同步该类两行；'
+              '其余包未重建，哈希保持不变）' % args.kind)
+        return 0
 
     sums = []
     for path, manifest in packs:

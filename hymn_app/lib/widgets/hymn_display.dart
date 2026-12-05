@@ -1332,10 +1332,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
         ),
         // 右配重：人声版本按钮（>1 时显示，悬停提示 10 秒；
         // 不显示时保持空 Expanded 占位，维持按钮组居中的对称性）
+        //
+        // **版本切换是「全量音频版」专属**（`ANDROID_PLAN §1.4`：单音频版「整行版本行移除」、
+        // `👥` 消失）。单音频版的 DB 仍记录多版本（§1.4「DB 不裁剪」，如 `389` 的
+        // `四部合唱版` + `四部合唱-1..4部版`），若只按 `voices.length > 1` 判断，
+        // 人声版/钢琴版形态会出现设计外的版本切换入口（NG-12，2026-12-04）。
         Expanded(
           child: Align(
             alignment: Alignment.centerRight,
-            child: voices.length > 1
+            child: (kFullAudioVariant && voices.length > 1)
                 ? _buildVoiceListButton(hymn!, voices)
                 : const SizedBox.shrink(),
           ),
@@ -1401,7 +1406,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
           icon: Icon(Icons.skip_next, color: AppColors.textPrimary),
           onPressed: () => widget.audio.playNext(),
         ),
-        if (voices.length > 1) _buildVoiceListButton(hymn!, voices),
+        // 版本切换入口同手机竖屏：**全量版专属**（单音频版 `👥` 消失，§1.4 / NG-12）
+        if (kFullAudioVariant && voices.length > 1)
+          _buildVoiceListButton(hymn!, voices),
       ],
     );
   }

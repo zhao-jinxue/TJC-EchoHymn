@@ -76,18 +76,19 @@
   自检 **1426/1426/0/0**；冷启动 `钢琴=false / 人声=true / 扫描图=true → vocal`；
   脚本 41 条 **OK 40 / NG 1（A04）** + `J01` 4/4 OK；手工 41 条 **OK 35 / 部分 2（K05、F08）/ N/A 2（E05a、M03）/ 未执行 2（C07、L05）**；
   **O08 息屏 32 min soak → 连续播到第 396 首**（14 次切歌，`lastStartId=17`、1 active track、FGS 异常 0）；
-  **G06 `👥` 版本切换 OK**（第 389 首 5 个非鋼琴版本，切「四部合唱-2/3部版」后继续播放）、
-  **K07 替代 11 首全部出声**（`PLAYING` + `1 active track`）、`K04` 通知卡片、`N06` 320dp 三键+`👥` 不重叠、
-  `M04/M05` 记忆与不续播、`E02/E03/E05b` 扫描图；报告 `hymn_app/test/android/reports/VOCAL_UI_TEST_REPORT_2026-12-03.md`
+  **G06/G07 `👥`**：**vocal 形态不显示 `👥`**（版本切换为 full 专属；389 的 DB 5 版也不显示 —— NG-12 修正后复测）、
+  **K07 替代 11 首全部出声**（`PLAYING` + `1 active track`）、`K04` 通知卡片、`M04` 记忆与不续播、`E02/E03/E05b` 扫描图；报告 `hymn_app/test/android/reports/VOCAL_UI_TEST_REPORT_2026-12-03.md`
   （+ 分批自动段/`J01` 段），用例「实际结果」列已回填
-- **NG-11 已修（2026-12-03 同会话）**：`defaultAudioVersionFor()` 唯一口径 + `home_screen` 复用 + `loadHymn` 解析实际版本（`flutter analyze` 0 / `flutter test` **87/87** / 设备复测见报告 §六）；
-  **仍待拍板**：**NG-10［P2］** 手册「音频」节缺「👥 多人声版本」说明（`android_manual_sections.dart` vocal 分支仅 1 条）
+- **NG-11 已修（2026-12-03）**：`defaultAudioVersionFor()` 唯一口径 + `home_screen` 复用 + `loadHymn` 解析实际版本（`flutter analyze` 0 / `flutter test` **87/87**）；
+  **NG-12 已修（2026-12-04）**：vocal 打包白名单精确到 `四部合唱版`（重建两个 vocal 包 237/237 条）+ `👥` 按 `kFullAudioVariant` 门控；
+  **NG-10 已撤回**：单音频版设计上无版本切换，手册不写 👥 正确（`Case_A04` 改反向断言 → **A04 OK**）
 - **脚本增强（2026-12-03，测试资产，未放宽断言）**：标题正则接受文档化后缀「（替代音频）」；`J07` 按 `-Round` 判形态；
   `A04` 章节数按形态取精确值（lite 9 / 音频 10）+ vocal 判「手册含 👥」；`A05/B05/F07/M01` 音频形态**断言前先暂停**；
   `J04` 日志扫 40000 行；`Get-Ui` 非播放态退避重试（播放中仍记 N/A）；`-Round vocal` 补 `J01/J04/J05`；
   用例清单 13 组区间行展开为逐条行（解析 47 → 91，期望未改）
-- **下一步（新会话）**：①（可选）修 **NG-10**（1~2 条手册文案 → 复测 `A04`）；② **full 轮**（提示词待写：双版本按钮「钢琴 / 人声」+ 合并循环，需 6 包全导）；
-  ③ 真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」的标题标记抽查
+- **下一步（新会话）**：① **full 轮**（提示词待写：双版本按钮「钢琴 / 人声」+ 合并循环 + `👥` 版本切换 + `N06` 320dp 压力项；6 包全导）；
+  ② 真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」的标题标记抽查；
+  ③ 观察项：叠加导入时 `J01`「文件数增量 = 导入 − 丢弃」小于导入数（同名覆盖，可给脚本加已知同名白名单）
 
 - **设备当前 = vocal 素材（2026-12-03 vocal 轮收尾前）**：`files/Hymn_Downloads` **1426**（vocal 478 音频 + 948 扫描图）；
   `/sdcard/Download` = 6 个 zip（piano×2 / scores×2 / vocal×2）；收尾后已复原 lite（见下条）
@@ -138,7 +139,8 @@
 | ~~**P1 · 旧 `displayMode=jianpu` 回退未回写 state.json（E05）**~~ | lite 上用户不可见（界面正确回退歌词）；状态与实际形态不一致 | **✅ 已修 2026-11-28（方案 A）**：`_isModeAvailable` + `_scheduleLyricsFallback`（post-frame 一次性回写 `lyrics`，防重复/防递归）→ `lib/widgets/hymn_display.dart`；证据：`flutter analyze` 0 issue、`flutter test` 83/83、复测 `-Cases E05,E01,E04,F02,M01,O01` → **6/6 OK**（`reports/UI_RETEST_RUN_2026-11-28_e05_fix.md`）+ 独立取证（设备日志「显示模式不可用 → 回退歌词并回写状态」，`state.json` 由 `jianpu`→`lyrics`） |
 | ~~**未整轮回归**~~ | 回归覆盖度 | **✅ 已跑全量 2026-11-28**：lite 轮 52 条 → **OK 48 / NG 1 / N/A 3**（1414 s，`-Fresh`，lite x64 自建包）；报告 `hymn_app/test/android/reports/UI_TEST_REPORT_2026-11-28.md`；剩余 1 NG = E05（见上一行） |
 | ~~**P1 · NG-11 vocal 形态默认音频版本硬编码 `鋼琴版`**（2026-12-03 新）~~ | 首启/清空状态后 `audioVersion=鋼琴版` → **全库 474 首标题都标「（替代音频）」**，A05/M04/M05 的「默认/记忆版本」语义与定稿冲突 | **✅ 已修 2026-12-03（同会话，用户批准）**：① `app_feature.dart` 新增唯一口径 `defaultAudioVersionFor()` / `kDefaultAudioVersion`（vocal→`人聲版`），`AudioService._variantDefaultVersion()` 改为委托；② `home_screen.dart:215` 改用 `kDefaultAudioVersion`（原硬编码）；③ **第二处根因** `audio_service.loadHymn` 新增 `_resolveActualVersion()`（原来 `version != null` 就把请求版本当实际版本 → 真替代曲目反而不标后缀）。证据：单测 4 条 + `flutter analyze` 0 + `flutter test` **87/87**；设备复测：空版本→`人聲版`、第 1 首无后缀、第 3/389 首有后缀、陈旧偏好（鋼琴版）解析为人聲版、M04/M05 OK、脚本子集 18 条 **OK 17 / NG 1（A04=NG-10）**；报告 §六 |
-| **P2 · NG-10 手册「音频」节缺「👥 多人声版本」说明**（2026-12-03 新） | vocal 用户不知道多版本曲目可切声部 | **未修（待拍板）**：`hymn_app/lib/widgets/android_manual_sections.dart:99-105` vocal 分支仅「本应用提供人声演唱音频。」；证据 A04 脚本 NG + `_shots/android/vocal/l_a04_audio_section.png` |
+| ~~**P2 · NG-10 手册「音频」节缺「👥 多人声版本」说明**（2026-12-03 新）~~ | ~~vocal 用户不知道多版本曲目可切声部~~ | **❌ 撤回（2026-12-04，用户澄清设计口径）**：`ANDROID_PLAN §1.4`「单音频版整行版本行移除、`👥` 消失」→ 人声版**只使用一种音频数据**，手册不写 👥 **正确**；原断言方向错误（用例文件把 full 特性写进 vocal 口径）。`Case_A04` 已改反向断言，复测 **A04 OK** |
+| **P2 · NG-12 vocal 出现设计外的 `👥` + 数据包多打 4 个分部合唱**（2026-12-04 新） | 单音频版出现版本切换入口；`vocal-238-474` 多 4.2 MB | **✅ 已修 2026-12-04**：① `tools/build_android_media_packs.py` vocal 合唱白名单精确到 `四部合唱版`（原 `'合唱' in version`）+ 新增 `--kind`；重建两个 vocal 包（237/237 条）并同步 `SHA256SUMS.txt`；② `hymn_display.dart` 两处 `👥` 门控改 `kFullAudioVariant && voices.length > 1`。复测：vocal 389 **无 👥**、full 389 **有 👥** + 「钢琴/人声」双按钮；`A04` OK |
 | **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29**（可判定 72 条 → OK 65 / NG 2 → A 组修 K07/O07）+ **B 组 2026-12-01**（`-Round piano` J01/J04/J05/J07/L02 全 OK）；**vocal ✅ 2026-12-03**（脚本 41 条 **OK 40 / NG 1（A04→NG-10）** + `J01`×4 OK + 手工 39 OK；新增 NG-11/NG-10）；**full 未跑**（`full_ui_action_test_cases.md`） |
 
 | ~~**P0 · 应用内导入钢琴包必崩（Android 16）**~~ | 素材导不进去 → 形态轮 J 组全部阻塞 | **✅ 已修 2026-11-29**：根因 = `MainActivity.kt` 的 `Thread { importZip(...) }` 在后台线程直接 `MethodChannel.invokeMethod`（`processed % 50` 处）→ 新增 `postToFlutter{}`（主线程 Handler）覆盖 5 处通道回调；验证：导入 `piano-0-237` → **导入 237 / 丢弃 0 / 失败 0**（49 s，无崩溃），形态达 `→ piano`；证据 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §五 |
