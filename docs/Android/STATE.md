@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-03 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`41acc1a`（vocal 轮提示词）+ 本轮 `test(android): vocal 轮 …`
+**更新**：2026-12-05 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`41acc1a`（full 轮提示词）+ 本轮 `test(android): full 轮 …`
 
 ## 当前
 
@@ -86,13 +86,26 @@
   `A04` 章节数按形态取精确值（lite 9 / 音频 10）+ vocal 判「手册含 👥」；`A05/B05/F07/M01` 音频形态**断言前先暂停**；
   `J04` 日志扫 40000 行；`Get-Ui` 非播放态退避重试（播放中仍记 N/A）；`-Round vocal` 补 `J01/J04/J05`；
   用例清单 13 组区间行展开为逐条行（解析 47 → 91，期望未改）
-- **下一步（新会话）= full 轮**：**提示词 = `docs/Android/UI_TEST_PROMPT_FULL.md`（整份粘贴）**；用例 `full_ui_action_test_cases.md`；
-  范围 = 6 包全导（通道 A，终值理论 1886 文件）+ 双按钮/合并按钮（380dp 阈值两侧）+ 版本切换与偏好传播 + `K11~K14` + `O08`；
-  **注意口径**：`👥` 在 Android full 预期**不出现**（2026-12-05 方案 A：可播版本过滤），若出现即回归；
-  工单 0 需先补 `Case_L03` 并把 `-Round full` 编排改为 `L03,J07,J01,J04,J05`（原 `K01~K03` 无实现）
+- **full 轮（2026-12-05，**本轮完成**）**：`AUDIO_VARIANT=full` x64 包（**55.6 MB**）→ 通道 A 导入 **6 包**（`导入 237×6 / 丢弃 0 / 失败 0`）
+  → `files/Hymn_Downloads` **1886**（= 938 音频 + 948 扫描图；6 包条目 1896 − 10 同名）；冷启动
+  `抽样 10 首：钢琴=true / 人声=true / 扫描图=true → full`；脚本主批 41 条 **OK 43 / NG 1（J05）**（1811 s）+ `L03/J07` OK
+  + H/I 补跑；手工 22 条 **OK 21 / N/A 1（K05）** → 报告 `hymn_app/test/android/reports/FULL_UI_TEST_REPORT_2026-12-05.md`
+  （含 `…_auto.md` / 6 份 `…_J01_*.md` / `…_J05_recheck.md` / `…_HI_retest.md` / `…_I_retest.md`）；
+  关键结论：**411dp 双按钮 / 320dp 合并按钮循环、版本偏好传播（C07）、切版本后通知元数据更新（K14）、
+  `👥` 全程不出现、全程无「（替代音频）」、K04 通知链（PLAYING+FOREGROUND_SERVICE+渠道）、O08 息屏 soak** 全部通过。
+  **新 NG-13［P2］**：素材自检按「导入记录条目」计数 1896 ≠ 实体 1886（缺失 0 / 损坏 0 通过）→ 待用户定是否修。
+- **脚本 / 用例校准（2026-12-05，测试资产，未放宽断言）**：新增 `Case_L03`（full 总览：双按钮 + 播放条完整 + 无曲谱 +
+  能力检测 + 标题无替代 + 无 `👥`）；`-Round full` 编排 → `L03,J07,J01,J04,J05`；`Case_J07` 增 full 分支；`Case_H04` 增音频形态分支；
+  `Case_I01~I07` 与主循环增「断言前暂停（媒体键）」；`Case_I05` 章节数按形态取；`Case_J05` 超时 90 s → 600 s；
+  `Case_J01` 增量加已知同名白名单（vocal-0-237=3 / vocal-238-474=7）；full 用例 12 组区间行展开（解析 91 条）
+- **下一步（新会话建议）**：① 真机补验 `K05` 跨应用焦点抢占 + `NG-7` 冷启动五线谱 ANR；② `C08` 歌单队列 / `M04` 播放中杀进程 /
+  `J03` 非法命名包 / `J06` 截断文件；③ NG-13 计数口径待定；④ 观察 1（特大字号使 411dp 版本栏降级为合并按钮）待定口径
 - 其他待办：真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」标题标记；Windows 实机复核 `👥`（数据齐全应原样）
 
-- **设备当前 = vocal 素材（2026-12-03 vocal 轮收尾前）**：`files/Hymn_Downloads` **1426**（vocal 478 音频 + 948 扫描图）；
+
+- **设备当前 = lite 已复原（2026-12-05 full 轮收尾）**：已删 `files/Hymn_Downloads` / `files/pack_manifests`（并清掉强杀残留的
+  `state.json.*.tmp`）→ 冷启动 `抽样 10 首：钢琴=false / 人声=false / 扫描图=false → lite`；重装 `AUDIO_VARIANT=lite` x64 包（55.6 MB）；
+  `POST_NOTIFICATIONS` 已撤销；`/sdcard/Download` 6 个 zip 保留
   `/sdcard/Download` = 6 个 zip（piano×2 / scores×2 / vocal×2）；收尾后已复原 lite（见下条）
 - **历史 UI 轮次**：2026-11-23 lite → OK 43 / NG 6 / N/A 3（`UI_TEST_REPORT_2026-11-23.md`）；
   2026-11-26 复测 R01~R07 全 OK / 抽查 8/8 / soak 3 种子通过（`UI_RETEST_REPORT_2026-11-26.md`）；
@@ -143,7 +156,8 @@
 | ~~**P1 · NG-11 vocal 形态默认音频版本硬编码 `鋼琴版`**（2026-12-03 新）~~ | 首启/清空状态后 `audioVersion=鋼琴版` → **全库 474 首标题都标「（替代音频）」**，A05/M04/M05 的「默认/记忆版本」语义与定稿冲突 | **✅ 已修 2026-12-03（同会话，用户批准）**：① `app_feature.dart` 新增唯一口径 `defaultAudioVersionFor()` / `kDefaultAudioVersion`（vocal→`人聲版`），`AudioService._variantDefaultVersion()` 改为委托；② `home_screen.dart:215` 改用 `kDefaultAudioVersion`（原硬编码）；③ **第二处根因** `audio_service.loadHymn` 新增 `_resolveActualVersion()`（原来 `version != null` 就把请求版本当实际版本 → 真替代曲目反而不标后缀）。证据：单测 4 条 + `flutter analyze` 0 + `flutter test` **87/87**；设备复测：空版本→`人聲版`、第 1 首无后缀、第 3/389 首有后缀、陈旧偏好（鋼琴版）解析为人聲版、M04/M05 OK、脚本子集 18 条 **OK 17 / NG 1（A04=NG-10）**；报告 §六 |
 | ~~**P2 · NG-10 手册「音频」节缺「👥 多人声版本」说明**（2026-12-03 新）~~ | ~~vocal 用户不知道多版本曲目可切声部~~ | **❌ 撤回（2026-12-04，用户澄清设计口径）**：`ANDROID_PLAN §1.4`「单音频版整行版本行移除、`👥` 消失」→ 人声版**只使用一种音频数据**，手册不写 👥 **正确**；原断言方向错误（用例文件把 full 特性写进 vocal 口径）。`Case_A04` 已改反向断言，复测 **A04 OK** |
 | **P2 · NG-12 vocal 出现设计外的 `👥` + 数据包多打 4 个分部合唱**（2026-12-04 新） | 单音频版出现版本切换入口；`vocal-238-474` 多 4.2 MB | **✅ 已修 2026-12-04/05**：① `tools/build_android_media_packs.py` vocal 合唱白名单精确到 `四部合唱版`（原 `'合唱' in version`）+ 新增 `--kind`；重建两个 vocal 包（237/237 条）并同步 `SHA256SUMS.txt`；② `hymn_display.dart` 两处 `👥` 门控改 `kFullAudioVariant && voices.length > 1`；③ **2026-12-05 方案 A**：`AudioService.playableVersions()`（DB 版本表 ∩ 文件存在，与 `playHymn` 同判据）+ `filterPlayableVersions()` 纯函数（单测 4 条），UI 的 `voiceVersions`/`_cycleAudioVersion` 改用可播列表 → **Android full 的 `👥` 空壳也消失**（Windows 1123 条版本全部有文件 → no-op）。复测：vocal 389 **无 👥**、full 389 **有双按钮无 👥**、`A04` OK、`flutter test` **91/91** |
-| **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29**（可判定 72 条 → OK 65 / NG 2 → A 组修 K07/O07）+ **B 组 2026-12-01**（`-Round piano` J01/J04/J05/J07/L02 全 OK）；**vocal ✅ 2026-12-03**（脚本 41 条 **OK 40 / NG 1（A04→NG-10）** + `J01`×4 OK + 手工 39 OK；新增 NG-11/NG-10）；**full 未跑**（`full_ui_action_test_cases.md`） |
+| **P2 · NG-13 素材自检计数按「导入记录条目」（2026-12-05 新）** | 叠加导入同名文件时「已校验 / 正常」数（1896）大于实体文件数（1886），用户可见计数不实；完整性结论（缺失 0 / 损坏 0）正确 | **未修（待用户定）**：`pack_manifests` 6 个 JSON 条目合计 1896、`find` 1886；建议自检按 `path` 去重或文案改「已校验 N 条导入记录」；证据 `reports/FULL_UI_TEST_REPORT_2026-12-05.md` §六 NG-13 + `_shots/android/J05.png` |
+| **piano / vocal / full 三轮**（形态专项用例） | 有音频形态的播放/通知/替代/版本切换回归 | **piano ✅ 2026-11-29**（可判定 72 条 → OK 65 / NG 2 → A 组修 K07/O07）+ **B 组 2026-12-01**（`-Round piano` J01/J04/J05/J07/L02 全 OK）；**vocal ✅ 2026-12-03**（脚本 41 条 **OK 40 / NG 1（A04→NG-10）** + `J01`×4 OK + 手工 39 OK；新增 NG-11/NG-10）；**✅ full 2026-12-05**（脚本 **OK 45 / NG 1（NG-13 计数口径）** + 手工 22 条 **OK 21 / N/A 1（K05）**；1886 文件、双按钮/合并按钮、版本偏好、通知链、`👥` 不出现、无替代标记、O08 soak 全部通过） |
 
 | ~~**P0 · 应用内导入钢琴包必崩（Android 16）**~~ | 素材导不进去 → 形态轮 J 组全部阻塞 | **✅ 已修 2026-11-29**：根因 = `MainActivity.kt` 的 `Thread { importZip(...) }` 在后台线程直接 `MethodChannel.invokeMethod`（`processed % 50` 处）→ 新增 `postToFlutter{}`（主线程 Handler）覆盖 5 处通道回调；验证：导入 `piano-0-237` → **导入 237 / 丢弃 0 / 失败 0**（49 s，无崩溃），形态达 `→ piano`；证据 `reports/PIANO_UI_TEST_REPORT_2026-11-29.md` §五 |
 | ~~**P1 · lite 形态仍有 media session（与定稿口径冲突）**~~ | lite「无媒体会话」不成立；`A03` 只查应用日志 → 漏检 | **✅ 口径放宽（2026-12-01，用户定稿）**：lite 的「无播放功能」= **界面无播放条 / 不请求通知权限 / 无播放通知**；插件 `AudioService` 被拉起产生的空会话（`state=NONE`、无通知、不可控）**不计缺陷**。`Case_A03` 判据已改为「会话非 PLAYING + 无通知 + 未请求权限 + 界面无播放条」→ lite 形态实测 **OK**（`reports/LITE_A03_2026-12-03.md`）；`ANDROID_PLAN` §1.4 与架构定稿同步更新 |
@@ -182,7 +196,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-03_22-17-18.md`（vocal 轮：导入 4 包 + 脚本 41 条 + 手工专项 + 新增 NG-11/NG-10）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-05_22-04-55.md`（full 轮：脚本/用例校准 + 6 包导入 + 41 条脚本 + 22 条手工 + NG-13）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行

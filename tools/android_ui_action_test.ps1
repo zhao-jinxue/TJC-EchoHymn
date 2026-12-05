@@ -16,7 +16,7 @@
       · lite  —— 无素材（无播放条 / 无模式行 / 28dp 浏览条）
       · piano —— 需已导入 piano + scores（J01 导入驱动见 `-ImportZip`）
       · vocal —— 需已导入 vocal（形态专项用例见 `vocal_ui_action_test_cases.md`）
-      · full  —— 需已导入 vocal（同上）
+      · full  —— 需已导入 piano + vocal（+ scores）；通知链 / 双音源切换 / 380dp 版本栏两分支
     某条用例在当轮不适用（如 E02/E03 需要扫描图包）会记为 `N/A` 并写明原因。
 
     dump 口径（2026-12-01 修正）：
@@ -122,7 +122,9 @@ $script:RoundCases = @{
     )
     piano = @('L02', 'J07', 'J01', 'J04', 'J05')
     vocal = @('L02', 'J07', 'J01', 'J04', 'J05')   # 形态轮：总览 + 形态判定 + 免重启刷新 / 自检 / 单包导入
-    full  = @('L03', 'K01', 'K02', 'K03')
+    # full 轮（2026-12-05）：总览改为 L03（双按钮 + 完整播放条口径）；L02 是 piano/vocal 口径（断言「无版本按钮」）→ 不能进 full。
+    # 原编排 `L03,K01,K02,K03` 中 K01~K03 无 Case_* 实现（会全部 N/A）→ 移除，K 组走手工专项。
+    full  = @('L03', 'J07', 'J01', 'J04', 'J05')
 }
 
 # 当轮不适用（N/A）：写明原因，报告里如实标注，不算 NG
@@ -2346,20 +2348,35 @@ function Case_H04 {
     $tap = Tap-SearchResult -Keyword '249'
     Check $tap '点击搜索结果行'
     Start-Sleep -Milliseconds 1200
+    $form = Get-AudioForm
+    $isAudio = @('piano', 'vocal', 'full') -contains $form
+    # 音频形态：点结果会**自动起播** → 播放中语义树不可读 → 先暂停再断言
+    if ($isAudio) { Pause-Playback | Out-Null }
     Get-Ui | Out-Null
     Check (Test-MainScreen) '点击结果后回到主界面'
     $title = Get-MainTitle
     Check ($title -match '^第 249 首《') "主界面切到该首：$title"
-    $log = @(Get-AppLogMatch '搜索命中浏览' -Lines 80)
-    Check ($log.Count -gt 0) "应用日志「搜索命中浏览」（lite = 浏览不播放，$($log.Count) 行）"
-    Check (@(Find-Ui '^上一首$').Count -gt 0) '底部 28dp 浏览条仍在（上一首 / 下一首）'
-    Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放控件（lite 无播放条）'
-    Check (@(Find-Ui '^(鋼琴版|人聲版)$').Count -eq 0) '无版本按钮（lite 单形态）'
+    if ($isAudio) {
+        # 音频形态口径（full 用例 H04：切歌并播放，保持版本偏好）
+        $play = @(Get-AppLogMatch '播放诗歌：第 249 首' -Lines 80)
+        Check ($play.Count -gt 0) "应用日志「播放诗歌：第 249 首」（音频形态 = 切歌并播放，$($play.Count) 行）"
+        Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条存在（音频形态）'
+        $st = Get-StateObject
+        Check ($null -ne $st -and $st.audioVersion -notmatch '^$') "版本偏好已落盘：audioVersion=$($st.audioVersion)"
+    }
+    else {
+        $log = @(Get-AppLogMatch '搜索命中浏览' -Lines 80)
+        Check ($log.Count -gt 0) "应用日志「搜索命中浏览」（lite = 浏览不播放，$($log.Count) 行）"
+        Check (@(Find-Ui '^上一首$').Count -gt 0) '底部 28dp 浏览条仍在（上一首 / 下一首）'
+        Check (@(Find-Ui '^(播放|暂停)$').Count -eq 0) '无播放控件（lite 无播放条）'
+        Check (@(Find-Ui '^(鋼琴版|人聲版)$').Count -eq 0) '无版本按钮（lite 单形态）'
+    }
     $shot = Save-Shot 'H04'
-    Complete-Case -Id 'H04' -Shot $shot -Extra $title
+    Complete-Case -Id 'H04' -Shot $shot -Extra "$title（形态 $(if ($form) { $form } else { 'lite' })）"
 }
 
 function Case_H05 {
+    Pause-Playback | Out-Null
     Ensure-Main | Out-Null
     Search-Hymn -Keyword 'zzz' | Out-Null
     Check (@(Find-Ui '^未找到匹配的诗歌$').Count -gt 0) '空态「未找到匹配的诗歌」'
@@ -2446,6 +2463,8 @@ function Get-SettingsTitleHeight {
 }
 
 function Case_I01 {
+    # 音频形态：上一用例可能仍在播放（播放中 uiautomator dump 必失败）→ 断言前先暂停
+    Pause-Playback | Out-Null
     $themes = @(
         @{ Prefix = '晨光蓝'; Id = 'morningBlue'; Bg = '#F2F6FD' },
         @{ Prefix = '暖阳金'; Id = 'warmGold'; Bg = '#FCF4E0' },
@@ -2484,6 +2503,7 @@ function Case_I01 {
 }
 
 function Case_I02 {
+    Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
     $levels = @(
@@ -2521,6 +2541,7 @@ function Case_I02 {
 }
 
 function Case_I03 {
+    Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
     foreach ($b in @('导入扫描图', '导入人声', '导入钢琴')) {
@@ -2552,6 +2573,7 @@ function Case_I03 {
 
 
 function Case_I04 {
+    Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
     $tapped = Tap-ScrollTo '^素材自检$'
@@ -2583,6 +2605,7 @@ function Case_I04 {
 }
 
 function Case_I05 {
+    Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
     $tapped = Tap-ScrollTo '^打开$'
@@ -2607,7 +2630,10 @@ function Case_I05 {
         $prevSig = $sig
         Swipe-Ui -Direction up
     }
-    Check ($seen.Count -eq 9) "手册章节数 = 9（实测 $($seen.Count)：$($seen.Keys -join ' / ')）"
+    # 章节数按形态取精确值（与 Case_A04 同一口径）：lite = 9 节；音频形态 = 10 节（+「播放」一节）
+    $form = Get-AudioForm
+    $expectSections = if ($form -eq 'lite' -or -not $form) { 9 } else { 10 }
+    Check ($seen.Count -eq $expectSections) "手册章节数 = $expectSections（实测 $($seen.Count)：$($seen.Keys -join ' / ')）"
     $shot = Save-Shot 'I05'
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 900
@@ -2618,6 +2644,7 @@ function Case_I05 {
 }
 
 function Case_I06 {
+    Pause-Playback | Out-Null
     Ensure-Main | Out-Null
     $menu = Open-MoreMenu
     Check $menu '⋮ 菜单打开'
@@ -2644,6 +2671,7 @@ function Case_I06 {
 }
 
 function Case_I07 {
+    Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
     Reset-ThemeRow
@@ -2771,6 +2799,46 @@ function Case_L02 {
     Complete-Case -Id 'L02' -Shot $shot -Extra "形态=$form"
 }
 
+function Case_L03 {
+    # full 形态总览（2026-12-05 工单 0）：full 与 piano/vocal 的核心差异项，一次断言完。
+    #   ① ≥380dp → 版本栏「钢琴 / 人声」双按钮（<380dp 走合并单按钮，见 N01/K09/N06）
+    #   ② 播放条完整：播放 / 暂停 + 上一首 / 下一首 + 进度 SeekBar + 两个时间节点
+    #   ③ 任何形态都不出现「曲谱」
+    #   ④ 能力检测同一行 钢琴=true / 人声=true（full 的判定依据）
+    #   ⑤ 标题**无**「（替代音频）」后缀（替代标记仅单音频版 piano/vocal 生效）
+    #   ⑥ 不出现 👥「人声版本列表」（2026-12-05 方案 A：可播人声版本恒为 1）
+    Ensure-Main | Out-Null
+    Get-Ui | Out-Null
+    $form = Get-AudioForm
+    Check ($form -eq 'full') "运行期形态 = full（实测 $(if ($form) { $form } else { '（日志未取到）' })）"
+    $si = Get-ScreenInfo
+    Check ($si.DpW -ge 380) "视口宽度 ≥ 380dp（实测 $($si.DpW)dp = $($si.Width)x$($si.Height) @$($si.Density)）→ 走双按钮分支"
+    Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
+        '版本栏出现「钢琴 / 人声」双按钮（full · 宽屏分支）'
+    Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条存在（播放 / 暂停 按钮）'
+    Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '播放条含上一首 / 下一首'
+    # 播放条的进度 / 总时长在语义树里是 SeekBar（desc「播放进度 X」）+ 两个独立时间节点
+    $seek = @($script:Nodes | Where-Object { $_.Label -match '^播放进度 ' })
+    $times = @($script:Nodes | Where-Object { $_.Label -match '^\d+:\d{2}$' })
+    Check (($seek.Count -gt 0) -and ($times.Count -ge 2)) `
+        "播放条显示进度 / 总时长（SeekBar $($seek.Count) 个 / 时间节点 $($times.Count) 个）"
+    Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
+    # 能力检测（确定性来源 = 应用日志的「抽样 10 首」行）
+    $probeLine = @(Get-AppLogMatch '抽样 10 首' -Lines 600)
+    $line = if ($probeLine.Count -gt 0) { $probeLine[$probeLine.Count - 1].Line } else { '' }
+    Check ($line -match '钢琴=true') "能力检测：钢琴=true（$line）"
+    Check ($line -match '人声=true') '能力检测：人声=true'
+    Check ($line -match '→ full') '能力检测结论 = full'
+    # 标题：full 不显示替代标记（`isSubstitutedVersion` 仅单音频版生效）
+    $title = Get-MainTitle
+    Check ($title -match '^第 \d+ 首《.+?》$') "主界面标题无「（替代音频）」后缀：$title"
+    # 👥（人声版本列表）按「可播版本」门控：Android full 每首人声可播版本恒为 1 → 不出现
+    Check (@(Find-Ui '^人声版本列表$').Count -eq 0) '未出现 👥「人声版本列表」（可播人声版本恒为 1）'
+    Update-PlayPausePoint | Out-Null   # 缓存播放条中间按钮坐标（后续用例暂停用）
+    $shot = Save-Shot 'L03'
+    Complete-Case -Id 'L03' -Shot $shot -Extra "形态=$form；$($si.DpW)dp；标题=$title"
+}
+
 function Case_J07 {
     # 导入音频包后重启 → 形态变为本轮的音频形态（播放条出现、无版本按钮）
     # 期望形态按 -Round 取（piano 轮 = piano；vocal 轮 = vocal；full 轮 = full）
@@ -2788,6 +2856,20 @@ function Case_J07 {
         # vocal 形态版本栏左组必须为空（「钢琴 / 人声」双按钮是 full 专属）；
         # 播放条右侧的 👥（PopupMenuButton「人声版本列表」）只在该首多版本时出现，不在通用断言内
         Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无「钢琴 / 人声」双按钮（vocal 左组为空）'
+    }
+    elseif ($expectForm -eq 'full') {
+        # full 形态：版本栏左组必须有版本切换入口 —— ≥380dp = 「钢琴 / 人声」双按钮；
+        # <380dp = 合并单按钮（标签为「钢琴版 / 人声版」，含「版」字）
+        $si = Get-ScreenInfo
+        if ($si.DpW -ge 380) {
+            Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
+                "「钢琴 / 人声」双按钮出现（full · 视口 $($si.DpW)dp ≥ 380dp）"
+        }
+        else {
+            Check (@(Find-Ui '^(钢琴版|人声版)$').Count -eq 1) `
+                "窄屏合并为单版本按钮（full · 视口 $($si.DpW)dp < 380dp）"
+        }
+        Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
     }
     else {
         Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无版本切换按钮（piano 左组为空）'
@@ -2820,7 +2902,9 @@ function Case_J05 {
     $open = Open-Settings
     Check $open '设置页可打开'
     Check (Tap-ScrollTo '^素材自检$') '点「素材自检」'
-    $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 90000
+    $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 600000
+    # full 轮实测：1886 个文件（≈1.9 GB）全量 sha256 在模拟器上需 **> 90 s** → 原 90 s 上限会假 NG；
+    # 上限放宽到 10 分钟（仅超时口径，断言内容不变：缺失 0 / 损坏 0 / 正常数 = 设备文件数）
     Check $shown '弹出「素材自检」报告对话框'
     Get-Ui | Out-Null
     $l1 = @(Find-Ui '^已校验 \d+ 个文件$')
@@ -2843,6 +2927,13 @@ function Case_J05 {
 
 function Case_J01 {
     # 单包导入（通道 A = 应用内 SAF）：需 -ImportZip 指定 /sdcard/Download 下已存在的包名
+    # 已知同名覆盖数（确定性、按包名白名单）：叠加导入时这些文件已由先前包提供 → 覆盖不增文件数。
+    #   vocal 包内含 9 首「鋼琴版」替代（103/107/178/255/268/274_b/308/386/387）+
+    #   `249_人聲版`（piano 包的替代音源）→ 0-237 段 3 个、238-474 段 7 个。
+    $script:KnownOverlap = @{
+        'vocal-0-237.zip'   = 3
+        'vocal-238-474.zip' = 7
+    }
     if (-not $ImportZip) {
         Skip-Case 'J01' '未指定 -ImportZip（例：-ImportZip piano-0-237.zip）→ 未做真实导入'
         return
@@ -2941,9 +3032,13 @@ function Case_J01 {
     $after = Get-DataFileCount
     if ($before -ge 0 -and $after -ge 0) {
         $delta = $after - $before
-        $expectDelta = $imported - $dropped
+        # **叠加导入的同名覆盖（确定性白名单）**：vocal 包内含 9 首「鋼琴版」替代文件 + `249_人聲版`，
+        # 这些文件在已导 piano 包时已存在 → 同目录覆盖（内容一致、逐文件校验照常通过），
+        # 文件数增量因此 = 导入 − 已知同名数（VOCAL_UI_TEST_REPORT_2026-12-03 §六 遗留已记录该行为）。
+        $overlap = if ($script:KnownOverlap.ContainsKey($ImportZip)) { $script:KnownOverlap[$ImportZip] } else { 0 }
+        $expectDelta = $imported - $dropped - $overlap
         Check (($delta -eq $expectDelta) -or ($delta -eq 0)) `
-            "文件数增量 = 导入 − 丢弃（$before → $after，增量 $delta；期望 $expectDelta；重导同名包时为 0）"
+            "文件数增量 = 导入 − 丢弃 − 已知同名覆盖（$before → $after，增量 $delta；期望 $expectDelta = $imported − $dropped − $overlap）"
     }
     else {
         Write-Host '    [info] 非 root：跳过文件数增量核对' -ForegroundColor DarkGray
@@ -3306,6 +3401,13 @@ try {
         }
         Adb logcat -c | Out-Null
         Write-Host ("[{0}] {1}" -f $id, $script:CaseTable[$id].Action) -ForegroundColor White
+        # 全局前置（2026-12-05 full 轮）：上一用例可能仍在播放 → 播放中 uiautomator dump 必失败。
+        # 用媒体键暂停（不依赖语义树），符合「断言前先暂停」口径；播放类用例会自行重新起播。
+        if (Test-MediaPlaying) {
+            Write-Host '    [info] 检测到播放中 → 先暂停（KEYCODE_MEDIA_PAUSE）再断言' -ForegroundColor DarkGray
+            Adb shell input keyevent 127 | Out-Null
+            Start-Sleep -Milliseconds 900
+        }
         try {
             & "Case_$id"
         }
