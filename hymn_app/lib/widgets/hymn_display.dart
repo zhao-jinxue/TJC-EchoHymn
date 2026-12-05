@@ -414,16 +414,16 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
-  /// 合并按钮：在该首的**可用版本**之间循环切换（2026-10-25 用户要求）
+  /// 合并按钮：在该首的**可播**版本之间循环切换（2026-10-25 用户要求）
   ///
-  /// 原来的「鋼琴版 / 人聲版」两个 chip + 👥 占满一行；合并后点按钮即切，
-  /// 宽度省下约 80dp，模式按钮得以全部显示。
+  /// 原来的「鋼琴版 / 人聲版」两个 chip + 👥 占满一行；合并后点按钮即切，宽度省下约 80dp。
   ///
   /// ⚠️ 2026-10-25 实机 bug：此处原先用 [voiceVersions]（**只含人声版**，已滤掉
   /// 鋼琴版）→ 长度恒为 1 → 命中 `length < 2` 直接 return，点按钮**毫无反应**。
-  /// 现改用 [AudioService.availableVersions]（全部版本，含鋼琴版）。
+  /// 现改用 `AudioService.playableVersions`（全部**有文件**的版本，含鋼琴版）——
+  /// 不再纳入「DB 有记录但包内无文件」的版本（Android full 的合唱类），避免切到空版本。
   void _cycleAudioVersion(Hymn hymn) {
-    final versions = widget.audio.availableVersions(hymn);
+    final versions = widget.audio.playableVersions(hymn);
     final current = widget.audio.currentAudioVersion;
     if (versions.length < 2) {
       // 只有一个版本时明确提示，避免"点了没反应"的错觉
@@ -499,9 +499,13 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
-  /// 人声版本 = 音频版本中除「钢琴版」外
+  /// 人声版本 = **可播**音频版本中除「钢琴版」外
+  ///
+  /// 用 [AudioService.playableVersions]（DB 版本表 ∩ 文件存在）：Android full 只打包
+  /// 鋼琴版 + 人聲版 → 每首人声可播版本恒为 1 → `👥` 自然不出现（2026-12-04 NG-12 收口）；
+  /// Windows 数据齐全 → 与 DB 列表一致，行为零变化。
   List<String> voiceVersions(Hymn hymn) {
-    final all = widget.audio.availableVersions(hymn);
+    final all = widget.audio.playableVersions(hymn);
     return all.where((v) => !v.contains('鋼琴')).toList();
   }
 

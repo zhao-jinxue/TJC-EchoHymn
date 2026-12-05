@@ -290,11 +290,35 @@ class AudioService {
   List<Hymn> get playlist => _playlist;
 
   /// 当前可用的音频版本（按数据库 audio_version_list）
+  ///
+  /// ⚠️ 这是 **DB 视图**（`ANDROID_PLAN §1.4`：DB 不裁剪，保留 11 种版本记录）。
+  /// UI 需要「用户真能切过去并出声」的列表时请用 [playableVersions]。
   List<String> availableVersions(Hymn hymn) {
     if (hymn.audioVersionList.isNotEmpty) return hymn.audioVersionList;
     if (hymn.audioVersions.isNotEmpty) return hymn.audioVersions.keys.toList();
     return const [];
   }
+
+  /// **可播**版本 = DB 版本表 ∩ 文件存在
+  ///
+  /// 各变体只打包部分文件（`§1.4 ⑤`：full = 鋼琴版 + 人聲版，**合唱类不打包**；
+  /// vocal = 人聲版 + `3`/`389` 整曲四部合唱 + 9 首鋼琴替代），而 DB 保留全部版本记录。
+  /// 若 UI 直接用 [availableVersions]，Android full 上 `👥` 会列出**没有文件**的版本
+  /// （如 `389` 的 `四部合唱-1..4部版`）——点过去只能回退/报错（2026-12-04 NG-12 同类问题）。
+  ///
+  /// 判据与 [playHymn] / [_resolveActualVersion] 完全一致（`_hasAudioFile`）。
+  /// **桌面（Windows）数据齐全 → 过滤是 no-op，行为零变化**（已用脚本核对 474/474 无缺失）。
+  List<String> playableVersions(Hymn hymn) => filterPlayableVersions(
+        availableVersions(hymn),
+        (v) => _hasAudioFile(hymn, v),
+      );
+
+  /// 纯函数：按 [exists] 过滤版本列表（保持原顺序、不去重；便于单测）
+  static List<String> filterPlayableVersions(
+    List<String> versions,
+    bool Function(String version) exists,
+  ) =>
+      versions.where(exists).toList(growable: false);
 
   /// 播放列表下标钳制（v1.8.0 入参防御）：
   /// 仅接受落在 `[0, _playlist.length)` 的合法下标，越界/未设置时返回 `null`，

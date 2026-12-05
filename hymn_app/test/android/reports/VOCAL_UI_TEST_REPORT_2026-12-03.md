@@ -261,12 +261,21 @@
   | `A04` | OK（10 节、无 👥 说明） | **OK**（29 s）✅ |
 - **口径修正联动**：`vocal_ui_action_test_cases.md` 的 §1.4 表 / §二 速查 / A04 / G06 / G07 / L02 / M05 / N06 已按设计改写，
   其中 `G06`、`M05`、`N06` → **N/A（full 专属）**，`G07` → **OK（扩展到 389）**。
+- **追加收口（2026-12-05，方案 A）：Android full 的 `👥` 空壳**
+  - 现象：`👥` 的显隐取自 **DB 版本表**（§1.4「DB 不裁剪」），而 Android full 只打包 `鋼琴版 + 人聲版`
+    （合唱类不打包）→ Android full 上 `389` 等 46 首「DB 多版本」曲目仍会列出**没有文件**的版本项。
+  - 修法：`AudioService.playableVersions()` = `availableVersions()` ∩ `_hasAudioFile()`（与 `playHymn` 同判据），
+    UI 的 `voiceVersions` / `_cycleAudioVersion` 改用可播列表；`filterPlayableVersions()` 为纯函数并加单测。
+  - **桌面零改动**：脚本核对 `data/Hymn_Downloads` → DB **1123 个版本条目全部有文件（缺失 0）** → 过滤在 Windows 是 no-op。
+  - 复测：`flutter analyze` 0 / `flutter test` **91/91**；Android full（导入 piano + vocal 三包 → `→ full`）：
+    `第 389 首` 显示「钢琴 / 人声」双按钮、**无 `👥`**；播放 `PLAYING` + 1 active track（走 `四部合唱版` 替代）。
 - **遗留（观察，非缺陷）**：叠加导入（先人声包再钢琴包）时 `J01` 的「文件数增量 = 导入 − 丢弃」会小于导入数
   （同名文件覆盖，实测 474 → 708，增量 234 / 导入 237）——这是同目录覆盖的预期行为，测试脚本可加「已知同名数」白名单。
 
 ### 观察（非缺陷，避免误判）
 
 - 第 389 首 `👥` 菜单只有 5 个**四部合唱**版本、没有「人聲版」——因为该曲数据本身只有合唱版本（`394_389親近更親近/` 5 个 `四部合唱*`），不是过滤 bug。
+  > 2026-12-05 追加：`👥` 现按「可播文件」过滤（`playableVersions`），Android 侧人声可播版本恒为 1 → `👥` 不再出现（见 NG-12 追加收口）。
 - `media_session.position` 长时间不变属正常（`speed=1.0` 由系统外推）；本轮所有「真出声」判据统一用 `dumpsys media.audio_flinger` 的 `Tracks of which N are active`（N≥1）。
 - 首次启动 `POST_NOTIFICATIONS` 权限弹窗会**全屏遮挡**语义树（`com.google.android.permissioncontroller`），
   未授权时任何依赖 `uiautomator dump` 的用例都会读不到标题/手册 → 本轮先授权再跑脚本（`A03` 单独复验权限链）。
