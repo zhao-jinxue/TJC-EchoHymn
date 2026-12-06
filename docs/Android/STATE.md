@@ -1,10 +1,10 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-06 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`b40446c`（NG-13 决定不修）+ 本轮左栏恢复回归修复（未提交）
+**更新**：2026-12-06 ｜ **阶段**：**M5 发布（v1.9.13 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **封板**：tag `v1.9.13`（代码封板，转出 Windows/Android 安装包）
 
 ## 当前
 
-- **版本**：`pubspec 1.9.12+13`；tag `android-v1.9.0-phone` … `android-v1.9.12-phone`（13 个，均已推送 origin）
+- **版本**：`pubspec 1.9.13+14`（2026-12-06 封板）；tag `android-v1.9.0-phone` … `android-v1.9.12-phone` + **`v1.9.13`（桌面/封板）**
 - **release 主体**：`release/android/echohymn_android_<时间戳>_<sha>/EchoHymn-full-v1.9.12-<sha>.apk` —— **54.2 MB**（程序 + 数据库，无素材）
 - **installer**：`installer/output/android/` —— `EchoHymn-v1.9.12.apk` + 6 个数据包 + `SHA256SUMS.txt` + `BUILD-INFO.txt`
 - **Windows installer（2026-11-28 重建）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.12.exe`（**68.7 MB**，
