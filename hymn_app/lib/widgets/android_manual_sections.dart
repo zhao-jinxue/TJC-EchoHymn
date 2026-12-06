@@ -53,8 +53,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       title: '歌词、简谱与五线谱',
       lines: [
         const GuideLine('点「歌词 / 简谱 / 五线谱」切换内容。'),
-        const GuideLine('歌词：一页一节，底部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
-        const GuideLine('点右上角「自动」后，歌词会随播放进度自动翻页。'),
+        const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
+        const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
       ],
     );
@@ -64,8 +64,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
 ({String title, List<GuideLine> lines}) _reading() => (
       title: '阅读与浏览',
       lines: [
-        const GuideLine('底部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动切节。'),
-        const GuideLine('右上角「A− / A+」调歌词字号（80%~200%），设置自动记住。'),
+        const GuideLine('顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动切节。'),
+        const GuideLine('顶部右侧「A− / A+」调歌词字号（80%~200%），设置自动记住。'),
         const GuideLine('底部「上一首 / 下一首」切换诗歌。'),
       ],
     );
@@ -73,7 +73,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
 ({String title, List<GuideLine> lines}) _playback() => (
       title: '播放',
       lines: [
-        const GuideLine('底部播放条：拖进度条可跳转；按钮为上一首、播放 / 暂停、下一首。'),
+        const GuideLine('底部播放条：拖进度条可跳转；按钮为上一首、播放 / 暂停、下一首；最右侧「自动 / 手动」切换翻页方式。'),
         const GuideLine('音量请用手机音量键调节。'),
         const GuideLine('播放时可在通知栏和锁屏上控制播放、暂停、上一首、下一首。'),
       ],
@@ -108,7 +108,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         title: '音频',
         lines: [
           const GuideLine('本应用没有播放功能，只提供歌词与谱面阅读。'),
-          const GuideLine('页面底部可点「上一首」「下一首」切换诗歌。'),
+          const GuideLine('页面底部可点「上一首」「下一首」切换诗歌；最右侧「自动 / 手动」切换翻页方式。'),
         ],
       );
   }

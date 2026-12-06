@@ -50,6 +50,20 @@
   生成器 `tools/make_ruanzhu_source.py` / `make_ruanzhu_manual.py`、迁移器 `tools/migrate_ruanzhu_docs.py`（版本随 `pubspec.yaml` 单源）。
   **禁止在仓库根或其他位置另建软著工作区 / 进度文件**（历史遗留的 `ruanzhu-workspace/` 已于 2026-09-24 迁入 `docs/ruanzhu/workspace/`）。
 
+## 用户手册同步（强制，2026-12-06 追加）
+
+- **凡 UI 或操作动作有变更，必须在同一提交内同步更新用户手册**——包括：控件新增 / 删除 / 移位、
+  交互语义或默认值变化、快捷键 / 菜单项变化、界面上看得到的文案与位置描述变化。
+- 手册唯一落点（两处都要检查）：
+  - Windows 桌面：`hymn_app/lib/widgets/user_manual_dialog.dart`（`_sections()` 正文）
+  - Android 手机：`hymn_app/lib/widgets/android_manual_sections.dart`（全屏手册章节）
+  - 两端共用的布局改动（播放条 / 翻页条 / 字号等）→ **两个文件都要改**。
+- 写法约束：只写「当前实态」，禁用「新增 / v1.x / 新版 / 以前是…」等版本化措辞
+  （`docs/Windows/UI_CONFIRMATION.md` §5.10）。
+- 章节数被 Android UI 自动化用例 `A04` 断言（lite 9 节 / 音频形态 10 节）→ 只改正文，不随意增删章节。
+- 自检：提交前 `git diff --name-only` 若含 `hymn_app/lib/widgets/**` 或 `hymn_app/lib/screens/**`，
+  则**必须**同时出现上述手册文件；否则视为漏改，补齐后再提交。
+
 ## 图像理解 API（deepseek-flash 优先）
 
 项目里凡涉及「看图」的活（实机截图比对、简谱/五线谱渲染差异判定、读截图文字、UI 走查）：
