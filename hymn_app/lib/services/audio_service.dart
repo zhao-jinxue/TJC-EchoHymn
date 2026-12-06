@@ -6,6 +6,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/hymn.dart';
+import '../models/audio_complement.dart';
 import '../app_feature.dart';
 import 'app_paths.dart';
 import 'audio_handler.dart';
@@ -270,9 +271,12 @@ class AudioService {
 
   /// 当前播放是否用了**替代音频**（`ANDROID_PLAN §1.4` ⑤）
   ///
-  /// 单音频版全曲目可播靠「缺口互补替代」：钢琴版 1 首（`249` → 人聲版）、
-  /// 人声版 11 首（`3`/`389` → 四部合唱；9 首 → 鋼琴版）。
-  /// 判据：变体期望版本 ≠ 实际播放版本。
+  /// **2026-12-06 起互补音源不算替代**：`3`/`389`（四部合唱）、`249`（人聲版）等
+  /// 有限枚举的「缺口互补」由 [kAudioComplement] 解析，**按本类型呈现**
+  /// （`_actualAudioVersion` 仍是 `人聲版` / `鋼琴版`）→ 本判据自然为 `false`，
+  /// 顶栏不再追加「（替代音频）」。
+  ///
+  /// 判据：变体期望版本 ≠ 实际播放版本（仅单音频版可能有值）。
   bool get isSubstitutedVersion {
     if (!kSingleAudioVariant) return false;
     final expected =
@@ -348,10 +352,12 @@ class AudioService {
     }
   }
 
-  /// 解析该首在 [preferred] 下**实际会播放**的版本
+  /// 解析该首在 [preferred] 下**实际会播放**的版本（**呈现版本**）
   ///
   /// - [preferred] 真有文件 → 用它
-  /// - 否则按 [substitutionOrder] 找该首**首个真有文件**的版本（缺口互补替代，`ANDROID_PLAN §1.4` ⑤）
+  /// - 否则命中 [kAudioComplement]（有限枚举缺口互补）→ **仍返回 [preferred]**
+  ///   （按本类型呈现；实际文件由 `playHymn` 落到表内版本，2026-12-06 定稿）
+  /// - 否则按 [substitutionOrder] 找该首**首个真有文件**的版本（真替代，`ANDROID_PLAN §1.4` ⑤）
   /// - 一个文件都没有 → 仍返回 [preferred]（保持记忆值，交给播放时报「无音频文件」）
   ///
   /// **必须与 `playHymn` 的解析口径一致**：`loadHymn` 只加载不播放，但顶栏「（替代音频）」
@@ -360,6 +366,9 @@ class AudioService {
   /// - 历史缺陷里 `HomeScreen` 硬编码 `鋼琴版` + 这里无条件赋值 → 全库 474 首**全部**误标。
   String _resolveActualVersion(Hymn hymn, String preferred) {
     if (_hasAudioFile(hymn, preferred)) return preferred;
+    // 缺口互补（有限枚举）：按本类型呈现，不算替代
+    final complement = complementFileVersion(preferred, hymn.hymnNumber);
+    if (complement != null && _hasAudioFile(hymn, complement)) return preferred;
     for (final v in AudioService.substitutionOrder(hymn)) {
       if (v != preferred && _hasAudioFile(hymn, v)) return v;
     }
@@ -403,53 +412,70 @@ class AudioService {
     if (playedIndex != null) _currentIndex = playedIndex;
     onCurrentChanged?.call();
 
-    // 选择音频版本：
-    // - 请求/记忆版本可用 → 使用并记忆（用户显式切换或记忆版本可用）
-    // - 当前歌无该版本 → 临时用第一个可用版本（不覆盖记忆版本）
-    //   （C14：记忆「人声版」播放中遇到无人声版歌自动降级钢琴，
-    //    再遇到有人声版歌时仍能用记忆版本人声版播放）
-    // 实际播放版本始终记录在 _actualAudioVersion，供 UI 高亮（含降级场景）。
+    // 版本选择（2026-12-06 定稿）：
+    //   `audioVersion` = **呈现版本**（记忆 / 按钮 / 通知元数据）—— 就是用户选的类型；
+    //   `fileVersion`  = **文件版本**（真正取路径用的 DB 键）。
+    // 两者仅在「缺口互补」时不同（人聲版 → `3_四部合唱版.m4a`），且呈现仍是本类型：
+    // 不标「替代」、切歌不改变类型（用户反馈：第 2 首 → 第 3 首应仍为人声版）。
     var audioVersion = version ?? _currentAudioVersion;
+    var fileVersion = audioVersion;
+
     if (_hasAudioFile(hymn, audioVersion)) {
       _currentAudioVersion = audioVersion;
       _actualAudioVersion = audioVersion;
     }
     else {
-      // 缺口互补替代（§1.4 ⑤）：按候选顺序找**首个真有文件**的版本
-      // （不能信 DB 的键：可能有记录但文件未打包，例如钢琴版包里的 `249`）
-      final candidates = AudioService.substitutionOrder(hymn);
-      var found = '';
-      for (final v in candidates) {
-        if (_hasAudioFile(hymn, v)) {
-          found = v;
-          break;
+      // ① 缺口互补（有限枚举 `kAudioComplement`）：按**本类型**呈现
+      final complement = complementFileVersion(audioVersion, hymn.hymnNumber);
+      if (complement != null && _hasAudioFile(hymn, complement)) {
+        fileVersion = complement;
+        _currentAudioVersion = audioVersion; // 记忆保持本类型
+        _actualAudioVersion = audioVersion; // 呈现保持本类型（→ 不标替代）
+        LogService.instance.info(
+          LogTag.play,
+          '缺口互补音源：第 ${hymn.hymnNumber} 首《${hymn.title}》',
+          detail: '按 $audioVersion 呈现 → 实际文件 $complement（不标「替代」）',
+        );
+      } else {
+        // ② 真替代（§1.4 ⑤）：按候选顺序找**首个真有文件**的版本
+        //    （不能信 DB 的键：可能有记录但文件未打包，例如钢琴版包里的 `249`）
+        final candidates = AudioService.substitutionOrder(hymn);
+        var found = '';
+        for (final v in candidates) {
+          if (_hasAudioFile(hymn, v)) {
+            found = v;
+            break;
+          }
         }
-      }
-      if (found.isNotEmpty) {
-        audioVersion = found;
-        _actualAudioVersion = found;
-        if (kSingleAudioVariant) {
-          LogService.instance.info(
-            LogTag.play,
-            '替代音频：第 ${hymn.hymnNumber} 首《${hymn.title}》',
-            detail: '期望 ${_variantDefaultVersion()} → 实际 $found',
-          );
+        if (found.isNotEmpty) {
+          audioVersion = found;
+          fileVersion = found;
+          _actualAudioVersion = found;
+          if (kSingleAudioVariant) {
+            LogService.instance.info(
+              LogTag.play,
+              '替代音频：第 ${hymn.hymnNumber} 首《${hymn.title}》',
+              detail: '期望 ${_variantDefaultVersion()} → 实际 $found',
+            );
+          }
         }
-      }
-      else if (hymn.audioVersionList.isNotEmpty) {
-        audioVersion = hymn.audioVersionList.first;
-        _actualAudioVersion = audioVersion;
+        else if (hymn.audioVersionList.isNotEmpty) {
+          audioVersion = hymn.audioVersionList.first;
+          fileVersion = audioVersion;
+          _actualAudioVersion = audioVersion;
+        }
       }
     }
 
-    final rel = hymn.audioVersions[audioVersion];
+    final rel = hymn.audioVersions[fileVersion];
     if (rel == null || rel.isEmpty) {
       lastError = '无音频文件';
       _emitStatus(PlayerStatus.error);
       LogService.instance.error(
         LogTag.play,
         '播放失败：第 ${hymn.hymnNumber} 首《${hymn.title}》无音频文件',
-        detail: '当前音频版本: $audioVersion / 可用版本: ${hymn.audioVersionList}',
+        detail: '呈现版本: $audioVersion / 文件版本: $fileVersion'
+            ' / 可用版本: ${hymn.audioVersionList}',
       );
       return;
     }
@@ -460,7 +486,7 @@ class AudioService {
       LogService.instance.error(
         LogTag.play,
         '播放失败：第 ${hymn.hymnNumber} 首《${hymn.title}》音频路径为空',
-        detail: '音频版本: $audioVersion / 相对路径: $rel',
+        detail: '音频版本: $audioVersion / 文件版本: $fileVersion / 相对路径: $rel',
       );
       return;
     }

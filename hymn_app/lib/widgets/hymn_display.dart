@@ -377,11 +377,10 @@ class _HymnDisplayState extends State<HymnDisplay> {
                               !widget.audio.currentAudioVersion.contains('鋼琴'),
                           onTap: hymn == null
                               ? null
-                              : () {
-                                  final v = voiceVersions(hymn);
-                                  _switchVersion(
-                                      hymn, v.isEmpty ? '人聲版' : v.first);
-                                },
+                              : // 2026-12-06：按**类型**切换（不再取"首个可播人声版本"）——
+                                // 缺口互补（第 3 首 → `3_四部合唱版.m4a`）由 AudioService
+                                // 落到文件，呈现仍是「人声版」；按钮名称/高亮与切歌都不再跳变。
+                                () => _switchVersion(hymn, '人聲版'),
                         ),
                       ],
                     ],

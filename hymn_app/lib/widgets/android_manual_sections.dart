@@ -153,6 +153,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         if (variant != AudioVariant.lite)
           const GuideLine('播放没有声音：该首没有音频文件，导入对应的音频包即可。'),
         const GuideLine('简谱或五线谱显示「暂无」：该首没有谱面图片，导入扫描图包即可。'),
+        if (variant != AudioVariant.lite)
+          const GuideLine('个别诗歌只有合唱或鋼琴音源，播放时仍按所选类型（人声 / 钢琴）显示。'),
         const GuideLine('导入完成但内容没变：稍等片刻界面会自动更新；若仍无变化，重启应用即可。'),
         const GuideLine('自检提示缺失或损坏：重新导入对应的数据包。'),
         if (variant == AudioVariant.full)
