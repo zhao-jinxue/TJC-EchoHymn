@@ -44,13 +44,13 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.15+16`（2026-12-06 封板）；tag **`v1.9.15`** + **`android-v1.9.15-phone`**（本次提交——缺口互补按类型呈现）
-- **release 主体（2026-12-06 v1.9.14）**：`release/android/echohymn_android_20261206-162930_80a741e/EchoHymn-full-v1.9.14-80a741e.apk` —— **54.2 MB**
-  （56,871,379 B；程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261206-162914_80a741e/`
-- **installer（Android，2026-12-06 v1.9.14）**：`installer/output/android/` —— `EchoHymn-v1.9.14.apk`（**54.2 MB**，取自 `80a741e`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
-- **Windows installer（2026-12-06 v1.9.14）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.14.exe`（**68.7 MB**，
-  SHA256 `071A302C…316F8D`）+ `EchoHymn_Data_v1.9.14.7z`（**2.97 GB**，SHA256 `D7A50009…90890`，与 v1.9.13 相同 = 素材未变 ⇒ 字节复用）+ 两份 `.sha256`；
-  主载荷按 `80a741e` 的 Windows release 重打（staging 75 文件 / 145.9 MB → `payload.7z` 66.55 MB，`-IssOnly` 只重编译安装程序）；
+- **版本**：`pubspec 1.9.15+16`（2026-12-06 封板）；tag **`v1.9.15`** + **`android-v1.9.15-phone`**（均指向 `554002a`——缺口互补按类型呈现）
+- **release 主体（2026-12-06 v1.9.15）**：`release/android/echohymn_android_20261206-215213_554002a/EchoHymn-full-v1.9.15-554002a.apk`
+  —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261206-215124_554002a/`
+- **installer（Android，2026-12-06 v1.9.15）**：`installer/output/android/` —— `EchoHymn-v1.9.15.apk`（**54.2 MB**，取自 `554002a`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
+- **Windows installer（2026-12-06 v1.9.15）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.15.exe`（**68.7 MB**，
+  SHA256 `8CCFB486…D4F812`）+ `EchoHymn_Data_v1.9.15.7z`（**2.97 GB**，SHA256 `D7A50009…90890`，素材未变 ⇒ 与 v1.9.13/14 同字节）+ 两份 `.sha256`；
+  主载荷按 `554002a` 的 Windows release 重打（staging 74 文件 / 145.9 MB → `payload.7z` 66.5 MB，`-IssOnly` 只重编译安装程序）；
   **`verify_installer.ps1` 未跑**（需管理员 PowerShell）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
