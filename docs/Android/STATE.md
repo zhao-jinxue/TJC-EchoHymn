@@ -5,11 +5,11 @@
 ## 当前
 
 - **版本**：`pubspec 1.9.13+14`（2026-12-06 封板）；tag `android-v1.9.0-phone` … `android-v1.9.12-phone` + **`v1.9.13`（桌面/封板，指向 `e6e3a31`——含用户手册同步）**
-- **release 主体**：`release/android/echohymn_android_20261206-135735_e6e3a31/EchoHymn-full-v1.9.13-e6e3a31.apk` —— **54.2 MB**（程序 + 数据库，无素材）
-- **installer（Android，2026-12-06 v1.9.13 封板）**：`installer/output/android/` —— `EchoHymn-v1.9.13.apk`（**54.2 MB**，取自 `e6e3a31`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
-- **Windows installer（2026-12-06 v1.9.13 封板重建 ×2：第二次含手册文案）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.13.exe`（**68.7 MB**，
-  SHA256 `8ADFEA26…E577F`）+ `EchoHymn_Data_v1.9.13.7z`（**2.97 GB**，SHA256 `D7A50009…90890`，与 v1.9.12 相同 = 素材未变复用）+ 两份 `.sha256`；
-  主载荷来自 tag `v1.9.13`（= commit `e6e3a31`）的 Windows release（staging 75 文件 / 145.9 MB；素材 3020 文件 / 3.12 GB）；
+- **release 主体**：`release/android/echohymn_android_20261206-140219_cffaa56/EchoHymn-full-v1.9.13-cffaa56.apk` —— **54.2 MB**（程序 + 数据库，无素材；与 `e6e3a31` 产物 SHA256 相同，docs-only 提交不改变 APK）
+- **installer（Android，2026-12-06 v1.9.13 封板）**：`installer/output/android/` —— `EchoHymn-v1.9.13.apk`（**54.2 MB**，取自 `cffaa56`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
+- **Windows installer（2026-12-06 v1.9.13 封板，最终版对齐 HEAD `cffaa56`）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.13.exe`（**68.7 MB**，
+  SHA256 `566971EF…EB0F56`）+ `EchoHymn_Data_v1.9.13.7z`（**2.97 GB**，SHA256 `D7A50009…90890`，与 v1.9.12 相同 = 素材未变复用）+ 两份 `.sha256`；
+  主载荷来自 `cffaa56` 的 Windows release（staging 75 文件 / 145.9 MB；素材 3020 文件 / 3.12 GB）；
   **`verify_installer.ps1` 未跑**（需管理员 PowerShell）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
