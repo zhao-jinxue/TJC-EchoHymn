@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import androidx.documentfile.provider.DocumentFile
 // NG-8（2026-12-01）：audio_service 要求宿主 Activity 共享 FlutterEngine 给 AudioService，
 // 否则 AudioService.init 抛 PlatformException（"The Activity class ... is wrong or has not
 // provided the correct FlutterEngine"）→ 媒体会话/前台服务/通知卡片全部不成立。
@@ -33,23 +32,19 @@ import org.json.JSONObject
  * 额外交付 **D-2 通知权限**通道（`echohymn/permission`）：
  * Android 13+ 需运行时授予 POST_NOTIFICATIONS，否则媒体通知 importance=NONE 不显示。
  * 不引入 permission_handler —— 其 Windows 实现依赖废弃的实验性 coroutine，会破坏桌面构建。
+ *
+ * **2026-12-06（用户要求）**：删除「素材 → 选择目录」（SAF 目录递归复制）通道，
+ * 只保留「数据导入（压缩包）」；类别由包内清单 `kind` **自动识别**
+ * （`kind == "auto"`），不再需要三个分类按钮。
  */
 class MainActivity : AudioServiceActivity() {
     private val permissionChannel = "echohymn/permission"
-    private val importChannel = "echohymn/import"
     private val packChannelName = "echohymn/pack"
 
-    private var pickResult: MethodChannel.Result? = null
-    private var importChannelRef: MethodChannel? = null
     private var packChannelRef: MethodChannel? = null
 
     // 数据包（zip）导入
     private var packPickResult: MethodChannel.Result? = null
-
-    // 导入进度（字段便于在递归回调里累加）
-    private var copiedCount = 0
-    private var failedCount = 0
-    private var lastNotifyAt = 0
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -93,38 +88,10 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
 
-        // ---- 素材导入（F-4 SAF）----
-        val ch = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, importChannel)
-        importChannelRef = ch
-        ch.setMethodCallHandler { call, result ->
-            when (call.method) {
-                "pickDirectory" -> {
-                    pickResult = result
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                        addFlags(
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                        )
-                    }
-                    startActivityForResult(intent, REQ_TREE)
-                }
-                "importTree" -> {
-                    val uriStr = call.argument<String>("uri")
-                    val targetRoot = call.argument<String>("targetRoot")
-                    if (uriStr.isNullOrEmpty() || targetRoot.isNullOrEmpty()) {
-                        result.error("ARG", "缺少 uri / targetRoot", null)
-                    } else {
-                        result.success(null) // 进度走 importProgress 回调
-                        Thread { copyTree(Uri.parse(uriStr), File(targetRoot)) }.start()
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        }
-
         // ---- 数据包（zip）导入（2026-11-13 主体 APK 方案）----
-        // 用户选择 `扫描图 / 人声 / 钢琴` 压缩包 → 流式解压到 files/Hymn_Downloads，
+        // 用户选择数据包 → 流式解压到 files/Hymn_Downloads，
         // **只接受**符合现有目录/文件名规则且属于该类别的文件，其余一律丢弃（不落盘）。
+        // 2026-12-06：类别可传 "auto" → 按包内清单 `kind` 自动识别（三按钮合并为一个入口）。
         val pc = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, packChannelName)
         packChannelRef = pc
         pc.setMethodCallHandler { call, result ->
@@ -140,7 +107,7 @@ class MainActivity : AudioServiceActivity() {
                 }
                 "importZip" -> {
                     val uriStr = call.argument<String>("uri")
-                    val kind = call.argument<String>("kind") ?: ""
+                    val kind = call.argument<String>("kind") ?: KIND_AUTO
                     val targetRoot = call.argument<String>("targetRoot")
                     if (uriStr.isNullOrEmpty() || targetRoot.isNullOrEmpty()) {
                         result.error("ARG", "缺少 uri / targetRoot", null)
@@ -173,83 +140,6 @@ class MainActivity : AudioServiceActivity() {
                 if (resultCode == Activity.RESULT_OK && uri != null) uri.toString() else null
             )
             packPickResult = null
-            return
-        }
-        if (requestCode == REQ_TREE) {
-            val uri = data?.data
-            if (resultCode == Activity.RESULT_OK && uri != null) {
-                try {
-                    contentResolver.takePersistableUriPermission(
-                        uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                } catch (_: SecurityException) {
-                    // 部分 provider 不支持持久授权；本次导入仍可用
-                }
-                pickResult?.success(uri.toString())
-            } else {
-                pickResult?.success(null)
-            }
-            pickResult = null
-        }
-    }
-
-    // ================= 素材复制 =================
-
-    private fun copyTree(treeUri: Uri, targetRoot: File) {
-        copiedCount = 0
-        failedCount = 0
-        lastNotifyAt = 0
-        val root = DocumentFile.fromTreeUri(this, treeUri)
-        if (root == null) {
-            finishImport("无法读取所选目录")
-            return
-        }
-        targetRoot.mkdirs()
-        root.listFiles().forEach { child ->
-            copyNode(child, File(targetRoot, child.name ?: "unnamed"))
-        }
-        finishImport(null)
-    }
-
-    private fun copyNode(node: DocumentFile, target: File) {
-        if (node.isDirectory) {
-            target.mkdirs()
-            node.listFiles().forEach { child ->
-                copyNode(child, File(target, child.name ?: "unnamed"))
-            }
-            return
-        }
-        try {
-            contentResolver.openInputStream(node.uri)?.use { input ->
-                target.parentFile?.mkdirs()
-                target.outputStream().use { output -> input.copyTo(output) }
-            }
-            copiedCount++
-        } catch (_: Exception) {
-            failedCount++
-        }
-        // 每 20 个文件报一次进度（避免高频跨平台调用）
-        if (copiedCount - lastNotifyAt >= 20) {
-            lastNotifyAt = copiedCount
-            importChannelRef?.let { ch ->
-                postToFlutter {
-                    ch.invokeMethod(
-                        "importProgress",
-                        mapOf("copied" to copiedCount, "failed" to failedCount)
-                    )
-                }
-            }
-        }
-    }
-
-    private fun finishImport(error: String?) {
-        importChannelRef?.let { ch ->
-            postToFlutter {
-                ch.invokeMethod(
-                    "importDone",
-                    mapOf("copied" to copiedCount, "failed" to failedCount, "error" to error)
-                )
-            }
         }
     }
 
@@ -263,6 +153,10 @@ class MainActivity : AudioServiceActivity() {
         var processed = 0
         var manifest: Map<String, String>? = null
         var verified = false
+        // 2026-12-06：单一入口 → 类别自动识别。
+        // 清单是 zip 的第一个条目（打包脚本保证），读到 `kind` 后即成为有效类别；
+        // 无清单的第三方包保持 "auto"（按文件名规则取并集），不因此整包丢弃。
+        var effectiveKind = if (kind.isEmpty()) KIND_AUTO else kind
         try {
             val input = contentResolver.openInputStream(uri)
             if (input == null) {
@@ -271,7 +165,8 @@ class MainActivity : AudioServiceActivity() {
                         ch.invokeMethod(
                             "packDone",
                             mapOf("accepted" to 0, "rejected" to 0, "corrupt" to 0,
-                                "failed" to 0, "verified" to false, "error" to "无法读取压缩包")
+                                "failed" to 0, "verified" to false, "kind" to "",
+                                "error" to "无法读取压缩包")
                         )
                     }
                 }
@@ -287,10 +182,14 @@ class MainActivity : AudioServiceActivity() {
                             val text = zip.readBytes().toString(Charsets.UTF_8)
                             manifest = parseManifest(text)
                             verified = manifest != null
+                            if (effectiveKind == KIND_AUTO) {
+                                val detected = manifestKind(text)
+                                if (detected.isNotEmpty()) effectiveKind = detected
+                            }
                             saveManifest(root, text)
                         } else {
                             processed++
-                            if (packAllowed(raw, kind)) {
+                            if (packAllowed(raw, effectiveKind)) {
                                 val rel = raw.removePrefix("Hymn_Downloads/")
                                 val target = File(root, "Hymn_Downloads/$rel")
                                 val base = File(root, "Hymn_Downloads").canonicalPath
@@ -331,7 +230,9 @@ class MainActivity : AudioServiceActivity() {
                 ch.invokeMethod(
                     "packDone",
                     mapOf("accepted" to accepted, "rejected" to rejected, "corrupt" to corrupt,
-                        "failed" to failed, "verified" to verified, "error" to null)
+                        "failed" to failed, "verified" to verified,
+                        "kind" to if (effectiveKind == KIND_AUTO) "" else effectiveKind,
+                        "error" to null)
                 )
             }
         }
@@ -345,6 +246,9 @@ class MainActivity : AudioServiceActivity() {
      * **2026-12-01（NG-4）**：类别白名单与**打包白名单对齐**（`ANDROID_PLAN §1.4`）——
      * 单音频版的包里含「缺口互补」替代音源（钢琴版 `249_人聲版`、人声版 9 首 `*_鋼琴版`），
      * 旧规则只按「必须含本版字样」判定 → 替代音源被当规则外丢弃 → 该曲永远播不出。
+     *
+     * **2026-12-06**：新增 `auto` —— 三类规则的**并集**（无清单的第三方包走这里；
+     * 有清单的包已由 `kind` 明确类别，不会进 `auto`）。
      */
     private fun packAllowed(path: String, kind: String): Boolean {
         if (path.isEmpty() || path.contains("..") || path.startsWith("/") || path.contains(":")) {
@@ -368,7 +272,23 @@ class MainActivity : AudioServiceActivity() {
             "vocal" -> ext != "png" &&
                 (name.contains("人聲版") || name.contains("合唱") ||
                     (name.contains("鋼琴版") && number in VOCAL_PIANO_FALLBACK))
+            // auto = scores ∪ piano ∪ vocal（并集；替代音源已被各自的规则覆盖）
+            KIND_AUTO -> if (ext == "png") {
+                name.contains("简谱") || name.contains("五线谱")
+            } else {
+                name.contains("鋼琴版") || name.contains("人聲版") || name.contains("合唱")
+            }
             else -> false
+        }
+    }
+
+    /** 从清单文本取 `kind`（`scores` / `piano` / `vocal`；无则空串） */
+    private fun manifestKind(text: String): String {
+        return try {
+            val k = JSONObject(text).optString("kind")
+            if (k in setOf("scores", "piano", "vocal")) k else ""
+        } catch (_: Exception) {
+            ""
         }
     }
 
@@ -442,13 +362,29 @@ class MainActivity : AudioServiceActivity() {
         }
     }
 
-    /** 全量素材自检：按已保存清单核对存在性与 SHA-256 */
+    /**
+     * 全量素材自检：按已保存清单核对存在性与 SHA-256，并按类型（扫描图 / 钢琴音频 /
+     * 人声音频）分别汇总。
+     *
+     * **2026-12-06（用户要求）**：
+     * 1. **按 `path` 去重**——多个包的清单会登记同一文件（同名覆盖），逐条累加会让
+     *    「已校验 / 正常」大于实体文件数（旧 NG-13 的计数虚高）；去重后计数与实体一致。
+     * 2. 新增 `categories`：`expected`（完整版应有，数据集口径常量）+
+     *    `present`（设备上**实体文件**数，直接扫 `Hymn_Downloads`，不依赖清单）+
+     *    `missing` / `corrupt`（清单登记但缺 / 哈希不符）。
+     */
     private fun verifyInstalled(root: File): Map<String, Any> {
         var checked = 0
         var ok = 0
         var missing = 0
         var corrupt = 0
         val details = ArrayList<String>()
+        // 每个类别：[missing, corrupt]（present 单独扫目录，见下）
+        val missByCat = HashMap<String, Int>()
+        val badByCat = HashMap<String, Int>()
+
+        // 1) 清单去重（path → 期望 sha256；同名条目取最后一次，与覆盖写一致）
+        val expected = LinkedHashMap<String, String>()
         val dir = File(root, "pack_manifests")
         dir.listFiles()?.forEach { file ->
             try {
@@ -456,31 +392,84 @@ class MainActivity : AudioServiceActivity() {
                 for (i in 0 until array.length()) {
                     val item = array.getJSONObject(i)
                     val rel = item.getString("path")
-                    val expect = item.getString("sha256")
-                    val target = File(root, rel)
-                    checked++
-                    if (!target.exists()) {
-                        missing++
-                        if (details.size < 20) details.add("缺失：$rel")
-                        continue
-                    }
-                    if (sha256File(target).equals(expect, ignoreCase = true)) {
-                        ok++
-                    } else {
-                        corrupt++
-                        if (details.size < 20) details.add("损坏：$rel")
-                    }
+                    val sha = item.getString("sha256")
+                    if (rel.isNotEmpty() && sha.isNotEmpty()) expected[rel] = sha
                 }
             } catch (_: Exception) {
             }
         }
+
+        // 2) 逐条核对（已去重）
+        expected.forEach { (rel, expect) ->
+            checked++
+            val cat = categoryOf(rel)
+            val target = File(root, rel)
+            if (!target.exists()) {
+                missing++
+                if (cat != null) missByCat[cat] = (missByCat[cat] ?: 0) + 1
+                if (details.size < 20) details.add("缺失：$rel")
+                return@forEach
+            }
+            if (sha256File(target).equals(expect, ignoreCase = true)) {
+                ok++
+            } else {
+                corrupt++
+                if (cat != null) badByCat[cat] = (badByCat[cat] ?: 0) + 1
+                if (details.size < 20) details.add("损坏：$rel")
+            }
+        }
+
+        // 3) 实体文件计数（按类别）——「现有多少」用真实文件数，不用导入记录条数
+        val presentByCat = HashMap<String, Int>()
+        val mediaRoot = File(root, "Hymn_Downloads")
+        mediaRoot.walkTopDown().forEach { f ->
+            if (!f.isFile) return@forEach
+            if (f.name.endsWith(".tmp")) return@forEach
+            val cat = categoryOf(f.name) ?: return@forEach
+            presentByCat[cat] = (presentByCat[cat] ?: 0) + 1
+        }
+
+        val categories = CATEGORY_META.map { (cat, meta) ->
+            mapOf(
+                "id" to cat,
+                "label" to meta.second,
+                "expected" to meta.first,
+                "present" to (presentByCat[cat] ?: 0),
+                "missing" to (missByCat[cat] ?: 0),
+                "corrupt" to (badByCat[cat] ?: 0)
+            )
+        }
+
         return mapOf(
             "checked" to checked,
             "ok" to ok,
             "missing" to missing,
             "corrupt" to corrupt,
-            "details" to details
+            "details" to details,
+            "categories" to categories
         )
+    }
+
+    /**
+     * 文件 → 类别（`scores` / `piano` / `vocal`；不认识返回 null）
+     *
+     * 判据与 [packAllowed] 一致，但只看文件名（自检时清单路径与实体文件都可能来自
+     * 不同入口，用同一条规则才能把「现有 / 缺失 / 损坏」对到同一类别上）。
+     */
+    private fun categoryOf(pathOrName: String): String? {
+        val name = pathOrName.substringAfterLast('/')
+        if (name.isEmpty()) return null
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return when {
+            ext == "png" ->
+                if (name.contains("简谱") || name.contains("五线谱")) "scores" else null
+            ext in setOf("m4a", "mp3") -> when {
+                name.contains("鋼琴版") -> "piano"
+                name.contains("人聲版") || name.contains("合唱") -> "vocal"
+                else -> null
+            }
+            else -> null
+        }
     }
 
     private fun sha256File(file: File): String {
@@ -497,9 +486,27 @@ class MainActivity : AudioServiceActivity() {
     }
 
     companion object {
-        private const val REQ_TREE = 2001
         private const val REQ_ZIP = 2002
         private const val MANIFEST_NAME = "ECHOHYMN-MANIFEST.json"
+
+        /** 单一入口：类别由包内清单 `kind` 自动识别 */
+        private const val KIND_AUTO = "auto"
+
+        /**
+         * 自检分类口径：`类别 → (完整版应有文件数, 中文名)`
+         *
+         * 数值来自数据包清单（`installer/output/android` 下各包的 `files` 字段合计）：
+         * - 扫描图 = 474 首 × （简谱 + 五线谱）= **948**
+         * - 钢琴音频 = 237 + 237 = **474**
+         * - 人声音频 = 237 + 237 = **474**
+         *
+         * 重建数据包（`tools/build_android_media_packs.py`）后若条目数变化，需同步这里。
+         */
+        private val CATEGORY_META = linkedMapOf(
+            "scores" to (948 to "扫描图"),
+            "piano" to (474 to "钢琴音频"),
+            "vocal" to (474 to "人声音频"),
+        )
 
         /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */
         private const val PIANO_VOCAL_FALLBACK = "249"

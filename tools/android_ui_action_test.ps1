@@ -1676,20 +1676,33 @@ function Case_F06 {
     if (-not $script:IsRoot) { Skip-Case 'F06' '需 adb root 读取 state.json'; return }
     Reset-ToHymn1 | Out-Null
     Get-Ui | Out-Null
+    # 2026-12-06：字号改 6 档（0.8 / 1.0 / 1.25 / 1.5 / 1.75 / 2.0）→
+    # 先连点 A− 归到最小档（到端点后按钮置灰、点击无效），保证起点确定，
+    # 再点两次 A+ 必然到 1.25。
+    for ($i = 0; $i -lt 6; $i++) {
+        Tap-Ui '^缩小歌词字号$' | Out-Null
+        Start-Sleep -Milliseconds 250
+    }
+    Start-Sleep -Milliseconds 600
+    Get-Ui | Out-Null
     $b0 = Get-LyricBlock
+    if (-not $b0) { Check $false '未取到歌词行'; Complete-Case -Id 'F06'; return }
     Tap-Ui '^放大歌词字号$' | Out-Null
     Start-Sleep -Milliseconds 700
     Tap-Ui '^放大歌词字号$' | Out-Null
     Start-Sleep -Milliseconds 900
     Get-Ui | Out-Null
     $st = Get-StateObject
-    if ($st) { Check ([double]$st.lyricScale -ge 1.28 -and [double]$st.lyricScale -le 1.32) "两次 A+ 后 lyricScale ≈1.30（实测 $($st.lyricScale)）" }
+    if ($st) {
+        $v = [double]$st.lyricScale
+        Check ([math]::Abs($v - 1.25) -lt 0.001) "两次 A+ 后 lyricScale = 1.25（6 档实测 $v）"
+    }
     else { Check $false 'state.json 不可读' }
     Restart-App | Out-Null
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
     $b2 = Get-LyricBlock
-    Check ($b2.LineH -ge ($b0.LineH * 1.2)) "重启后字号保持放大：$($b0.LineH)px → $($b2.LineH)px"
+    Check ($b2.LineH -ge ($b0.LineH * 1.2)) "重启后字号保持放大：$($b0.LineH)px → $($b2.LineH)px（0.8 → 1.25 档）"
     $shot = Save-Shot 'F06'
     Reset-ToHymn1 | Out-Null
     Complete-Case -Id 'F06' -Shot $shot
@@ -2564,31 +2577,37 @@ function Case_I03 {
     Pause-Playback | Out-Null
     $open = Open-Settings
     Check $open '设置页可打开'
-    foreach ($b in @('导入扫描图', '导入人声', '导入钢琴')) {
-        $tapped = Tap-ScrollTo ('^' + $b + '$')
-        Check $tapped "点「$b」"
-        $focusLine = ''
-        $foreign = $false
-        for ($i = 0; $i -lt 10; $i++) {
-            Start-Sleep -Milliseconds 700
-            $focusLine = (@((Adb shell dumpsys window) -split "`r?`n") |
-                    Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
-            if ($focusLine -match '/' -and $focusLine -notmatch [regex]::Escape($Package)) {
-                $foreign = $true
-                break
-            }
-        }
-        Check $foreign "「$b」拉起系统文件选择器（前台：$($focusLine.Trim())）"
-        $acts = (Adb shell dumpsys activity activities) | Out-String
-        Check ($acts -match 'documentsui') 'dumpsys activity 出现 DocumentsUI（SAF）'
-        Save-Shot ('I03_' + $b) | Out-Null
-        Adb shell input keyevent 4 | Out-Null
-        Start-Sleep -Milliseconds 1200
-        Check (Wait-Ui '^完成$' -TimeoutMs 8000) "返回设置页（$b）"
+    # 2026-12-06（用户要求）：三按钮（导入扫描图 / 导入人声 / 导入钢琴）合并为一个
+    # 「数据导入」；旧入口与「导入完整素材（选择目录）」必须不再出现。
+    foreach ($gone in @('导入扫描图', '导入人声', '导入钢琴', '导入完整素材', '选择目录')) {
+        Get-Ui | Out-Null
+        Check ((@(Find-Ui ('^' + $gone + '$')).Count -eq 0)) "旧入口已移除：$gone"
     }
+    $tapped = Tap-ScrollTo '^数据导入$'
+    Check $tapped '点「数据导入」'
+    $focusLine = ''
+    $foreign = $false
+    for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Milliseconds 700
+        $focusLine = (@((Adb shell dumpsys window) -split "`r?`n") |
+                Where-Object { $_ -match 'mCurrentFocus' } | Select-Object -Last 1)
+        if ($focusLine -match '/' -and $focusLine -notmatch [regex]::Escape($Package)) {
+            $foreign = $true
+            break
+        }
+    }
+    Check $foreign "「数据导入」拉起系统文件选择器（前台：$($focusLine.Trim())）"
+    $acts = (Adb shell dumpsys activity activities) | Out-String
+    Check ($acts -match 'documentsui') 'dumpsys activity 出现 DocumentsUI（SAF）'
+    Save-Shot 'I03_数据导入' | Out-Null
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Check (Wait-Ui '^完成$' -TimeoutMs 8000) '返回设置页（数据导入）'
+    # 「素材自检」入口仍在（与数据导入同一行）
+    Check ((@(Find-Ui '^素材自检$').Count -gt 0) -or (Tap-ScrollTo '^素材自检$')) '「素材自检」入口仍在'
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 700
-    Complete-Case -Id 'I03' -Extra '三个入口均拉起 DocumentsUI'
+    Complete-Case -Id 'I03' -Extra '单一「数据导入」拉起 DocumentsUI；三个旧分类按钮与「选择目录」已移除'
 }
 
 
@@ -2612,8 +2631,18 @@ function Case_I04 {
     }
     Check ($checked -ge 0 -and ($okN + $miss + $bad) -eq $checked) `
         "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
+    # 2026-12-06：分类统计恒定三行（lite 无导入时显示「未导入」）
+    $catLines = @(Find-Ui '^(扫描图|钢琴音频|人声音频)：完整 \d+ 个.*$')
+    Check ($catLines.Count -eq 3) "分类统计三行齐全（实测 $($catLines.Count) 行）"
+    # 2026-12-06：口径修正 —— 该条原先假设「lite 且未导入」。若设备已导入过数据
+    # （如 J01 刚导入），则不应出现「暂无导入记录」；改为**按实际状态**判：
+    #   已校验 0 → 必须给「暂无导入记录」提示；已校验 > 0 → 不得再给该提示。
     $emptyHint = @(Find-Ui '^暂无导入记录')
-    Check ($checked -eq 0 -or $emptyHint.Count -gt 0) 'lite（未导入）时给出「暂无导入记录」或无素材提示'
+    if ($checked -eq 0) {
+        Check ($emptyHint.Count -gt 0) '未导入时给出「暂无导入记录」提示'
+    } else {
+        Check ($emptyHint.Count -eq 0) "已导入时不显示「暂无导入记录」（已校验 $checked）"
+    }
     $shot = Save-Shot 'I04'
     Tap-Ui '^关闭$' | Out-Null
     Start-Sleep -Milliseconds 700
@@ -2937,6 +2966,10 @@ function Case_J05 {
     Check ($miss -eq 0 -and $bad -eq 0) "缺失 0 / 损坏 0（实测 $miss / $bad）"
     if ($fileCount -ge 0) { Check ($okN -eq $fileCount) "正常 $okN = 设备文件数 $fileCount" }
     Check ($checked -eq ($okN + $miss + $bad)) "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
+    # 2026-12-06：分类统计（扫描图 / 钢琴音频 / 人声音频）
+    $catLines = @(Find-Ui '^(扫描图|钢琴音频|人声音频)：完整 \d+ 个.*$')
+    Check ($catLines.Count -eq 3) "分类统计三行齐全（实测 $($catLines.Count) 行）"
+    foreach ($l in $catLines) { Write-Host ("    [info] " + $l.Label) -ForegroundColor DarkGray }
     $shot = Save-Shot 'J05'
     Tap-Ui '^关闭$' | Out-Null
     Start-Sleep -Milliseconds 700
@@ -2963,11 +2996,14 @@ function Case_J01 {
         Skip-Case 'J01' "包不在 /sdcard/Download：$ImportZip"
         return
     }
-    $entry = ''
-    if ($ImportZip -match '^piano-') { $entry = '导入钢琴' }
-    elseif ($ImportZip -match '^scores-') { $entry = '导入扫描图' }
-    elseif ($ImportZip -match '^vocal-') { $entry = '导入人声' }
-    if (-not $entry) { Skip-Case 'J01' "无法按包名判断导入类别：$ImportZip"; return }
+    # 2026-12-06（用户要求）：三个分类按钮合并为单一「数据导入」，类别**自动识别**
+    # → 入口固定为「数据导入」，期望的类别文案由包名推断（用于断言自动识别结果）。
+    $entry = '数据导入'
+    $expectLabel = ''
+    if ($ImportZip -match '^piano-') { $expectLabel = '钢琴音频' }
+    elseif ($ImportZip -match '^scores-') { $expectLabel = '扫描图' }
+    elseif ($ImportZip -match '^vocal-') { $expectLabel = '人声音频' }
+    if (-not $expectLabel) { Skip-Case 'J01' "无法按包名推断期望类别：$ImportZip"; return }
 
     $before = Get-DataFileCount
     $beforeCount = @(Get-AppLogMatch '导入 \d+ / 规则外丢弃 \d+ / 失败 \d+' -Lines 400).Count
@@ -3028,7 +3064,7 @@ function Case_J01 {
         Start-Sleep -Seconds 2
         $done = @(Get-AppLogMatch '导入 \d+ / 规则外丢弃 \d+ / 失败 \d+' -Lines 400)
         if ($done.Count -gt $beforeCount) { $lastDone = $done[$done.Count - 1].Line; break }
-        $cancel = @(Get-AppLogMatch '数据包导入：用户取消' -Lines 400)
+        $cancel = @(Get-AppLogMatch '数据导入：用户取消' -Lines 400)
         if ($cancel.Count -gt $cancelBefore) { $canceled = $true; break }
     }
     Check (-not $canceled) '导入未被取消（日志无「用户取消」）'
@@ -3039,6 +3075,9 @@ function Case_J01 {
     }
     Check ($failed -eq 0) "失败 0（实测 $failed）"
     Check ($imported -gt 0) "导入数 > 0（实测 $imported）"
+    # 类别自动识别（2026-12-06 单一入口）：日志必须回报对应类别
+    Check (@(Get-AppLogMatch ('数据导入结束：' + $expectLabel) -Lines 600).Count -gt 0) `
+        "自动识别类别 = $expectLabel（日志「数据导入结束：$expectLabel」）"
 
     # 进度框自动弹栈（NG-3 修复口径）：此刻语义树可读则断言；不可读则记为观测而非 NG
     $dialogOpen = $null

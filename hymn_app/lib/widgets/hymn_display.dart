@@ -18,6 +18,7 @@ import '../services/log_service.dart';
 import '../services/sqlite_repository.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_palette.dart';
+import '../theme/lyric_scale.dart';
 import '../theme/score_display_prefs.dart';
 import 'jianpu_grid_view.dart';
 import 'state_views.dart';
@@ -53,7 +54,7 @@ class HymnDisplay extends StatefulWidget {
   /// 数据仓库（读 `jianpu_*` 三表渲染简谱网格视图；可为 null=该模式不可用）
   final SqliteRepository? repo;
 
-  /// 歌词字号缩放（**仅 Android**；1.0 默认，范围 0.8~2.0）
+  /// 歌词字号缩放（**仅 Android**；固定 6 档，见 `LyricScale`，默认 100%）
   final double lyricScale;
 
   /// 歌词字号缩放变化回调（供上层持久化到 `state.json`）
@@ -867,7 +868,8 @@ class _HymnDisplayState extends State<HymnDisplay> {
       size = size + 4.0 > maxByW ? maxByW : size + 4.0;
     }
     // 歌词字号缩放（**仅 Android**，用户按钮调节，持久化到 state.json）
-    final userScale = isMobile ? widget.lyricScale.clamp(0.8, 2.0) : 1.0;
+    // 2026-12-06：改为固定 6 档（`LyricScale`）→ 旧状态的中间值先吸附到最近档
+    final userScale = isMobile ? LyricScale.snap(widget.lyricScale) : 1.0;
     final bodySize = (size * userScale).clamp(12.0, 160.0);
     final titleSize = (bodySize * 1.4).clamp(16.0, 40.0);
 
@@ -931,6 +933,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
   ///
   /// 2026-12-06：从「歌词区右上角浮层」改为**内容区顶部工具行**的一部分
   /// （与左端翻页条同一行），浮层不再压住歌词。
+  ///
+  /// 2026-12-06 二次调整（用户要求）：**8 级 → 6 级**（`LyricScale.levels`），
+  /// 一次点击移动**一格**；到端点时按钮置灰（不再"点了没反应"）。
+  /// 谱面（简谱 / 五线谱扫描图）**不再提供 ＋/－ 按钮**——双指捏合即可缩放，
+  /// 原来的浮层按钮会挡住谱面/歌词。
   Widget _buildLyricToolbar() {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -938,26 +945,31 @@ class _HymnDisplayState extends State<HymnDisplay> {
         _lyricScaleBtn(
           icon: Icons.text_decrease,
           tooltip: '缩小歌词字号',
-          delta: -0.15,
+          delta: -1,
         ),
         const SizedBox(width: 4),
         _lyricScaleBtn(
           icon: Icons.text_increase,
           tooltip: '放大歌词字号',
-          delta: 0.15,
+          delta: 1,
         ),
       ],
     );
   }
 
-  /// 字号缩放按钮（0.8~2.0，步进 0.15）
+  /// 字号缩放按钮（`LyricScale` 6 档，一次一格）
   Widget _lyricScaleBtn({
     required IconData icon,
     required String tooltip,
-    required double delta,
+    required int delta,
   }) {
+    final current = LyricScale.snap(widget.lyricScale);
+    final enabled = LyricScale.canStep(current, delta);
     return Tooltip(
-      message: tooltip,
+      message: enabled
+          ? tooltip
+          : '$tooltip（已是${delta > 0 ? '最大' : '最小'}档 '
+              '${LyricScale.label(delta > 0 ? LyricScale.max : LyricScale.min)}）',
       child: Material(
         color: AppColors.controlBg,
         shape: RoundedRectangleBorder(
@@ -966,21 +978,29 @@ class _HymnDisplayState extends State<HymnDisplay> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: () {
-            // 两位小数（避免 1.4499999… 这类浮点尾数写进 state.json）
-            final next = (((widget.lyricScale + delta) * 100).round() / 100)
-                .clamp(0.8, 2.0);
-            if (next == widget.lyricScale) return;
-            LogService.instance.info(
-              LogTag.action,
-              '歌词字号缩放: ${(next * 100).round()}%',
-            );
-            widget.onLyricScaleChanged?.call(next);
-          },
+          onTap: enabled
+              ? () {
+                  final next = LyricScale.step(current, delta);
+                  if (next == current) return;
+                  LogService.instance.info(
+                    LogTag.action,
+                    '歌词字号缩放: ${LyricScale.label(next)}'
+                        '（第 ${LyricScale.indexOf(next) + 1} / '
+                        '${LyricScale.levels.length} 档）',
+                  );
+                  widget.onLyricScaleChanged?.call(next);
+                }
+              : null,
           child: SizedBox(
             width: 30,
             height: 30,
-            child: Icon(icon, size: 18, color: AppColors.textPrimary),
+            child: Icon(
+              icon,
+              size: 18,
+              color: enabled
+                  ? AppColors.textPrimary
+                  : AppColors.textTertiary.withValues(alpha: 0.6),
+            ),
           ),
         ),
       ),
@@ -1675,6 +1695,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
 /// - 横向图（初始宽度已=歌词区宽）缩放区间退化为 [1,1]，只剩纵向滚动，
 ///   与"放大宽度不超过歌词区"约束一致；
 /// - 换歌/换谱面（path 变化）时缩放自动复位为初始。
+///
+/// **2026-12-06（用户要求）**：不再提供右上角 ＋/－ 浮层按钮（会压住谱面/歌词），
+/// 只用标准触摸手势：**双指捏合缩放 / 单指拖动 / 双击复位**。
 class _ScoreImageView extends StatefulWidget {
   final String path;
 
@@ -1793,27 +1816,13 @@ class _ScoreImageViewState extends State<_ScoreImageView> {
   // ============ 手机缩放包络（§3.11） ============
 
   /// 双击复位到 contain（§3.11「双击 → 复位到 contain」）
+  ///
+  /// 2026-12-06：谱面 ＋/－ 按钮已移除（用户要求，双指捏合足够），
+  /// 双击复位是唯一保留的显式缩放手势。
   void _resetZoom() {
     _ivController.value = Matrix4.identity();
     LogService.instance
-        .info(LogTag.ui, '谱面缩放复位', detail: '双击/按钮 → 1.00×（contain）');
-  }
-
-  /// `＋ / －` 按钮缩放：以**视口中心**为不动点（§3.11）
-  void _zoomBy(double factor) {
-    final size = MediaQuery.sizeOf(context);
-    final center = Offset(size.width / 2, size.height / 2);
-    final current = _ivController.value.getMaxScaleOnAxis();
-    final target = (current * factor).clamp(1.0, _maxScale);
-    final f = target / current;
-    if ((f - 1).abs() < 0.001) return;
-    final next = Matrix4.identity()
-      ..translateByDouble(center.dx, center.dy, 0, 1)
-      ..scaleByDouble(f, f, 1, 1)
-      ..translateByDouble(-center.dx, -center.dy, 0, 1)
-      ..multiply(_ivController.value.clone());
-    _ivController.value = next;
-    _logZoom();
+        .info(LogTag.ui, '谱面缩放复位', detail: '双击 → 1.00×（contain）');
   }
 
   void _logZoom() {
@@ -1822,21 +1831,6 @@ class _ScoreImageViewState extends State<_ScoreImageView> {
       LogTag.ui,
       '谱面缩放',
       detail: '${s.toStringAsFixed(2)}×（范围 1.00~${_maxScale.toStringAsFixed(2)}×）',
-    );
-  }
-
-  Widget _zoomButton(IconData icon, String tooltip, double factor) {
-    return Material(
-      color: AppColors.controlBg,
-      shape: const CircleBorder(),
-      child: IconButton(
-        iconSize: 20,
-        tooltip: tooltip,
-        padding: const EdgeInsets.all(6),
-        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        icon: Icon(icon, color: AppColors.textPrimary),
-        onPressed: () => _zoomBy(factor),
-      ),
     );
   }
 
@@ -1892,43 +1886,27 @@ class _ScoreImageViewState extends State<_ScoreImageView> {
       // ---------- 手机：标准触摸缩放包络（ANDROID_PLAN §3.11）----------
       // minScale = contain 宽（1.0×）；maxScale = 3.0×；双击复位到 contain；
       // 边界回弹 24dp；横竖屏切换时交互矩阵保持不变（比例自然延续）。
+      //
+      // 2026-12-06（用户要求）：**去掉右上角的 ＋/－ 浮层按钮** ——
+      // 双指捏合已能完成缩放，而那两个圆按钮正好压在谱面/歌词上。
+      // 双击复位保留（标准手势，不占视觉空间）。
       // 桌面仍走下方的「滚轮缩放 + 纵向滚动」逻辑，行为零改动。
       final mq = MediaQuery.sizeOf(context);
       if (mq.shortestSide < 600 && natural != null) {
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onDoubleTap: _resetZoom,
-                child: InteractiveViewer(
-                  transformationController: _ivController,
-                  minScale: 1.0,
-                  maxScale: _maxScale,
-                  boundaryMargin: const EdgeInsets.all(24), // §3.11 边界回弹 24dp
-                  onInteractionEnd: (_) => _logZoom(),
-                  child: SizedBox(
-                    width: baseW,
-                    height: baseH,
-                    child: _buildImage(baseW, baseH),
-                  ),
-                ),
-              ),
+        return GestureDetector(
+          onDoubleTap: _resetZoom,
+          child: InteractiveViewer(
+            transformationController: _ivController,
+            minScale: 1.0,
+            maxScale: _maxScale,
+            boundaryMargin: const EdgeInsets.all(24), // §3.11 边界回弹 24dp
+            onInteractionEnd: (_) => _logZoom(),
+            child: SizedBox(
+              width: baseW,
+              height: baseH,
+              child: _buildImage(baseW, baseH),
             ),
-            // ＋/－（§3.11「以视口中心」缩放）：为不便双指的场合与自动化验证留入口。
-            // 放**右上角横排**：位置随内容区顶部固定，便于稳定点中（右下角会随曲目/播放条浮动）。
-            Positioned(
-              right: 8,
-              top: 8,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _zoomButton(Icons.remove, '缩小', 0.8),
-                  const SizedBox(width: 8),
-                  _zoomButton(Icons.add, '放大', 1.25),
-                ],
-              ),
-            ),
-          ],
+          ),
         );
       }
       // 放大上限：图片宽度恰好铺满歌词区当前显示宽度

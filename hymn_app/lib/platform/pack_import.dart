@@ -27,6 +27,7 @@ class PackImportResult {
     required this.failed,
     this.corrupt = 0,
     this.verified = false,
+    this.kind = '',
     this.error,
   });
 
@@ -42,10 +43,68 @@ class PackImportResult {
   /// 本次包内是否带逐文件清单（true = 已逐文件校验 SHA-256）
   final bool verified;
 
+  /// 实际识别的类别：`scores` / `piano` / `vocal`
+  /// （2026-12-06 起由清单 `kind` 自动识别；清单缺失且规则外无法判断时为空串）
+  final String kind;
+
   final int failed;
   final String? error;
 
   bool get ok => error == null && failed == 0 && corrupt == 0;
+
+  /// 类别中文名（提示文案用）
+  String get kindLabel => packKindLabel(kind);
+}
+
+/// 数据包类别 → 中文名（唯一口径：设置页 / 结果提示 / 自检分类都用它）
+String packKindLabel(String kind) => switch (kind) {
+      'scores' => '扫描图',
+      'piano' => '钢琴音频',
+      'vocal' => '人声音频',
+      _ => '数据',
+    };
+
+/// 素材自检的**分类**统计（扫描图 / 钢琴音频 / 人声音频各一条）
+///
+/// 2026-12-06（用户要求）：自检不再只给一个总数，而是按类型分别显示
+/// 「完整版应有 / 现有 / 缺失 / 损坏」——用户可以一眼看出缺的是哪一类数据包。
+class PackCategoryReport {
+  const PackCategoryReport({
+    required this.kind,
+    required this.expected,
+    required this.present,
+    required this.missing,
+    required this.corrupt,
+  });
+
+  /// `scores` / `piano` / `vocal`
+  final String kind;
+
+  /// 完整版应有文件数（数据集口径）
+  final int expected;
+
+  /// 设备上**实际存在**的该类文件数（实体文件，不是导入记录条数）
+  final int present;
+
+  /// 清单登记但设备上不存在
+  final int missing;
+
+  /// 清单登记但 SHA-256 不符
+  final int corrupt;
+
+  String get label => packKindLabel(kind);
+
+  /// 该类别一个文件都没有（也没登记过）→ 显示「未导入」而不是一串 0
+  bool get notImported => present == 0 && missing == 0 && corrupt == 0;
+
+  /// 对话框里的一行文案
+  String get line {
+    final total = '完整 $expected 个';
+    if (notImported) return '$label：$total · 未导入';
+    final state = '现有 $present 个';
+    if (missing == 0 && corrupt == 0) return '$label：$total · $state · 完整';
+    return '$label：$total · $state · 缺失 $missing · 损坏 $corrupt';
+  }
 }
 
 /// 素材自检报告
@@ -56,6 +115,7 @@ class PackVerifyReport {
     required this.missing,
     required this.corrupt,
     required this.details,
+    this.categories = const <PackCategoryReport>[],
   });
 
   final int checked;
@@ -64,16 +124,26 @@ class PackVerifyReport {
   final int corrupt;
   final List<String> details;
 
+  /// 按类型拆分的统计（扫描图 / 钢琴音频 / 人声音频）
+  final List<PackCategoryReport> categories;
+
   bool get healthy => checked > 0 && missing == 0 && corrupt == 0;
 }
 
 /// 数据包（zip）导入通道（2026-11-13 主体 APK 方案）
 ///
-/// 用户在「设置 → 数据导入」选择 `扫描图 / 人声 / 钢琴` 压缩包；
-/// Android 侧流式解压，**只接受符合现有 `Hymn_Downloads/<目录>/<编号>_<类型>.<ext>`
-/// 规则且属于本类别的文件**（规则外一律丢弃、不落盘），同名文件直接覆盖。
+/// 用户在「设置 → 数据导入」选择压缩包；Android 侧流式解压，
+/// **只接受符合现有 `Hymn_Downloads/<目录>/<编号>_<类型>.<ext>` 规则且属于本类别的文件**
+/// （规则外一律丢弃、不落盘），同名文件直接覆盖。
+///
+/// **2026-12-06（用户要求）**：不再按类别分三个按钮 —— 只有一个「数据导入」，
+/// 类别由**包内清单 `ECHOHYMN-MANIFEST.json` 的 `kind`** 自动识别
+/// （清单缺失时回退为「按文件名规则识别」），导入结果里回报识别到的类别。
 class PackImport {
   PackImport._();
+
+  /// 自动识别类别（唯一入口用；Kotlin 侧按清单 `kind` 判定）
+  static const String kindAuto = 'auto';
 
   static const MethodChannel _channel = MethodChannel('echohymn/pack');
 
@@ -106,6 +176,7 @@ class PackImport {
             failed: (args['failed'] as int?) ?? 0,
             corrupt: (args['corrupt'] as int?) ?? 0,
             verified: (args['verified'] as bool?) ?? false,
+            kind: (args['kind'] as String?) ?? '',
             error: args['error'] as String?,
           ));
           break;
@@ -124,17 +195,19 @@ class PackImport {
     return _doneCtrl.stream;
   }
 
-  /// 选择压缩包（`kind` = `scores` / `vocal` / `piano`），返回 URI（取消为 null）
-  static Future<String?> pickZip(String kind) async {
+  /// 选择压缩包（类别由包内清单自动识别），返回 URI（取消为 null）
+  static Future<String?> pickZip() async {
     _bind();
-    return _channel.invokeMethod<String>('pickZip', {'kind': kind});
+    return _channel.invokeMethod<String>('pickZip');
   }
 
   /// 开始导入（异步）：进度走 [progressStream]，结束走 [doneStream]
+  ///
+  /// [kind] 默认 [kindAuto]：Android 侧读清单 `kind` 自动判定类别。
   static Future<bool> startImport({
     required String uri,
-    required String kind,
     required String targetRoot,
+    String kind = kindAuto,
   }) async {
     _bind();
     await _channel.invokeMethod<void>('importZip', {
@@ -145,7 +218,7 @@ class PackImport {
     return true;
   }
 
-  /// 素材自检：按已保存的清单核对已导入文件（存在性 + SHA-256）
+  /// 素材自检：按已保存的清单核对已导入文件（存在性 + SHA-256），并按类型分类
   static Future<PackVerifyReport> verifyInstalled({
     required String targetRoot,
   }) async {
@@ -158,12 +231,23 @@ class PackImport {
     final details = (map['details'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
         .toList();
+    final categories = (map['categories'] as List<dynamic>? ?? const [])
+        .whereType<Map<dynamic, dynamic>>()
+        .map((m) => PackCategoryReport(
+              kind: (m['id'] as String?) ?? '',
+              expected: (m['expected'] as int?) ?? 0,
+              present: (m['present'] as int?) ?? 0,
+              missing: (m['missing'] as int?) ?? 0,
+              corrupt: (m['corrupt'] as int?) ?? 0,
+            ))
+        .toList();
     return PackVerifyReport(
       checked: (map['checked'] as int?) ?? 0,
       ok: (map['ok'] as int?) ?? 0,
       missing: (map['missing'] as int?) ?? 0,
       corrupt: (map['corrupt'] as int?) ?? 0,
       details: details,
+      categories: categories,
     );
   }
 }

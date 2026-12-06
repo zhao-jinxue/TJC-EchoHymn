@@ -18,6 +18,7 @@ import '../services/sqlite_repository.dart';
 import '../platform/window_controls.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_palette.dart';
+import '../theme/lyric_scale.dart';
 import '../theme/score_display_prefs.dart';
 import '../widgets/hymn_display.dart';
 import '../widgets/manual_launcher.dart';
@@ -222,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _currentDisplayMode =
             state.displayMode.isEmpty ? 'lyrics' : state.displayMode;
         _lyricAutoMode = state.lyricAutoMode;
-        _lyricScale = state.lyricScale;
+        _lyricScale = LyricScale.snap(state.lyricScale);
         _restoredPlaylistIndex = state.playlistIndex;
         _playSubcategory = state.subcategory.isEmpty ? null : state.subcategory;
         _playPlaylistName =
@@ -1239,7 +1240,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       initialAutoPaging: _lyricAutoMode,
       lyricScale: _lyricScale,
       onLyricScaleChanged: (v) {
-        setState(() => _lyricScale = v);
+        // 6 档（`LyricScale`）：落盘前吸附，避免中间值写进 state.json
+        setState(() => _lyricScale = LyricScale.snap(v));
         _saveState();
       },
       onModeChanged: (mode) {

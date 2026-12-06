@@ -71,8 +71,8 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 | H06 | 点「✕」→ 断言输入框清空、结果列表恢复（定位不被重置） |
 | I01 | 进设置 → 5 套配色逐一点选，每套 `Save-Shot`；断言主题色节点变化（可用标题栏颜色取样或配色名高亮） |
 | I02 | 3 档字号逐一切换；断言文本 bounds 高度递增（可用 `Get-LyricAreaMetrics` 同思路或设置页文本节点高度） |
-| I03 | 点「导入扫描图 / 人声 / 钢琴」→ 断言 `dumpsys activity activities` 出现 DocumentsUI → `input keyevent 4` 返回设置页 |
-| I04 | 点「素材自检」→ 断言弹窗出现；**lite（无素材）时记录实际文案**（0/0/0/0 或"未导入"提示） |
+| I03 | 点「数据导入」（单一入口，2026-12-06 起；旧的三分类按钮与「选择目录」已移除）→ 断言 `dumpsys activity activities` 出现 DocumentsUI → `input keyevent 4` 返回设置页 |
+| I04 | 点「素材自检」→ 断言弹窗出现（总量 + 按类型三行）；lite（无素材）记「已校验 0 / 暂无导入记录 / 三类：完整 N 个 · 未导入」 |
 | I05 | 点「用户手册」→ 断言 9 节标题存在 → 返回 |
 | I06 | 点「关于」→ 记录版本号与**形态文案**（lite 口径） |
 | I07 | 返回主界面 → 断言设置已生效（改一个主题后回主界面验色）+ `state.json` 已落盘 |

@@ -90,6 +90,5 @@ flutter {
 }
 
 dependencies {
-    // SAF 目录导入（素材外部导入）：递归遍历用户选中的目录并复制到应用私有目录
-    implementation("androidx.documentfile:documentfile:1.0.1")
+    // 2026-12-06：删除 SAF 目录导入后不再需要 androidx.documentfile
 }

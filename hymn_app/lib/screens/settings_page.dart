@@ -7,7 +7,6 @@ import '../app.dart';
 import '../app_feature.dart';
 import '../generated/app_version.dart';
 import '../models/hymn.dart';
-import '../platform/media_import.dart';
 import '../platform/pack_import.dart';
 import '../services/app_paths.dart';
 import '../services/chinese_convert_service.dart';
@@ -449,21 +448,24 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  // ---------- 素材导入（SAF，§7.5）----------
+  // ---------- 数据（压缩包导入 + 自检，§7.5）----------
+  //
+  // 2026-12-06（用户要求）：原本「素材（扫描图）→ 导入完整素材（选择目录）」与
+  // 「数据导入（压缩包）」两套入口功能重叠 → **删除 SAF 目录导入**，
+  // 只保留压缩包导入；原来的「导入扫描图 / 导入人声 / 导入钢琴」三个按钮
+  // 也合并成一个「数据导入」——类别由包内清单自动识别。
   Widget _buildImportSection(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _sectionTitle(kHasAudio ? '素材' : '素材（扫描图）'),
+        _sectionTitle('数据'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            kHasAudio
-                ? '包内只有 12 首样本音频。可把完整素材目录（Hymn_Downloads）拷到手机后从这里导入；'
-                    '导入会**复制**到应用私有目录（约 2.9 GB，需数分钟，期间请保持应用在前台）。'
-                : '包内只有 12 首的扫描图。可把完整素材目录（Hymn_Downloads）拷到手机后从这里导入，'
-                    '补齐全部诗歌的简谱 / 五线谱扫描图（约 0.5 GB）。'
-                    '**本版本没有播放功能**，导入音频也不会播放。',
+            '安装包附带三类压缩文件：扫描图 / 人声 / 钢琴。'
+            '点「数据导入」选择任意一个压缩文件即可 —— 程序会自动识别类型，'
+            '只导入符合既有目录与文件名规则的文件（规则外一律丢弃、不写入存储），'
+            '同名文件直接覆盖。导入完成后界面自动更新，无需重启。',
             style: TextStyle(
               fontSize: 12,
               height: 1.5,
@@ -471,63 +473,23 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(
-          height: 48,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '导入完整素材',
-                    style:
-                        TextStyle(fontSize: 14, color: AppColors.textPrimary),
-                  ),
-                ),
-                OutlinedButton(
-                  onPressed: () => _startImport(context),
-                  child: const Text('选择目录'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _sectionTitle('数据导入（压缩包）'),
+        const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            '选择安装包附带的 zip：扫描图 / 人声 / 钢琴。只导入符合既有目录与文件名规则的文件'
-            '（规则外一律丢弃、不写入存储），同名文件直接覆盖。导入完成后请重启应用以更新界面。',
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.5,
-              color: AppColors.textTertiary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 6,
+          child: Row(
             children: [
-              OutlinedButton(
-                onPressed: () => _startPackImport(context, 'scores', '扫描图'),
-                child: const Text('导入扫描图'),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => _startPackImport(context),
+                  child: const Text('数据导入'),
+                ),
               ),
-              OutlinedButton(
-                onPressed: () => _startPackImport(context, 'vocal', '人声音频'),
-                child: const Text('导入人声'),
-              ),
-              OutlinedButton(
-                onPressed: () => _startPackImport(context, 'piano', '钢琴音频'),
-                child: const Text('导入钢琴'),
-              ),
-              OutlinedButton(
-                onPressed: () => _verifyPacks(context),
-                child: const Text('素材自检'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => _verifyPacks(context),
+                  child: const Text('素材自检'),
+                ),
               ),
             ],
           ),
@@ -538,28 +500,29 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// 选择 zip → 流式导入（规则外丢弃）→ 提示重启
-  Future<void> _startPackImport(
-      BuildContext context, String kind, String label) async {
+  /// 选择压缩包 → 流式导入（**类别自动识别**，规则外丢弃）→ 提示结果
+  Future<void> _startPackImport(BuildContext context) async {
     final target = AppPaths.dataRoot;
     if (target == null || target.isEmpty) {
-      LogService.instance.warning(LogTag.action, '数据包导入：数据根目录未就绪');
+      LogService.instance.warning(LogTag.action, '数据导入：数据根目录未就绪');
       return;
     }
-    final uri = await PackImport.pickZip(kind);
+    final uri = await PackImport.pickZip();
     if (uri == null) {
-      LogService.instance.info(LogTag.action, '数据包导入：用户取消（$kind）');
+      LogService.instance.info(LogTag.action, '数据导入：用户取消');
       return;
     }
-    LogService.instance
-        .info(LogTag.action, '数据包导入开始：$label', detail: 'kind=$kind');
+    LogService.instance.info(LogTag.action, '数据导入开始（类别自动识别）');
     StreamSubscription<PackImportResult>? sub;
     sub = PackImport.doneStream.listen((r) async {
       await sub?.cancel();
+      // 类别由包内清单 `kind` 决定（未识别时文案退化为「数据」）
+      final label = r.kindLabel;
       LogService.instance.info(
         LogTag.action,
-        '数据包导入结束：$label',
-        detail: '导入 ${r.accepted} / 规则外丢弃 ${r.rejected} / 失败 ${r.failed}'
+        '数据导入结束：$label',
+        detail: '类别 ${r.kind.isEmpty ? '（未识别）' : r.kind} / 导入 ${r.accepted} / '
+            '规则外丢弃 ${r.rejected} / 失败 ${r.failed}'
             '${r.error == null ? '' : ' / 错误 ${r.error}'}',
       );
       // 免重启刷新：通知主页重新检测能力（模式按钮 / 播放条 / 语义即时更新）；
@@ -568,13 +531,13 @@ class SettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(r.ok
-            ? '$label 导入完成：${r.accepted} 个'
+            ? '$label导入完成：${r.accepted} 个'
                 '${r.verified ? '（已逐文件校验）' : ''}'
                 '${r.rejected > 0 ? '，规则外丢弃 ${r.rejected}' : ''}；界面已自动更新'
-            : '$label 导入失败：${r.error ?? (r.corrupt > 0 ? '${r.corrupt} 个文件校验失败（已丢弃）' : '${r.failed} 个文件写入失败')}'),
+            : '$label导入失败：${r.error ?? (r.corrupt > 0 ? '${r.corrupt} 个文件校验失败（已丢弃）' : '${r.failed} 个文件写入失败')}'),
       ));
     });
-    await PackImport.startImport(uri: uri, kind: kind, targetRoot: target);
+    await PackImport.startImport(uri: uri, targetRoot: target);
     if (!context.mounted) return;
     await showDialog<void>(
       context: context,
@@ -583,7 +546,10 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// 素材自检：按导入时保存的清单核对存在性与 SHA-256
+  /// 素材自检：按导入时保存的清单核对存在性与 SHA-256，并按类型分类汇总
+  ///
+  /// 2026-12-06（用户要求）：保留原有「全量核对」，新增**分类**结果 ——
+  /// 扫描图 / 钢琴音频 / 人声音频各显示「完整版应有 / 现有 / 缺失 / 损坏」。
   Future<void> _verifyPacks(BuildContext context) async {
     final root = AppPaths.dataRoot;
     if (root == null || root.isEmpty) return;
@@ -608,6 +574,33 @@ class SettingsPage extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
                 ),
               ],
+              if (report.categories.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '按类型',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ...report.categories.map(
+                  (c) => Padding(
+                    padding: const EdgeInsets.only(bottom: 2),
+                    child: Text(
+                      c.line,
+                      style: TextStyle(
+                        fontSize: 12,
+                        height: 1.5,
+                        color: c.notImported
+                            ? AppColors.textTertiary
+                            : AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               if (report.details.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 ...report.details.map(
@@ -624,28 +617,6 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-
-  /// 选目录 → 导入 → 进度对话框（进度/结束走 `MediaImport` 的流）
-  Future<void> _startImport(BuildContext context) async {
-    final target = AppPaths.dataRoot;
-    if (target == null || target.isEmpty) {
-      LogService.instance.warning(LogTag.action, '素材导入：数据根目录未就绪');
-      return;
-    }
-    final uri = await MediaImport.pickDirectory();
-    if (uri == null) {
-      LogService.instance.info(LogTag.action, '素材导入：用户取消选择目录');
-      return;
-    }
-    final started =
-        await MediaImport.startImport(treeUri: uri, targetRoot: target);
-    if (!started || !context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const _ImportProgressDialog(),
     );
   }
 
@@ -754,78 +725,6 @@ class SettingsPage extends StatelessWidget {
   }
 }
 
-
-/// 素材导入进度对话框（SAF 复制过程）
-///
-/// 监听 `MediaImport.progressStream` / `doneStream`：每 20 个文件刷新一次；
-/// 完成后自动关闭并提示结果（**需重启应用**才会重新扫描素材）。
-class _ImportProgressDialog extends StatefulWidget {
-  const _ImportProgressDialog();
-
-  @override
-  State<_ImportProgressDialog> createState() => _ImportProgressDialogState();
-}
-
-class _ImportProgressDialogState extends State<_ImportProgressDialog> {
-  int _copied = 0;
-  int _failed = 0;
-  StreamSubscription<MediaImportProgress>? _p;
-  StreamSubscription<MediaImportResult>? _d;
-
-  @override
-  void initState() {
-    super.initState();
-    _p = MediaImport.progressStream.listen((e) {
-      if (!mounted) return;
-      setState(() {
-        _copied = e.copied;
-        _failed = e.failed;
-      });
-    });
-    _d = MediaImport.doneStream.listen((e) {
-      if (!mounted) return;
-      Navigator.of(context).maybePop();
-      LogService.instance.info(
-        LogTag.action,
-        '素材导入结束',
-        detail: '成功 ${e.copied} / 失败 ${e.failed} / 错误 ${e.error ?? '无'}',
-      );
-      final msg = e.success
-          ? '素材导入完成：${e.copied} 个文件（重启应用后生效）'
-          : '导入中断：${e.error}（已完成 ${e.copied}）';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-    });
-  }
-
-  @override
-  void dispose() {
-    _p?.cancel();
-    _d?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('正在导入素材'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const LinearProgressIndicator(),
-          const SizedBox(height: 12),
-          Text('已复制 $_copied 个文件${_failed > 0 ? '（失败 $_failed）' : ''}'),
-          const SizedBox(height: 6),
-          Text(
-            '约 2.9 GB，请保持应用在前台',
-            style: TextStyle(fontSize: 12, color: AppColors.textTertiary),
-          ),
-        ],
-      ),
-      actions: const [],
-    );
-  }
-}
 
 /// 数据包（zip）导入进度：`packDone` 到达后自动关闭
 class _PackProgressDialog extends StatefulWidget {

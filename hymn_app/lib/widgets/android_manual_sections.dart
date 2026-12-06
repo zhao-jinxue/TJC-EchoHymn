@@ -65,7 +65,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       title: '阅读与浏览',
       lines: [
         const GuideLine('顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动切节。'),
-        const GuideLine('顶部右侧「A− / A+」调歌词字号（80%~200%），设置自动记住。'),
+        const GuideLine('顶部右侧「A− / A+」调歌词字号，共 6 档：80% / 100% / 125% / 150% / 175% / 200%（设置自动记住）。'),
         const GuideLine('底部「上一首 / 下一首」切换诗歌。'),
       ],
     );
@@ -131,8 +131,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('进入：顶栏「⋮」→「设置」。'),
         const GuideLine('配色：晨光蓝、暖阳金、静谧绿、典雅紫、暗夜墨，点选立即生效。'),
         const GuideLine('字号：标准 / 大 / 特大，点选立即生效。'),
-        const GuideLine('数据导入：导入扫描图、人声、钢琴三类数据（见下一节）。'),
-        const GuideLine('素材自检：检查已导入的文件是否完整。'),
+        const GuideLine('数据导入：选择扫描图 / 人声 / 钢琴的压缩包，程序自动识别类型并导入（见下一节）。'),
+        const GuideLine('素材自检：按类型检查已导入的文件是否完整（扫描图 / 钢琴音频 / 人声音频）。'),
         const GuideLine('启动时显示手册：控制每次启动是否自动打开本手册。'),
       ],
     );
@@ -141,9 +141,9 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       title: '数据导入',
       lines: [
         const GuideLine('安装包附带三类压缩文件：扫描图、人声、钢琴。'),
-        const GuideLine('导入步骤：设置 →「数据导入」→ 选择类型（扫描图 / 人声 / 钢琴）→ 选择压缩文件。'),
-        const GuideLine('程序只取需要的文件，同名文件直接覆盖；导入完成后重启应用。'),
-        const GuideLine('导入后可点「素材自检」，查看是否有缺失或损坏的文件。'),
+        const GuideLine('导入步骤：设置 →「数据导入」→ 选择压缩文件。程序会自动识别类型，只需选文件，不用先选类型。'),
+        const GuideLine('程序只取需要的文件，同名文件直接覆盖；导入完成后界面自动更新。'),
+        const GuideLine('导入后可点「素材自检」，按类型查看是否有缺失或损坏的文件。'),
       ],
     );
 
@@ -153,7 +153,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         if (variant != AudioVariant.lite)
           const GuideLine('播放没有声音：该首没有音频文件，导入对应的音频包即可。'),
         const GuideLine('简谱或五线谱显示「暂无」：该首没有谱面图片，导入扫描图包即可。'),
-        const GuideLine('导入完成但内容没变：重启应用。'),
+        const GuideLine('导入完成但内容没变：稍等片刻界面会自动更新；若仍无变化，重启应用即可。'),
         const GuideLine('自检提示缺失或损坏：重新导入对应的数据包。'),
         if (variant == AudioVariant.full)
           const GuideLine('音频按钮点了没反应：该首只有一种音频，程序会给出提示。'),

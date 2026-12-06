@@ -4,6 +4,29 @@
 
 ## 当前
 
+- **2026-12-06 手动走查四项（已实现，待真机复验）**：
+  ① **安装页「开发者未验证」**——APK 内加开发者信息**无法**通过验证（系统按「包名 + 签名证书
+  指纹」比对平台登记记录）；新增 `docs/Android/DEVELOPER_VERIFICATION.md`（结论 / 影响 /
+  登记步骤 / 当前证书指纹 `39D686F0…CBCE131`）+ `tools/print_signing_cert.ps1`（取指纹，
+  已实跑通过）。
+  ② **删除「导入完整素材（选择目录）」SAF 通道**（`lib/platform/media_import.dart` 删除、
+  Kotlin `echohymn/import` 通道 + `androidx.documentfile` 依赖移除），设置页只留
+  **单一「数据导入」**；类别由包内清单 `kind` **自动识别**（无清单回退文件名并集），
+  结果按类别回报「扫描图 / 钢琴音频 / 人声音频 N 个」。
+  ③ **素材自检丰富化**：保留全量核对，新增**按类型三行**「完整 N 个 · 现有 N 个 · 缺失 N ·
+  损坏 N」（未导入显示「未导入」）；`verifyInstalled` 按 `path` **去重**（顺带收口 NG-13 计数虚高），
+  「现有」直接扫 `Hymn_Downloads` 实体文件。完整版口径：扫描图 948 / 钢琴 474 / 人声 474。
+  ④ **谱面去掉 ＋/－ 浮层按钮**（双指捏合 / 单指拖动 / 双击复位保留）；歌词字号
+  **8 级 → 6 档**（80/100/125/150/175/200%，端点置灰，旧值吸附）→ `lib/theme/lyric_scale.dart`。
+  验证：`flutter analyze` 0 / `flutter test` **102/102**（新增 `test/lyric_scale_test.dart` 5 条）/
+  Kotlin `:app:compileLiteReleaseKotlin` BUILD SUCCESSFUL；手册（Android 9/10 节口径不变）与
+  测试脚本（I03/I04/J01/J05/F06）已跟随；**模拟器 e2e 已跑**（自建 lite x64 包）：
+  `I03 / I04 / F05 / F06` → OK 4/4；自造 `scores-smoke.zip`（清单 `kind=scores`）`J01` → 导入 2 / 丢弃 0
+  （日志「数据导入结束：扫描图」）**OK**；`J05` → 已校验 2 / 正常 2 / 0 / 0 = 设备文件 2 **OK**；
+  清空数据后 `I04` → 0 文件 +「暂无导入记录」+ 三类「未导入」**OK**（设备已复原 lite）。
+  另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
+  导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
+  截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
 - **版本**：`pubspec 1.9.13+14`（2026-12-06 封板）；tag `android-v1.9.0-phone` … `android-v1.9.12-phone` + **`v1.9.13`（桌面/封板，指向 `e6e3a31`——含用户手册同步）**
 - **release 主体**：`release/android/echohymn_android_20261206-140219_cffaa56/EchoHymn-full-v1.9.13-cffaa56.apk` —— **54.2 MB**（程序 + 数据库，无素材；与 `e6e3a31` 产物 SHA256 相同，docs-only 提交不改变 APK）
 - **installer（Android，2026-12-06 v1.9.13 封板）**：`installer/output/android/` —— `EchoHymn-v1.9.13.apk`（**54.2 MB**，取自 `cffaa56`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
@@ -151,13 +174,13 @@
 | --- | --- |
 | 素材分发 | **主体 APK（无素材）+ installer 数据包**：扫描图 / 人声 / 钢琴，各拆 `0-237` 与 `238-474`（每包 <2 GB） |
 | UI 形态 | **运行时能力检测**（首启按前十首）→ full / piano / vocal / lite；不再用 Gradle flavor 区分 UI |
-| 导入入口 | 首启引导页 + 设置「数据导入（压缩包）」；SAF 选 zip → Kotlin 流式解压 |
+| 导入入口 | **仅设置「数据导入」单一入口**（2026-12-06；首启无独立引导页）；SAF 选 zip → Kotlin 流式解压，**类别按清单 `kind` 自动识别** |
 | 导入规则 | 只接受 `Hymn_Downloads/<目录>/<编号>_<类型>.<ext>` 且类别匹配；规则外**丢弃不落盘**；同名**覆盖**；目录**自动创建** |
-| 完整性 | zip 首条目 `ECHOHYMN-MANIFEST.json`（逐文件 sha256）→ 导入时逐文件校验；设置「素材自检」全量核对 |
+| 完整性 | zip 首条目 `ECHOHYMN-MANIFEST.json`（逐文件 sha256）→ 导入时逐文件校验；设置「素材自检」全量核对（**按 path 去重**）+ **按类型分列**（扫描图 948 / 钢琴 474 / 人声 474） |
 | full 音频口径 | **鋼琴版 + 人聲版**（合唱类不打包；仅 `3`/`389` 四部合唱版作人声版替代音源） |
 | 替代规则 | piano 1 首（`249`→人聲版）；vocal 11 首（`3`/`389`→四部合唱、9 首→鋼琴）；`substitutionOrder` 按变体优先级 |
 | lite | **基础读谱形态**：无播放条、不请求通知权限、无播放通知（**允许插件空/就绪媒体会话 `state=NONE`**，2026-12-01 口径放宽）；底部为 **28dp 浏览条**（上一首 / 当前诗歌 / 下一首）。**导入什么素材就开放什么能力**（鋼琴→piano / 人聲→vocal / 两者→full） |
-| 歌词页（2026-11-18） | 移动端**不显示诗歌名称**；字号按**折行后高度**填满；右上角 `A− / A+` 字号缩放（0.8~2.0，`state.json.lyricScale`）；翻页条紧凑（32dp） |
+| 歌词页（2026-11-18 / 2026-12-06） | 移动端**不显示诗歌名称**；字号按**折行后高度**填满；**顶部工具行右端** `A− / A+` 字号缩放（**6 档** 80/100/125/150/175/200%，`state.json.lyricScale`，端点置灰）；翻页条紧凑（32dp）；**谱面（简谱/五线谱）无 ＋/－ 按钮**，只用手势（双指捏合 / 单指拖动 / 双击复位） |
 | 源考 | 移动端宽度**除以字号系数**（不超屏）；正文 14×scale、标题 15×scale（字号档差异明显） |
 | 曲谱模式 | **仅 Windows**；Android/iOS 无按钮，残留 `score` 状态回退歌词 |
 | 桌面 | 固定构建期变体（full）；Windows 功能零改动 |
@@ -230,7 +253,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-06_11-57-11.md`（左栏恢复锚点回归修复 + 单 APK / 缺素材提示口径确认）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-06_15-32-41.md`（手动走查四项：开发者验证口径 / 数据导入合并+自动识别 / 自检按类型 / 谱面去＋－与字号 6 档）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行
