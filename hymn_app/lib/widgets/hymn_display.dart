@@ -1047,22 +1047,29 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// 内容区顶部工具行（2026-12-06 用户选择「方案 B」）
   ///
   /// 布局：左 = 翻页条「‹ 第 N / M 节 ›」（多页才出现）；右 = Android 歌词字号 A− / A+。
+  /// **2026-12-06 二次修正**：桌面（Windows）没有字号按钮 → 翻页条**居中显示**；
+  /// Android 有右侧字号按钮 → 保持「翻页条靠左 + 字号靠右」。
+  ///
   /// **独立占位在内容之上**，不再以 overlay 浮在歌词/曲谱上 → 字号调到「大号/最大」
   /// 也不会遮挡；曲谱的 `LayoutBuilder` 因此拿到更小的 `maxHeight`，
   /// `JianpuGridView` 自动按剩余高度排版，无需任何手工补偿。
   Widget _buildContentToolbar({int? pageCount, bool showLyricScale = false}) {
+    final nav = (pageCount != null && pageCount > 1)
+        ? _buildPageNav(pageCount, compact: true)
+        : null;
     return Container(
       height: _contentToolbarHeight,
       color: AppColors.lyricsBg,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          if (pageCount != null && pageCount > 1)
-            _buildPageNav(pageCount, compact: true),
-          const Spacer(),
-          if (showLyricScale) _buildLyricToolbar(),
-        ],
-      ),
+      child: showLyricScale
+          ? Row(
+              children: [
+                if (nav != null) nav,
+                const Spacer(),
+                _buildLyricToolbar(),
+              ],
+            )
+          : Center(child: nav ?? const SizedBox.shrink()),
     );
   }
 
@@ -1324,14 +1331,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
     final clusterW =
         _pagingBtnWidth + (showVoices ? _voiceBtnWidth + _clusterGap : 0.0);
     // v1.5.0 方案 B（音量百分比与上一首重叠的结构性根治）+ 2026-12-06 扩展：
-    // 单一 Row 镜像结构——左 Expanded(音量 + **与右簇等宽的空占位**) / 中按钮组(固定) /
-    // 右固定宽簇(👥 + 自动/手动)。左右两侧占位宽度完全相同 → 中间播放按钮组仍几何居中
-    // （👥 显隐、自动/手动态都不影响）。
+    // **左右两侧都用 Expanded（各占 1 份剩余宽）** → 中间播放按钮组严格居中；
+    // 左区内部：音量控件（可伸缩）+ 与右簇等宽的空占位；右区内部：固定宽簇**右对齐**。
+    // （2026-12-06 二次修正：此前右侧用固定宽 SizedBox 吸收剩余宽 → 播放按钮组整体右偏，
+    //   用户截图反馈「组合按钮没有居中」。）
     return Row(
       children: [
-        // 左配重：**Android/iOS 不显示音量控件**（2026-10-28 用户要求：
+        // 左区：**Android/iOS 不显示音量控件**（2026-10-28 用户要求：
         // 四个变体都不要音量调节按钮与音量图标 —— 手机用系统音量键即可）。
-        // 桌面保留音量滑轨；移动端用等宽空占位，保证中间按钮组仍绝对居中。
+        // 桌面保留音量滑轨；移动端用空占位，保证中间按钮组仍绝对居中。
         Expanded(
           child: Row(
             children: [
@@ -1340,7 +1348,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
                     ? const SizedBox.shrink()
                     : _buildVolumeControl(),
               ),
-              // 镜像配重：与右侧按钮簇等宽（保持中间按钮组居中）
+              // 镜像配重：与右侧按钮簇等宽（使音量区与右簇左右对称）
               SizedBox(width: clusterW),
             ],
           ),
@@ -1379,9 +1387,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
           tooltip: '下一首',
           onPressed: () => widget.audio.playNext(),
         ),
-        // 右簇：👥（全量音频版且有多个可播人声版本）→ 自动/手动（最右）
-        SizedBox(
-          width: clusterW,
+        // 右区：与左区**等分**，内部右对齐固定宽簇
+        // 👥（全量音频版且有多个可播人声版本）→ 自动/手动（最右）
+        Expanded(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [

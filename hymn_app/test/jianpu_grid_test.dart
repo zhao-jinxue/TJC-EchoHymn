@@ -604,10 +604,13 @@ void main() {
         home: Scaffold(
           body: JianpuGridView(
             score: score,
-            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 1800),
+            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 700),
           ),
         ),
       ));
+      // 说明（2026-12-06）：高度收紧到 700 后「条件折行」不会启用
+      // （折行只会把总高翻倍、字号反被压小）→ 本用例校验的是**单段版式**的
+      // 「同列同 x」不变量；折行版式的判据见下面两个用例。
 
       // 渲染成功 + 内容齐全
       expect(find.text('普'), findsOneWidget);
@@ -629,6 +632,53 @@ void main() {
 
       // 小节线由自绘容器绘制：块内 8 条（2 组 × 4 列）
       expect(score.blocks.first.bars.length, 8);
+    });
+
+    test('折行切片：按整小节对齐 + 尾巴均衡（避免 15+5 这类极短尾）', () {
+      final db = sqlite3.open(dbFile!.path);
+      final score = loadScore(db, '9');
+      db.dispose();
+      final block = score.blocks.first;
+      final segs = JianpuGridView.barAlignedSegments(block, 20);
+      expect(segs.length, greaterThan(1));
+      expect(segs.first.$1, 0);
+      expect(segs.last.$2, block.colCount);
+      for (var i = 1; i < segs.length; i++) {
+        expect(segs[i].$1, segs[i - 1].$2, reason: '各段必须首尾衔接');
+      }
+      for (final s in segs) {
+        expect(s.$2 - s.$1, lessThanOrEqualTo(20), reason: '每段不超过 20 列');
+      }
+      // 均衡（用户 2026-12-06「折行观感」）：每段至少 45% × 20 = 9 列
+      for (final s in segs) {
+        expect(s.$2 - s.$1, greaterThanOrEqualTo(9),
+            reason: '段长 ${s.$2 - s.$1} 过短（尾巴未均衡）');
+      }
+    });
+
+    test('桌面条件折行：只在字号变大时启用，否则保持整行', () {
+      final db = sqlite3.open(dbFile!.path);
+      final score = loadScore(db, '9');
+      db.dispose();
+      double rowEm(JianpuRowKind k, int gap) => switch (k) {
+            JianpuRowKind.note => 1.34 * JianpuGridView.noteFontEmFor,
+            JianpuRowKind.markUp => 0.50 * JianpuGridView.noteFontEmFor,
+            JianpuRowKind.markDown => 0.58 * JianpuGridView.noteFontEmFor,
+            JianpuRowKind.lyric => JianpuGridView.lyricFontEmFor * 1.7,
+            JianpuRowKind.blank => 0.30,
+          };
+      final cols = score.blocks.first.colCount;
+      final baseline = 880 / cols;
+      // 高度充裕 → 折行把槽宽从 ≈35.2 提到 43+（字号 +24%）→ 采用
+      final (slot, per) =
+          JianpuGridView.fitByFontSize(score, 880, 1780, const [1, 1], rowEm);
+      expect(slot, greaterThan(baseline), reason: '折行必须让槽宽（字号）变大');
+      expect(per, lessThan(cols), reason: '每行列数必须少于整块列数');
+      // 高度紧张 → 折行只会把字压小 → 返回 (0,0) 保持整行版式
+      final (slot2, per2) =
+          JianpuGridView.fitByFontSize(score, 880, 680, const [1, 1], rowEm);
+      expect(slot2, 0);
+      expect(per2, 0);
     });
 
     testWidgets('按节显示：只保留该节歌词行（谱行不随节变化）', (tester) async {

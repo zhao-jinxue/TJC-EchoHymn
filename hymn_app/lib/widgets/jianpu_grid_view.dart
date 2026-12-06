@@ -51,21 +51,12 @@ class JianpuGridView extends StatelessWidget {
   /// 底部留白：同样 10（原 52 是为旧翻页条预留，现曲谱页无翻页条压底）
   static const double padBottom = 10;
 
-  /// **记谱字号系数（相对槽宽 = 拍点间距）** —— 2026-10-13 定稿 **0.50**。
+  /// **记谱字号系数（相对槽宽 = 拍点间距）** —— 桌面 **0.60**（2026-12-06 由 0.50 提高）
   ///
-  /// **论证（字形墨迹度量 + 快照像素实测）**：
-  /// - 印刷记谱字体数字字形墨迹高 ≈ **0.345 em**（`lib/data/jianpu_metrics.dart`：
-  ///   1~7 码位为 0.335~0.367 em）；楷体汉字墨迹高 ≈ **0.766 em**；
-  /// - 修订前：记谱字号 = 1.0 × 槽宽、歌词字号 = 0.54 × 槽宽
-  ///   → 音符墨迹 **0.345** 槽宽 vs 歌词墨迹 **0.414** 槽宽 = **83 %**
-  ///   （快照实测 15 px vs 18 px）→ 视觉上「和歌词一样大」，歌词显小；
-  /// - 用户先要求「记谱 ≈ 歌词的一半」→ 取 0.60（比值 51 %）；**同日再要求「记谱再小」→ 0.50**
-  ///   （音符墨迹 0.172 槽宽 = 歌词墨迹的 **42 %**）；
-  /// - **对齐不受影响**：变的是「每列内字形多大」，列宽（拍点间距）与歌词字号都没动，
-  ///   同列 = 同拍点的对齐关系完全保持；歌词字宽 ≈ 1 em 歌词字号必须 ≤ 1 列宽，
-  ///   所以歌词不能再放大、只能把记谱字形缩小 —— 这就是本系数存在的理由。
-  /// - 继续调整口径：`0.45 → 38 %`、`0.40 → 34 %`（只改这一个常量）。
-  static const double noteFontEm = 0.50;
+  /// 历史：2026-10-13 定稿 0.50（「记谱 ≈ 歌词的一半」，按字形墨迹 42%）。
+  /// 2026-12-06 用户反馈「曲谱模式歌词明显小于歌词模式」→ 与歌词系数同步上调：
+  /// 记谱 0.50 → 0.60、歌词 0.54 → 0.78，保持「记谱 ≈ 歌词墨迹 4 成」的比例不变。
+  static const double noteFontEm = 0.60;
 
   /// 音符上方记号行（相对**记谱字号**）
   static const double markUpEm = 0.50;
@@ -79,8 +70,13 @@ class JianpuGridView extends StatelessWidget {
   /// 空行
   static const double blankEm = 0.30;
 
-  /// 歌词字号 = 0.54 × S（印刷实测 0.50 × S，略放大以适配屏幕）—— 本次不改
-  static const double lyricFontEm = 0.54;
+  /// 歌词字号 = **0.78 × S**（2026-12-06 由 0.54 提高）
+  ///
+  /// 桌面原来沿用印刷本口径 0.54 × S，实测（第 1 首，可用宽 658dp / 20 列）
+  /// 只有 35.5sp，而歌词模式正文 ≈ 59sp（仅 60%），用户反馈「差距太大」。
+  /// 上限仍受列宽约束（汉字宽 ≈ 1 em ≤ 1 列），因此 0.78 + 下面的「按列距放大」
+  /// 与「条件折行」共同把字号提上来。
+  static const double lyricFontEm = 0.78;
   static const double lyricRowEm = lyricFontEm * 1.7;
 
   /// 块间距（CSV 的 `K` = 换表处）
@@ -174,12 +170,13 @@ class JianpuGridView extends StatelessWidget {
         totalH += slots[bi] * _rowEm(row.kind, lyricGaps[bi]);
       }
     }
-    if (totalH > availH && totalH > 0 && !_isMobile) {
+    if (fitSlot <= 0 && totalH > availH && totalH > 0 && !_isMobile) {
+      // 兜底：折行求解失败（fitSlot=0，桌面整行版式）且内容超高 → 整体等比收缩
       final k = availH / totalH;
       for (var i = 0; i < slots.length; i++) {
         slots[i] = (slots[i] * k).clamp(minSlot, maxSlotFor);
       }
-    } else if (totalH > 0 && totalH < availH && _growToFill) {
+    } else if (fitSlot <= 0 && totalH > 0 && totalH < availH && _growToFill) {
       // 内容不足一屏：**放大填满**（`maxGrowScale` 现为 1.0 = 关闭，2026-10-25
       // 用户要求"一行完整显示"后回退；此处保留结构以便将来重开）
       final k = (availH / totalH).clamp(1.0, maxGrowScale);
@@ -209,7 +206,8 @@ class JianpuGridView extends StatelessWidget {
           lyricColGap: lyricGaps[bi],
         );
         if (si == 0 && bi > 0 && visible[bi].isNotEmpty) {
-          children.add(SizedBox(height: slots[bi] * blockGapEm));
+          // 块间距用**实际生效的槽宽**（fitSlot>0 时 slots[] 已被绕过）
+          children.add(SizedBox(height: segSlot * blockGapEm));
         }
         for (final row in visible[bi]) {
           children.add(_buildRow(
@@ -294,6 +292,11 @@ class JianpuGridView extends StatelessWidget {
     var start = 0;
     while (start < block.colCount) {
       final limit = start + maxCols;
+      if (limit >= block.colCount) {
+        // 最后一段：整段收尾
+        segs.add((start, block.colCount));
+        break;
+      }
       var end = -1;
       // 取「不超过 limit 的最后一根小节线」作为断点
       for (final b in sorted) {
@@ -310,7 +313,21 @@ class JianpuGridView extends StatelessWidget {
       } else {
         // **小节线归入本段末尾**（行尾有 `|` 收尾，符合印刷本与参考 APK 观感），
         // 下一段从 end+1 开始（该列的小节线不再重复绘制）
-        final segEnd = end + 1 > block.colCount ? block.colCount : end + 1;
+        var segEnd = end + 1 > block.colCount ? block.colCount : end + 1;
+        // **均衡尾巴**（2026-12-06）：贪心切会切出 15+5 这类极短尾巴 → 观感差；
+        // 若剩余不足 45%，把断点前移到更早的小节线，让两段长度接近（如 10+10）。
+        final minLen = (maxCols * 0.45).ceil();
+        final tail = block.colCount - segEnd;
+        if (tail > 0 && tail < minLen) {
+          for (final b in sorted) {
+            if (b <= start || b > end) continue;
+            final cand = b + 1;
+            if (cand - start < minLen) continue;
+            if (block.colCount - cand < minLen) continue;
+            segEnd = cand;
+            break; // 取最早的合格断点 → 尾巴尽量长
+          }
+        }
         segs.add((start, segEnd));
         start = segEnd;
       }
@@ -396,16 +413,24 @@ class JianpuGridView extends StatelessWidget {
   /// 内容略超一屏时允许小幅滚动（不会是多屏）。
   static const double _fullPageSlack = 1.42;
 
-  /// **按用户 2026-10-28 定稿的优先级算法**求「字号 + 折行」：
+  /// **求「字号 + 折行」的平衡点（桌面 / 移动统一算法，2026-12-06 扩展桌面）**
   ///
-  /// 1. 先按基准 18sp（[_minLyricSp]）算每行列数；
-  /// 2. 需要折行就折行（按整小节）；
-  /// 3. **全页优先**：逐步放大字号，只要总高 ≤ 可用高（不滑动）就继续放大；
-  /// 4. 若放大到必须滑动，**最多允许超出「一行歌词」的高度**
-  ///    （⇒ 首屏能看到最后一行简谱，往下滑一点就能看到全部歌词）；
-  /// 5. 返回最终采用的槽宽（字号 = 槽宽 × 歌词系数）。
+  /// 1. 从「最小字号」起步，逐步放大（移动端基准 18sp；桌面从 10sp 起，不设下限）；
+  /// 2. 每档字号 → 槽宽 = `sp ÷ 歌词系数` → 每行列数 = `可用宽 ÷ 槽宽`（按整小节折行）；
+  /// 3. 逐块累加**真实行高**（`rowEm` 由视图提供，桌面/移动各自的系数）；
+  /// 4. 取「总高仍放得下」的最大字号：移动端允许超出一行歌词（"滑一点看全"），
+  ///    桌面**严格一屏**（0 溢出，避免最后一行被裁）；一旦放不下就停止
+  ///    （字号随行数增加必然单调上升）；
+  /// 5. 返回 `(槽宽 slot, 每行列数 perCols)`。
   ///
-  /// 返回 `(槽宽 slot, 每行列数 perCols)`；桌面返回 `(0, 0)`（不折行、原版式）。
+  /// **桌面为什么要折行**（2026-12-06 用户反馈「曲谱歌词比歌词模式小一半」）：
+  /// 桌面原为「整块一行（印刷本口径）」，字号被"块内列数"卡死（如 20 列 → 槽宽 32.9dp）；
+  /// 现允许按整小节折行，只要折行能让字号变大：
+  /// - 高度有富余（短诗/1~2 块）→ 折 2 段可把字号提到接近 2 倍（甜点）；
+  /// - 高度已被用满（长诗/多块）→ 折行会让总高翻倍、字号反被压回 → 本函数自然不选折行；
+  /// 因此**"3 行变 6 行反而更小"的情况不会被采用**（用户 2026-12-06 的顾虑）。
+  ///
+  /// 返回 `(0, 0)` = 保持原「整块一行」版式（折行没有收益）。
   static (double, int) fitByFontSize(
     JianpuScore score,
     double availW,
@@ -414,11 +439,24 @@ class JianpuGridView extends StatelessWidget {
     double Function(JianpuRowKind kind, int colGap) rowEm, {
     List<List<JianpuRow>>? visibleRows,
   }) {
-    if (!_isMobile || score.blocks.isEmpty) return (0, 0);
+    if (score.blocks.isEmpty) return (0, 0);
+    // 基准歌词系数：桌面 0.78 / 移动 0.88（与渲染同一口径）
+    final em = lyricFontEmFor;
+    final startSp = _isMobile ? _minLyricSp : 10.0;
+    // **桌面基线**：整块一行（现状版式）下「最密块（列数最多）」的槽宽。
+    // 折行方案只有**比它更大**时才采用 —— 保证「折行后字号一定变大或不变」，
+    // 绝不会出现用户担心的「3 行变 6 行反而更小」（2026-12-06）。
+    var baselineSlot = double.infinity;
+    for (final block in score.blocks) {
+      final cols = block.colCount > 0 ? block.colCount : 1;
+      final s = (availW / cols).clamp(minSlot, maxSlotFor);
+      if (s < baselineSlot) baselineSlot = s;
+    }
     var bestSlot = 0.0;
     var bestPer = 0;
-    for (var sp = _minLyricSp; sp <= 96; sp += 1) {
-      final slot = sp / 0.88; // 基准歌词系数 0.88
+    for (var sp = startSp; sp <= 96; sp += 1) {
+      final slot = sp / em;
+      if (slot > maxSlotFor + 0.001) break; // 槽宽上限（桌面 72 / 移动 320）
       final perCols = (availW / slot).floor();
       if (perCols < 2) break;
       var h = 0.0;
@@ -435,9 +473,10 @@ class JianpuGridView extends StatelessWidget {
         h += segH * segs.length;
         if (bi > 0) h += slot * 0.55; // blockGapEm
       }
-      // 允许的超出量 = 一行歌词的高度（"往下滑一点看到全部歌词"）
-      final oneLyricLine = slot * (0.88 * 1.7);
-      if (h <= availH + oneLyricLine) {
+      // 允许的超出量：移动端 = 一行歌词高（"滑一点看全"）；
+      // 桌面 = 0（严格一屏，避免曲谱页出现被裁的最后一行）
+      final slack = _isMobile ? slot * (em * 1.7) : 0.0;
+      if (h <= availH + slack) {
         bestSlot = slot;
         bestPer = perCols;
       } else {
@@ -445,11 +484,14 @@ class JianpuGridView extends StatelessWidget {
       }
     }
     if (bestSlot <= 0) {
+      if (!_isMobile) return (0, 0); // 桌面：折行无收益 → 保持整行版式
       const slot = _minLyricSp / 0.88;
       var per = (availW / slot).floor();
       if (per < 2) per = 2;
       return (slot, per);
     }
+    // 桌面：折行必须真的把字号做大（> 现状最密块的槽宽），否则保持原版式
+    if (!_isMobile && bestSlot <= baselineSlot + 0.01) return (0, 0);
     return (bestSlot, bestPer);
   }
 
@@ -552,14 +594,19 @@ class JianpuGridView extends StatelessWidget {
     return gap == (1 << 30) ? 1 : gap;
   }
 
-  /// 歌词字号系数（相对槽宽）：列距越大字越大，上限 2.6 em（防个别稀疏块字过大）
+  /// 歌词字号系数（相对槽宽）：**按列距动态放大**（2026-12-06 起桌面同样启用）
   ///
-  /// **仅移动端启用动态放大**：桌面版式（印刷本口径）保持原 `lyricFontEm` 不变，
-  /// 否则桌面歌词会被放大数倍、破坏 golden 基准。
+  /// - 密集歌词（每列一个字，列距 1）：桌面 0.78 / 移动 0.88（各自的基准系数）
+  /// - 稀疏歌词（一个字跨 2~N 列）：`列距 × 0.92`，上限桌面 **2.2 em** / 移动 2.6 em
+  ///   —— 汉字字宽 ≈ 1 em 必须 < 列距，所以放大到「刚好填满列距」，
+  ///   既不与相邻音节重叠，又让「歌词短的小节」字明显更大（用户 2026-12-06 诉求）。
+  ///
+  /// 桌面原先固定 0.54（印刷本口径）→ 短歌词小节仍然很小；现在同样随列距放大。
   double _lyricEm(int colGap) {
-    if (!_isMobile) return lyricFontEm;
-    if (colGap <= 1) return lyricFontEmFor;
-    return (colGap * 0.92).clamp(lyricFontEmFor, 2.6);
+    final base = lyricFontEmFor;
+    if (colGap <= 1) return base;
+    final cap = _isMobile ? 2.6 : 2.2;
+    return (colGap * 0.92).clamp(base, cap);
   }
 
   /// 行高（em：音符/记号行相对**记谱字号**；歌词/空行相对槽宽）
@@ -943,16 +990,14 @@ class _Metrics {
 
   double get barW => (noteSize * 0.075).clamp(1.0, 3.5);
 
-  /// **歌词字号** = 槽宽 × 动态系数（列距越大字越大，见 `_lyricEm`）。
-  /// 上限 56：移动端稀疏块可达 2.6 em × 40dp ≈ 104，需限制在可读范围。
-  /// **桌面保持原口径**（`lyricFontEm`，不随列距放大）。
+  /// **歌词字号** = 槽宽 × 动态系数（列距越大字越大，见 `_lyricEm`，桌面/移动同一口径）。
+  /// 上限 56：稀疏块可达 2.2 em × 60dp ≈ 132，需限制在可读范围。
   double get lyricSize {
-    if (!JianpuGridView._isMobile) {
-      return (slot * JianpuGridView.lyricFontEm).clamp(8.0, 46.0);
-    }
     final em = lyricColGap <= 1
         ? JianpuGridView.lyricFontEmFor
-        : (lyricColGap * 0.92).clamp(JianpuGridView.lyricFontEmFor, 2.6);
+        : (lyricColGap * 0.92)
+            .clamp(JianpuGridView.lyricFontEmFor,
+                JianpuGridView._isMobile ? 2.6 : 2.2);
     return (slot * em).clamp(8.0, 56.0);
   }
 
