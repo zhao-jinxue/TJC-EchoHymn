@@ -14,7 +14,7 @@
 
     产物布局（互不覆盖）：
       release\windows\echohymn_win_<时间戳>_<sha>\        桌面包（exe + data/）
-      release\android\echohymn_android_<时间戳>_<sha>\    4 变体 APK + SHA256SUMS + BUILD-INFO
+      release\android\echohymn_android_<时间戳>_<sha>\    单一主体 APK + SHA256SUMS + BUILD-INFO
       release\ohos\                                       OpenHarmony 预留（暂不产出）
 
     **installer（Inno Setup 安装包）不在此流程内**：仅在定版本打 tag 后由

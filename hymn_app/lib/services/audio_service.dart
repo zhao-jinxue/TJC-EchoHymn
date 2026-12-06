@@ -464,6 +464,32 @@ class AudioService {
       );
       return;
     }
+    // 本地文件存在性校验（2026-12-06）
+    //
+    // Android 主体 APK 不带素材，且**允许只导入少量音频**（首启按前十首探测形态）。
+    // 此时 DB 里仍有全部版本的相对路径，但文件不存在 —— 直接交给播放器只会得到
+    // 平台异常原文（如 `Source error`）。这里提前判定，给出明确原因
+    // （界面 SnackBar：「音频加载失败：音频源文件不存在」），
+    // 播放失败不影响其它功能（列表/歌词/读谱照常可用）。
+    if (!abs.startsWith('http://') && !abs.startsWith('https://')) {
+      var fileExists = false;
+      try {
+        fileExists = File(abs).existsSync();
+      } catch (_) {
+        fileExists = false;
+      }
+      if (!fileExists) {
+        lastError = '音频源文件不存在';
+        _emitStatus(PlayerStatus.error);
+        LogService.instance.error(
+          LogTag.play,
+          '播放失败：第 ${hymn.hymnNumber} 首《${hymn.title}》音频源文件不存在',
+          detail: '音频版本: $audioVersion\n文件路径: $abs\n'
+              '（素材未导入或只导入了部分素材，请在「设置 → 数据导入」补充）',
+        );
+        return;
+      }
+    }
 
     LogService.instance.info(
       LogTag.play,

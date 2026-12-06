@@ -193,7 +193,6 @@ adb shell am force-stop com.echohymn.app.lite   # 冷启动 → 确认 full
 | **J07** | 6 包导完后重启 | **形态=`full`**：出现「钢琴 / 人声」双按钮；日志 `钢琴=true / 人声=true → full` | ✅ | OK（冷启动 → full + 双按钮） | 本版判定项（`Case_J07` 按 `-Round full` 取双按钮口径） |
 | J08 | 导入前后文件数 | 增量 = 6 包条目总数（去 6 个 manifest） | ⛔ | OK（find 实测 1886，与理论一致） | 确定性证据 |
 
-
 ### K. 播放与媒体会话（**本版核心：双音源切换**）
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
@@ -309,4 +308,3 @@ adb logcat -d | Select-String 'RenderFlex overflowed|FATAL EXCEPTION|ANR in com.
 | 导入证据 | 6 包导入对话框截图 + 每包耗时 + 文件数前后值 |
 | 状态回填 | `docs/Android/STATE.md`（full 轮次 + 阻塞表） |
 | 会话日志 | `docs/sessions/<YYYY-MM>/<会话开始时间>.md` |
-

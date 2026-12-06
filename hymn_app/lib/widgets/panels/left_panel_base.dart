@@ -9,6 +9,28 @@ import '../../services/app_state_service.dart';
 import '../../services/log_service.dart';
 import '../../services/sqlite_repository.dart';
 
+/// 恢复锚点 → 面板自身列表内的定位下标
+///
+/// 规则与 `HymnListPanel.restoreSaved` 的历史修复（G11）保持一致：
+/// 1. **当前正在播放的诗歌确实在该列表里** → 用它的位置。用户最终留下的播放
+///    状态最可靠，也保证「切走栏目再切回」时高亮行就是正在播的那首；
+/// 2. 否则退回锚点里的播放列表位置索引（`AppState.playlistIndex`）；
+/// 3. 都不可用 → 返回 `-1`（调用方按 `0` 处理）。
+///
+/// 纯函数（不依赖 DB / State），便于单测。
+int resolveRestoreIndex(
+  List<Hymn> hymns,
+  Hymn? playing, {
+  int anchorIndex = -1,
+}) {
+  if (playing != null) {
+    final i = hymns.indexWhere((h) => h.id == playing.id);
+    if (i >= 0) return i;
+  }
+  if (anchorIndex >= 0 && anchorIndex < hymns.length) return anchorIndex;
+  return -1;
+}
+
 /// 播放回调：面板内点击播放后通知 HomeScreen 保存状态
 class PlaybackEvent {
   final List<Hymn> contextList;

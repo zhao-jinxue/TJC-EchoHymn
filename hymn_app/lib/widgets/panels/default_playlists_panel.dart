@@ -106,6 +106,9 @@ class _DefaultPlaylistsPanelState
   }
 
   /// 按锚点恢复：展开对应二级目录并滚动到当前诗歌
+  ///
+  /// 锚点由 `HomeScreen` 在**播放来源变化时实时刷新**，因此「切到别的栏目再切回
+  /// 默认歌单」会自动回到当前播放的二级目录（2026-12-06 回归修复）。
   @override
   void restoreSaved(AppState anchor) {
     if (anchor.subcategory.isEmpty) return;
@@ -122,10 +125,10 @@ class _DefaultPlaylistsPanelState
       if (h != null) hymns.add(h);
     }
     if (hymns.isEmpty) return;
-    final idx =
-        (anchor.playlistIndex >= 0 && anchor.playlistIndex < hymns.length)
-            ? anchor.playlistIndex
-            : 0;
+    // 当前播放歌曲优先（G11 口径），锚点索引兜底
+    final idx = resolveRestoreIndex(hymns, currentHymn,
+        anchorIndex: anchor.playlistIndex);
+    final target = idx < 0 ? 0 : idx;
     setState(() {
       _selectedSub = sel;
       _selectedHymns = hymns;
@@ -134,7 +137,7 @@ class _DefaultPlaylistsPanelState
     // 延后一帧等列表重建后再滚动
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      scrollToCurrent(_contentScroll, idx);
+      scrollToCurrent(_contentScroll, target);
     });
   }
 

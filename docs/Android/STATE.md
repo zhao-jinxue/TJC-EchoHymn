@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-05 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`41acc1a`（full 轮提示词）+ 本轮 `test(android): full 轮 …`
+**更新**：2026-12-06 ｜ **阶段**：**M5 发布（v1.9.12 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **最后提交**：`b40446c`（NG-13 决定不修）+ 本轮左栏恢复回归修复（未提交）
 
 ## 当前
 
@@ -89,7 +89,7 @@
 - **full 轮（2026-12-05，**本轮完成**）**：`AUDIO_VARIANT=full` x64 包（**55.6 MB**）→ 通道 A 导入 **6 包**（`导入 237×6 / 丢弃 0 / 失败 0`）
   → `files/Hymn_Downloads` **1886**（= 938 音频 + 948 扫描图；6 包条目 1896 − 10 同名）；冷启动
   `抽样 10 首：钢琴=true / 人声=true / 扫描图=true → full`；脚本主批 41 条 **OK 43 / NG 1（J05）**（1811 s）+ `L03/J07` OK
-  + H/I 补跑；手工 22 条 **OK 21 / N/A 1（K05）** → 报告 `hymn_app/test/android/reports/FULL_UI_TEST_REPORT_2026-12-05.md`
+  - H/I 补跑；手工 22 条 **OK 21 / N/A 1（K05）** → 报告 `hymn_app/test/android/reports/FULL_UI_TEST_REPORT_2026-12-05.md`
   （含 `…_auto.md` / 6 份 `…_J01_*.md` / `…_J05_recheck.md` / `…_HI_retest.md` / `…_I_retest.md`）；
   关键结论：**411dp 双按钮 / 320dp 合并按钮循环、版本偏好传播（C07）、切版本后通知元数据更新（K14）、
   `👥` 全程不出现、全程无「（替代音频）」、K04 通知链（PLAYING+FOREGROUND_SERVICE+渠道）、O08 息屏 soak** 全部通过。
@@ -98,11 +98,37 @@
   能力检测 + 标题无替代 + 无 `👥`）；`-Round full` 编排 → `L03,J07,J01,J04,J05`；`Case_J07` 增 full 分支；`Case_H04` 增音频形态分支；
   `Case_I01~I07` 与主循环增「断言前暂停（媒体键）」；`Case_I05` 章节数按形态取；`Case_J05` 超时 90 s → 600 s；
   `Case_J01` 增量加已知同名白名单（vocal-0-237=3 / vocal-238-474=7）；full 用例 12 组区间行展开（解析 91 条）
+- **左栏「恢复锚点」回归已修（2026-12-06，Windows + Android 共用代码）**：默认歌单二级目录播放后切到
+  「诗歌列表」再切回，**不再自动进入当前播放的二级目录** → 根因 = `HomeScreen._anchor` 只在 `_init()`
+  用启动快照构造一次、从不随播放来源刷新（切 Tab 时面板 State 被重建 → 用陈旧锚点 `restoreSaved`）。
+  修法：`_buildAnchor()/_refreshAnchor()`（值无变化保持同实例）+ 搜索页播放清空歌单来源 +
+  纯函数 `resolveRestoreIndex()`（当前播放曲优先）用于默认歌单 / 个人歌单 `restoreSaved`；
+  验证 `flutter analyze` 0 / `flutter test` **95/95**（新增 `test/restore_anchor_test.dart` 4 条）。
+  另：`playHymn` 播放前校验本地文件 → 缺素材提示「音频加载失败：音频源文件不存在」（原先只抛平台异常原文）。
+  **Windows 实机待用户复核**（「默认歌单二级目录播放 → 切诗歌列表 → 切回」）
+- **发布口径确认（2026-12-06）**：Android **只有一个发布 APK**（`publish_android.ps1` 默认 `-Variants @('full')`，
+  APK 无素材 54.2 MB / installer 内 56.7 MB），形态由运行时抽样**前十首**决定 lite/piano/vocal/full；
+  Gradle 的 4 个 flavor 仅用于测试自建包（`.piano/.vocal/.lite` 后缀可共存）。
+  注意：发布包按 `full` 构建 → lite 形态仍有空媒体会话（口径 2026-12-01 已放宽）；
+  只给前十首以外的曲目导音频仍判 lite（无播放条）
+- **播放条布局调整（2026-12-06，Windows 实机截图已验）**：Windows 全屏 +「大号」字号下，歌词/曲谱区右上角的
+  「自动/手动」浮层与下方小节条遮挡内容 → **「自动/手动」移入播放条最右侧**，多版本人声 `👥` 移到它**左侧**
+  （右簇固定宽 48+4+66，左侧加等宽镜像占位 → 播放按钮组仍严格居中）；Android 同一套代码同步（手机横屏紧凑行
+  `⏮▶⏭👥自动`；lite 无播放条 → 放 28dp 浏览条右端）。歌词页右上角只剩 Android 字号 A−/A+。
+  验证：`flutter analyze` 0 / `flutter test` **95/95** + 自建 release 实机截图
+  （`_shots/windows/playbar_new_2026-12-06.png` / `playbar_lyrics_2026-12-06.png`）。
+  **遗留**：小节切换条（第 N/M 节）仍是内容区底部浮层，大字号仍可能压最后一行 → 建议下一步同样迁入播放条
+- **翻页条移入顶部工具行（2026-12-06，方案 B，用户选择）**：小节切换条原为内容区底部 overlay（曲谱无预留 → 大字号压最后一行）→
+  改为内容区**顶部独立工具行 38dp**：左「‹ 第 N/M 节 ›」（多页才出现）+ 右 Android 字号 A−/A+（单页也显示）；
+  歌词页 `padBottom` 统一 24、`navReserve` 分叉删除；`JianpuGridView` 拿到的 `maxHeight` 自动变小 → 字号自适应，零遮挡。
+  验证：`flutter analyze` 0 / `flutter test` 95/95 + 自建 release 实机截图（曲谱 / 歌词两种模式，
+  `_shots/windows/toolbar_score_2026-12-06.png` / `toolbar_lyrics_2026-12-06.png`）。
+  **测试脚本已跟随口径**：`android_ui_action_test.ps1` 的 `Case_F03`（翻页条 vs 歌词块判据改为「不重叠」）、
+  `Get-LyricAreaMetrics`（歌词区上下边界改由「翻页条下沿 / 播放条上沿」决定）、`Get-LyricNodes` 下边界 0.84→0.90
 - **下一步（新会话建议）**：① 真机补验 `K05` 跨应用焦点抢占 + `NG-7` 冷启动五线谱 ANR；② `C08` 歌单队列 / `M04` 播放中杀进程 /
   `J03` 非法命名包 / `J06` 截断文件 / `I07`；③ 观察 1（特大字号使 411dp 版本栏降级为合并按钮）待定口径；
   **NG-13 已于 2026-12-06 决定不修**（自检计数按导入记录条目，属文案口径，不影响完整性结论）
 - 其他待办：真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」标题标记；Windows 实机复核 `👥`（数据齐全应原样）
-
 
 - **设备当前 = lite 已复原（2026-12-05 full 轮收尾）**：已删 `files/Hymn_Downloads` / `files/pack_manifests`（并清掉强杀残留的
   `state.json.*.tmp`）→ 冷启动 `抽样 10 首：钢琴=false / 人声=false / 扫描图=false → lite`；重装 `AUDIO_VARIANT=lite` x64 包（55.6 MB）；
@@ -197,7 +223,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-05_22-04-55.md`（full 轮：脚本/用例校准 + 6 包导入 + 41 条脚本 + 22 条手工 + NG-13）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-06_11-57-11.md`（左栏恢复锚点回归修复 + 单 APK / 缺素材提示口径确认）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行

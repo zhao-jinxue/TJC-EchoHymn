@@ -35,7 +35,8 @@
 - **目标平台**：Windows（已开发）+ Android（2026-09-11 立项，阶段 0 环境完成）+ OpenHarmony（占位）+ 苹果 iOS/macOS（占位）。Web 已移除。
 - **自动发布（多平台对齐）**：每次 git commit 到 master/main，post-commit 钩子后台执行 `tools/publish_all.ps1`
   → 同时产出 `release/windows/echohymn_win_<时间戳>_<sha>/`（桌面版）与
-  `release/android/echohymn_android_<时间戳>_<sha>/`（4 变体 APK + `SHA256SUMS.txt` + `BUILD-INFO.txt`），
+  `release/android/echohymn_android_<时间戳>_<sha>/`（**单一主体 APK**：程序 + 数据库、无素材；
+  形态由运行时素材检测决定 lite/piano/vocal/full，素材走 installer 数据包）＋ `SHA256SUMS.txt` + `BUILD-INFO.txt`，
   保证同一 commit 的 Windows / Android 产物对齐。提交后核对 `release/auto-release-summary.log`。
 - **installer（Inno Setup 安装包）不在 commit 流程内**：仅在定版本打 tag 后跑 `tools/build_installer.ps1`
   （+ `tools/verify_installer.ps1` 校验），产物在 `installer/output/`（不入库）。

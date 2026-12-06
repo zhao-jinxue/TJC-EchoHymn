@@ -780,7 +780,9 @@ function Get-LyricNodes {
     Get-Ui | Out-Null
     $si = Get-ScreenInfo
     $top = [int]($si.Height * 0.16)
-    $bottom = [int]($si.Height * 0.84)
+    # 2026-12-06：翻页条移入内容区**顶部工具行**后，歌词可用区向下延伸（不再被底部浮层截断）
+    # → 下边界由 0.84 放宽到 0.90（播放条自身的节点另有排除规则，不会被误判成歌词）
+    $bottom = [int]($si.Height * 0.90)
     $tabs = @(Get-TextNodeAt '^(诗歌列表|默认歌单|个人歌单)$')
     $drawerRight = 0
     if ($tabs.Count -ge 3) {
@@ -1529,15 +1531,28 @@ function Get-LyricAreaMetrics {
     $si = Get-ScreenInfo
     $topPx = 56 * $si.Density / 160
     $nav = @(Find-Ui '^第 \d+ / \d+ (节|页)')
-    $navTop = if ($nav.Count -gt 0) { ($nav | Measure-Object -Property Y -Minimum).Minimum } else { $si.Height * 0.86 }
     $block = Get-LyricBlock
     if (-not $block) { return $null }
-    $areaH = $navTop - $topPx
+    # 2026-12-06：翻页条从「内容区底部浮层」改为**顶部工具行** → 歌词区
+    #   上边界 = 翻页条下沿（无翻页条时 = 顶栏 + 版本栏 44dp）
+    #   下边界 = 播放/浏览条顶部（播放·暂停·上一首·下一首 节点最小 Y；兜底 90% 屏高）
+    $areaTop = if ($nav.Count -gt 0) {
+        ($nav | Measure-Object -Property Bottom -Maximum).Maximum
+    } else {
+        $topPx + 44 * $si.Density / 160
+    }
+    $ctl = @(Find-Ui '^(播放|暂停|上一首|下一首)$')
+    $areaBottom = if ($ctl.Count -gt 0) {
+        ($ctl | Measure-Object -Property Y -Minimum).Minimum
+    } else {
+        $si.Height * 0.90
+    }
+    $areaH = $areaBottom - $areaTop
     if ($areaH -le 0) { return $null }
     return [pscustomobject]@{
-        AreaTop = $topPx; AreaBottom = $navTop; AreaH = $areaH
-        TopGap = [math]::Round(($block.Top - $topPx) / $areaH * 100, 1)
-        BottomGap = [math]::Round(($navTop - $block.Bottom) / $areaH * 100, 1)
+        AreaTop = $areaTop; AreaBottom = $areaBottom; AreaH = $areaH
+        TopGap = [math]::Round(($block.Top - $areaTop) / $areaH * 100, 1)
+        BottomGap = [math]::Round(($areaBottom - $block.Bottom) / $areaH * 100, 1)
         Block = $block
         Nav = $(if ($nav.Count -gt 0) { $nav[0] } else { $null })
     }
@@ -1600,7 +1615,12 @@ function Case_F03 {
         Check ($hdp -le 40) "翻页条热区紧凑（节点高 $($nav[0].H)px ≈ ${hdp}dp ≤ 40dp）"
         $block = Get-LyricBlock
         if ($block) {
-            Check ($nav[0].Y -ge ($block.Bottom - 4)) "翻页条不压歌词（navTop=$($nav[0].Y) vs lyricBottom=$($block.Bottom)）"
+            # 2026-12-06：翻页条改到内容区顶部工具行 → 判据改为「与歌词块**不重叠**」
+            # （旧判据假定翻页条在歌词下方，navTop ≥ lyricBottom）
+            $navBottom = $nav[0].Y + $nav[0].H
+            $noOverlap = ($navBottom -le ($block.Top + 4)) -or
+                ($nav[0].Y -ge ($block.Bottom - 4))
+            Check $noOverlap "翻页条不压歌词（nav $($nav[0].Y)~$navBottom / lyric $($block.Top)~$($block.Bottom)）"
         }
     }
     $shot = Save-Shot 'F03'

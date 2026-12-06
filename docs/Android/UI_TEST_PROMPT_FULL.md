@@ -135,7 +135,6 @@ adb pull /data/data/com.echohymn.app.lite/files/logs/app_<设备日期>.log .
 - 最终 `素材自检` = 实测文件数、**缺失 0 / 损坏 0**。
 - 若某包 `规则外丢弃 > 0` → 记 NG（P1）并列出被丢弃文件名。
 
-
 ## 四、执行顺序建议
 
 1. **工单 0 先做**（脚本/用例校准）→ 否则 `L03` 不存在、区间行解析不到、`👥` 口径与实现相反。
@@ -187,4 +186,3 @@ adb pull /data/data/com.echohymn.app.lite/files/logs/app_<设备日期>.log .
 | 自动段 | `…_auto.md` / `…_J01_*.md`（脚本产出） |
 | 截图 | `_shots/android/full/<编号>.png`（含 320dp / 411dp 版本栏对照两张） |
 | 日志 | 设备 `files/logs/app_<日期>.log`；关键段本地副本 `_shots/android/full/*.log` |
-

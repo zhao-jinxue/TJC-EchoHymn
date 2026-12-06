@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Android 发布流水线：git commit 后自动构建 4 个变体 release APK 并整理产物。
+    Android 发布流水线：git commit 后自动构建**单一主体 APK** release 并整理产物。
 
 .DESCRIPTION
     由 tools\publish_all.ps1 调用（post-commit 钩子 → publish_all → 本脚本），
@@ -10,8 +10,9 @@
 
     行为：
       1. 仅当当前分支为 master/main 时才自动发布（避免特性分支误触发）
-      2. 逐变体构建：flutter build apk --release --flavor <v> --target-platform android-arm64
-         （变体 full / piano / vocal / lite，applicationId 后缀 .piano/.vocal/.lite）
+      2. 构建主体包：flutter build apk --release --flavor full --target-platform android-arm64
+         （2026-11-13 起**只打一个 APK**：APK 不含素材，UI 形态由运行时素材检测决定
+           lite / piano / vocal / full；piano/vocal/lite flavor 仅供测试自建包使用）
       3. 产物拷贝到 release\android\echohymn_android_<时间戳>_<短commitHash>\
       4. 生成 SHA256SUMS.txt 与 BUILD-INFO.txt
       5. 删除 release\android\ 下多余旧版本目录，只保留最近 [KeepCount] 个
@@ -22,7 +23,7 @@
     此脚本【绝不能】执行 git add/commit 等写操作，否则 post-commit 钩子会无限循环。
     **平台产物互不覆盖**：
       release\windows\  ← Windows 桌面版（publish_windows.ps1）
-      release\android\  ← Android 手机版（本脚本，4 变体）
+      release\android\  ← Android 手机版（本脚本，单一主体 APK）
       release\ohos\     ← OpenHarmony 预留（当前不产出）
     安装包（installer）**不在 commit 流程内**，仅在定版本打 tag 后用
     tools\build_installer.ps1 产出（见 release\README.md）。

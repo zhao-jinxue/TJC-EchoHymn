@@ -272,15 +272,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
 
       // 组装恢复锚点，传给左栏面板自动恢复滚动/展开/分页
-      _anchor = AppState(
-        leftTab: state.leftTab,
-        subcategory: state.subcategory,
-        playlistName: state.playlistName,
-        hymnNumber: state.hymnNumber,
-        audioVersion: _currentAudioVersion,
-        displayMode: _currentDisplayMode,
-        playlistIndex: _restoredPlaylistIndex,
-      );
+      // 2026-12-06：统一走 `_buildAnchor()`（**实时**来源/曲目口径），
+      // 不再单独拼启动时的 `state` 快照——否则后续播放来源变化锚点不会更新。
+      _anchor = _buildAnchor();
       setState(() {});
       // 启动时随恢复的配色同步窗口外观（暗夜墨顶部浅色边框带修复）
       _syncWindowAppearance();
@@ -390,6 +384,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       lyricAutoMode: _lyricAutoMode,
       closeAction: _closeAction,
     );
+  }
+
+  /// 构造左栏恢复锚点（**实时口径**）
+  ///
+  /// 左栏面板在「首次挂载 / 切换栏目重建 / 抽屉重新打开」时调用
+  /// `restoreSaved(anchor)` 恢复自身展开状态：默认歌单要展开**当前正在播放**的
+  /// 二级目录，个人歌单要展开当前播放所在的歌单。因此锚点必须反映**实时播放来源**，
+  /// 而不能是启动时的 `state.json` 快照。
+  ///
+  /// 2026-12-06 回归修复：此前锚点只在 `_init()` 里构造一次且从不刷新 —— 从默认歌单
+  /// 二级目录播放后切到「诗歌列表」再切回，面板重建时用陈旧锚点恢复，于是停在分类树
+  /// （或启动时那个旧目录），不进入当前播放的二级目录。
+  AppState _buildAnchor() => AppState(
+        leftTab: _leftTab.name,
+        subcategory: _playSubcategory ?? '',
+        playlistName: _playPlaylistName ?? '',
+        hymnNumber: _audio?.currentHymn?.hymnNumber ?? '',
+        audioVersion: _currentAudioVersion,
+        displayMode: _currentDisplayMode,
+        playlistIndex: _audio?.currentIndex ?? -1,
+      );
+
+  /// 播放来源变化后刷新锚点（内容无变化时**保持原实例**）
+  ///
+  /// `AppState` 没有值相等语义（`LeftPanelState.didUpdateWidget` 按实例比较），
+  /// 保持同一实例可避免已挂载面板反复触发 `restoreSaved`（每次都会重建列表并滚动）。
+  void _refreshAnchor() {
+    final next = _buildAnchor();
+    final cur = _anchor;
+    if (cur != null &&
+        cur.leftTab == next.leftTab &&
+        cur.subcategory == next.subcategory &&
+        cur.playlistName == next.playlistName &&
+        cur.hymnNumber == next.hymnNumber &&
+        cur.audioVersion == next.audioVersion &&
+        cur.displayMode == next.displayMode &&
+        cur.playlistIndex == next.playlistIndex) {
+      return;
+    }
+    _anchor = next;
   }
 
   /// 判断 [list] 是否为全部诗歌列表（长度 + 逐 id 比对）
@@ -833,6 +867,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       detail: '全库位置 $idx / ${_allHymns.length}',
     );
     setState(() => _leftTab = LeftTab.hymnList);
+    // 搜索页播放的来源 = 全库：清掉歌单来源（否则 `state.json` 仍记旧歌单，
+    // 下次启动/切栏目会按旧歌单恢复）+ 刷新左栏恢复锚点（2026-12-06）
+    _playSubcategory = null;
+    _playPlaylistName = null;
+    _refreshAnchor();
     audio.setPlaylist(_allHymns, startIndex: idx);
     if (kHasAudio) {
       await audio.playAt(idx);
@@ -1468,6 +1507,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
       _showLeft = false;
     }
+    // 播放来源已变化 → 刷新左栏恢复锚点：切到别的栏目再切回来时，
+    // 面板重建后能自动进入**当前播放**的二级目录 / 个人歌单（2026-12-06）
+    _refreshAnchor();
     setState(() {});
     _saveState();
   }

@@ -16,6 +16,7 @@
 7. `adb devices` ；`adb root` ；`adb shell wm size` ；`adb shell wm density`
 
 ### 门禁（任一不满足 → 立即停下报告，不要开始）
+
 - `git status --short` 为空（脏树不得跑回归）
 - HEAD ≥ **`cdcead4`**（P0 修复提交）
 - `adb devices` 有 `device`；`adb shell id` = `uid=0(root)`
@@ -118,12 +119,14 @@ adb logcat -d | Select-String 'RenderFlex overflowed|FATAL EXCEPTION|ANR in com.
 5. 提交「docs/test: piano 轮回归 <日期>（OK x / NG y / N/A z）」；`git status` 干净；
    核对 `release/auto-release-summary.log`（post-commit 会同时发布 Windows / Android 产物）
 6. **复原成 lite**（回归基线，必做）：
+
    ```powershell
    adb shell 'rm -rf /data/data/com.echohymn.app.lite/files/Hymn_Downloads'
    adb shell 'rm -rf /data/data/com.echohymn.app.lite/files/pack_manifests'
    adb shell am force-stop com.echohymn.app.lite
    adb shell am start -n com.echohymn.app.lite/com.echohymn.app.MainActivity   # 日志应为 → lite
    ```
+
    可选：删除 `/sdcard/Download/*.zip` 释放空间（下一形态再 push）
 
 ## 七、常用坐标（411×914dp / 1080×2400px，仅作兜底；**优先 dump 后按节点点击**）
@@ -141,4 +144,3 @@ adb logcat -d | Select-String 'RenderFlex overflowed|FATAL EXCEPTION|ANR in com.
 
 > 别用 `-Round piano`（编排未实现，会把 L02/J07/J01/J04/J05 标 N/A）；通用项一律 `-Round lite -Cases …`，
 > 播放/通知/替代/扫描图/关于形态这些**必须手工 + 截图 + 日志时间点**。
-

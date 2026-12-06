@@ -89,6 +89,7 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 ```
 
 若 H02/H03 走人工（模拟器软键盘 / 真机）：
+
 - 人工步骤也要留证据：`_shots/android/lite/H02.png`、`H03.png` + 记录「输入了什么、命中几条」；
 - 结果写 `OK/NG`，**不要写 N/A**（能人工做就不是不适用）；只有在"未装中文 IME 且本轮不做人工"时才写 `N/A + 原因`。
 
@@ -236,4 +237,3 @@ J 组（导入链路）、B06/C07/F08/E02/E03/E05b/M04/M05/N06/O08/L 组。
 [ ] 版本切换与记忆（K08/K12/M05）、单版本 SnackBar（K10）、缺版静默替代（K13）
 [ ] 报告 FULL_UI_TEST_REPORT_<日期>.md；回填；STATE；提交
 ```
-

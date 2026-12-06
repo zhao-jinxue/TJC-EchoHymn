@@ -685,9 +685,14 @@ class _HymnDisplayState extends State<HymnDisplay> {
     final perStanza = total > 1;
     return Container(
       color: AppColors.lyricsBg,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned.fill(
+          // 顶部工具行：多节时显示翻页条（曲谱无字号按钮）。
+          // 2026-12-06：原为底部 overlay，会压住最后一块小节/歌词行 → 改为独立占位，
+          // LayoutBuilder 的可用高随之减少，曲谱字号自动适配。
+          if (perStanza) _buildContentToolbar(pageCount: total),
+          Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
                 if (_jianpu.isEmpty) {
@@ -765,21 +770,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
               },
             ),
           ),
-          if (perStanza)
-            Positioned(top: 10, right: 12, child: _buildPagingModeButton()),
-          if (perStanza)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 6,
-              child: _buildPageNav(total),
-            ),
         ],
       ),
     );
   }
 
-  /// 文字歌词页（**一页 = 一节**：正歌 + 副歌），叠加翻页与手自切换控件
+  /// 文字歌词页（**一页 = 一节**：正歌 + 副歌）
+  ///
+  /// 2026-12-06（用户选择方案 B）：翻页条与 Android 字号按钮合并进**顶部工具行**，
+  /// 不再以 overlay 浮在歌词上 —— 大字号 / 内容可滚动时也不会遮挡。
   Widget _buildLyrics(Hymn hymn) {
     final pages = hymn.lyricPages;
     if (pages.isEmpty) {
@@ -789,43 +788,27 @@ class _HymnDisplayState extends State<HymnDisplay> {
       );
     }
     final page = pages[_page.clamp(0, pages.length - 1)];
-
-    // 移动端：翻页条占用独立的 56dp 区域（不再压住歌词）——
-    // 2026-11-11 布局走查实测：横屏（914×411dp）等低高度场景下，
-    // 字号系数会把内容撑出可用高度（可滚动），overlay 的翻页条会盖住第 3~4 行歌词。
-    // 桌面保持原 overlay 版式（Windows golden 基准不变）。
     final isMobile = Platform.isAndroid || Platform.isIOS;
-    final navReserve = (isMobile && pages.length > 1) ? 44.0 : 0.0;
+    final multiPage = pages.length > 1;
 
     // 歌词显示区：暖白背景（与左右侧栏冷灰形成轻微色差，便于感知区域大小）
     return Container(
       color: AppColors.lyricsBg,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            bottom: navReserve,
+          // 顶部工具行：多页 → 翻页条；Android → 字号 A−/A+（单页也要能调字号）
+          if (multiPage || isMobile)
+            _buildContentToolbar(
+              pageCount: multiPage ? pages.length : null,
+              showLyricScale: isMobile,
+            ),
+          Expanded(
             child: LayoutBuilder(
-              builder: (context, constraints) => _buildLyricPage(
-                hymn,
-                page,
-                constraints,
-                navReserved: navReserve > 0,
-              ),
+              builder: (context, constraints) =>
+                  _buildLyricPage(hymn, page, constraints),
             ),
           ),
-          // 右上角：歌词字号缩放（仅 Android）+ 手/自动切换
-          Positioned(top: 10, right: 12, child: _buildLyricToolbar()),
-          // 底部中央：上一页 / 页码 / 下一页（仅多页时出现）
-          if (pages.length > 1)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 6,
-              child: _buildPageNav(pages.length, compact: isMobile),
-            ),
         ],
       ),
     );
@@ -833,15 +816,13 @@ class _HymnDisplayState extends State<HymnDisplay> {
 
   /// 单页歌词渲染：字号受「铺满显示区」与「每行不换行」双约束
   Widget _buildLyricPage(
-      Hymn hymn, LyricPage page, BoxConstraints constraints,
-      {bool navReserved = false}) {
+      Hymn hymn, LyricPage page, BoxConstraints constraints) {
     final conv = ChineseConvertService.instance;
-    // 底部翻页条预留高度，避免歌词与控件重叠。
-    // 移动端翻页条已有独立占位区（见 _buildLyrics 的 navReserve）→ 此处不再重复预留，
-    // 否则字号会被压小两次。
+    // 底部留白：2026-12-06 起翻页条已移出内容区（顶部工具行），
+    // 不再需要 56dp 的「避让预留」，两端统一 24dp 呼吸留白。
     const padX = 24.0;
     const padTop = 24.0;
-    final padBottom = navReserved ? 0.0 : 56.0;
+    const padBottom = 24.0;
     final availH =
         (constraints.maxHeight - padTop - padBottom).clamp(100.0, 4000.0);
     final availW = constraints.maxWidth - padX * 2;
@@ -891,7 +872,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
     final titleSize = (bodySize * 1.4).clamp(16.0, 40.0);
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(padX, padTop, padX, padBottom),
+      padding: const EdgeInsets.fromLTRB(padX, padTop, padX, padBottom),
       // 2026-09-22（用户反馈）：内容整体**垂直居中**。
       // 此前用 spaceBetween 把内容摊开铺满（标题贴顶、末行贴底），
       // 结果标题与歌词之间被拉出巨大空隙、整块内容偏上，用户要求居中；
@@ -946,12 +927,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
-  /// 歌词页右上角工具条：**字号缩小 / 放大（仅 Android）** + 手/自动切换。
+  /// 顶部工具行右端的**歌词字号**按钮（A− / A+，仅 Android）
   ///
-  /// 桌面（Windows）不显示字号按钮，行为与 v1.8.x 一致。
+  /// 2026-12-06：从「歌词区右上角浮层」改为**内容区顶部工具行**的一部分
+  /// （与左端翻页条同一行），浮层不再压住歌词。
   Widget _buildLyricToolbar() {
-    final isMobile = Platform.isAndroid || Platform.isIOS;
-    if (!isMobile) return _buildPagingModeButton();
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -966,8 +946,6 @@ class _HymnDisplayState extends State<HymnDisplay> {
           tooltip: '放大歌词字号',
           delta: 0.15,
         ),
-        const SizedBox(width: 6),
-        _buildPagingModeButton(),
       ],
     );
   }
@@ -1009,98 +987,135 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
-  /// 右上角「手动 / 自动」翻页切换按钮（默认自动：歌词随播放进度切节）
-  Widget _buildPagingModeButton() {
+  /// 「手动 / 自动」翻页切换按钮（默认自动：歌词随播放进度切节）
+  ///
+  /// 2026-12-06（用户要求）：**只出现在播放条最右侧**——原来浮在歌词/曲谱区右上角，
+  /// 字号调大后会遮挡内容。桌面与 Android 同一套代码，位置一致；
+  /// 无音频形态（lite）没有播放条 → 放在 28dp 浏览条右端，功能入口不丢失。
+  ///
+  /// [width] 给定时按钮占满该固定宽度（播放条用固定宽度，便于左右配重镜像对称）。
+  Widget _buildPagingModeButton({double? width}) {
     final auto = _auto;
-    return Material(
-      color: auto ? AppColors.primary : AppColors.controlBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(6),
-        side: BorderSide(
-          color: auto ? Colors.transparent : AppColors.controlBorder,
-          width: 1,
+    return SizedBox(
+      width: width,
+      child: Material(
+        color: auto ? AppColors.primary : AppColors.controlBg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: BorderSide(
+            color: auto ? Colors.transparent : AppColors.controlBorder,
+            width: 1,
+          ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: _toggleAutoPaging,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                auto ? Icons.autorenew : Icons.touch_app_outlined,
-                size: 14,
-                color: auto ? Colors.white : AppColors.textSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                auto ? '自动' : '手动',
-                style: TextStyle(
-                  fontSize: 12,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(6),
+          onTap: _toggleAutoPaging,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: width == null ? 10 : 6,
+              vertical: width == null ? 5 : 4,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  auto ? Icons.autorenew : Icons.touch_app_outlined,
+                  size: 14,
                   color: auto ? Colors.white : AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  auto ? '自动' : '手动',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: auto ? Colors.white : AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  /// 底部翻页条：◀ 上一页 · 第 N / M 节 · 下一页 ▶
+  /// 内容区顶部工具行高度（翻页条胶囊 + Android 字号按钮都能放下）
+  static const double _contentToolbarHeight = 38;
+
+  /// 内容区顶部工具行（2026-12-06 用户选择「方案 B」）
   ///
-  /// 自带歌词区底色背景：内容超高时翻页条浮在文字之上，无背景会压字难读。
+  /// 布局：左 = 翻页条「‹ 第 N / M 节 ›」（多页才出现）；右 = Android 歌词字号 A− / A+。
+  /// **独立占位在内容之上**，不再以 overlay 浮在歌词/曲谱上 → 字号调到「大号/最大」
+  /// 也不会遮挡；曲谱的 `LayoutBuilder` 因此拿到更小的 `maxHeight`，
+  /// `JianpuGridView` 自动按剩余高度排版，无需任何手工补偿。
+  Widget _buildContentToolbar({int? pageCount, bool showLyricScale = false}) {
+    return Container(
+      height: _contentToolbarHeight,
+      color: AppColors.lyricsBg,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          if (pageCount != null && pageCount > 1)
+            _buildPageNav(pageCount, compact: true),
+          const Spacer(),
+          if (showLyricScale) _buildLyricToolbar(),
+        ],
+      ),
+    );
+  }
+
+  /// 翻页条胶囊：◀ 上一页 · 第 N / M 节 · 下一页 ▶
+  ///
+  /// 2026-12-06：不再是底部浮层，改为**放入内容区顶部工具行**（左端）；
+  /// 胶囊自带歌词区底色，放在工具行里不需要再为「压字」做背景处理。
   Widget _buildPageNav(int total, {bool byBar = false, bool compact = false}) {
     final current = _page.clamp(0, total - 1);
     final unit = byBar ? '页' : '节';
     final barText = (byBar && _pagination != null && !_pagination!.isEmpty)
         ? '（${_pagination!.pages[current].barRangeLabel}）'
         : '';
-    return Center(
-      child: Container(
-        padding: compact
-            ? const EdgeInsets.symmetric(horizontal: 4)
-            : const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppColors.lyricsBg,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.divider),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _pageBtn(
-              icon: Icons.chevron_left,
-              tooltip: current > 0 ? '上一页：第 $current $unit' : '已是第一$unit',
-              enabled: current > 0,
-              onTap: () => _turnPage(-1),
-              compact: compact,
-            ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
-              child: Text(
-                '第 ${current + 1} / $total $unit$barText',
-                style: TextStyle(
-                  fontSize: compact ? 12 : 13,
-                  color: AppColors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
+    return Container(
+      padding: compact
+          ? const EdgeInsets.symmetric(horizontal: 4)
+          : const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.lyricsBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _pageBtn(
+            icon: Icons.chevron_left,
+            tooltip: current > 0 ? '上一页：第 $current $unit' : '已是第一$unit',
+            enabled: current > 0,
+            onTap: () => _turnPage(-1),
+            compact: compact,
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 8),
+            child: Text(
+              '第 ${current + 1} / $total $unit$barText',
+              style: TextStyle(
+                fontSize: compact ? 12 : 13,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
               ),
             ),
-            _pageBtn(
-              icon: Icons.chevron_right,
-              tooltip: current < total - 1
-                  ? '下一页：第 ${current + 2} $unit'
-                  : '已是最后一$unit',
-              enabled: current < total - 1,
-              onTap: () => _turnPage(1),
-              compact: compact,
-            ),
-          ],
-        ),
+          ),
+          _pageBtn(
+            icon: Icons.chevron_right,
+            tooltip: current < total - 1
+                ? '下一页：第 ${current + 2} $unit'
+                : '已是最后一$unit',
+            enabled: current < total - 1,
+            onTap: () => _turnPage(1),
+            compact: compact,
+          ),
+        ],
       ),
     );
   }
@@ -1203,6 +1218,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
                 tooltip: '下一首',
                 onTap: () => widget.audio.browseNext(),
               ),
+              const SizedBox(width: 4),
+              // 无音频形态（lite）没有播放条 → 自动/手动入口放**浏览条最右端**
+              // （与音频形态「播放条最右」位置一致，功能入口不丢失；2026-12-06）
+              _buildPagingModeButton(width: _pagingBtnWidth),
+              const SizedBox(width: 2),
             ],
           ),
         ),
@@ -1281,24 +1301,49 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
+  // ============ 播放条右侧按钮簇（2026-12-06） ============
+  /// 「自动 / 手动」翻页按钮的固定宽度（播放条最右侧）
+  static const double _pagingBtnWidth = 66;
+
+  /// 「人声版本 👥」按钮的固定宽度（紧挨在翻页按钮左侧；仅全量音频版出现）
+  static const double _voiceBtnWidth = 48;
+
+  /// 右簇内部间距
+  static const double _clusterGap = 4;
+
   Widget _buildControls(Hymn? hymn) {
     final voices = hymn == null ? <String>[] : voiceVersions(hymn);
-    // v1.5.0 方案 B（音量百分比与上一首重叠的结构性根治）：
-    // 单一 Row 镜像结构——左 Expanded(音量控件) / 中按钮组(固定) /
-    // 右 Expanded(人声版本👥或空配重)。Flex 引擎把剩余宽度**等分**给
-    // 左右 Expanded，天然保证：① 按钮组绝对居中（👥 显隐不影响）；
-    // ② 音量控件与按钮组由布局互相隔离，几何上永不重叠。
-    // 废除旧 Stack + leftMax(半宽-72) 手工几何预算（其假设按钮组宽
-    // 144，实际播放键 iconSize42 使组宽 ~154，且无显式间距 → 重叠）。
+    // **版本切换是「全量音频版」专属**（`ANDROID_PLAN §1.4`：单音频版「整行版本行移除」、
+    // `👥` 消失）。单音频版的 DB 仍记录多版本（§1.4「DB 不裁剪」，如 `389` 的
+    // `四部合唱版` + `四部合唱-1..4部版`），若只按 `voices.length > 1` 判断，
+    // 人声版/钢琴版形态会出现设计外的版本切换入口（NG-12，2026-12-04）。
+    final showVoices = kFullAudioVariant && voices.length > 1;
+    // 右簇固定宽度 = 👥（可选）+ 自动/手动。
+    // 2026-12-06（用户要求）：自动/手动从内容区右上角移入**播放条最右侧**，
+    // 👥 放在它**左侧**（多版本人声切换保持可用）。
+    final clusterW =
+        _pagingBtnWidth + (showVoices ? _voiceBtnWidth + _clusterGap : 0.0);
+    // v1.5.0 方案 B（音量百分比与上一首重叠的结构性根治）+ 2026-12-06 扩展：
+    // 单一 Row 镜像结构——左 Expanded(音量 + **与右簇等宽的空占位**) / 中按钮组(固定) /
+    // 右固定宽簇(👥 + 自动/手动)。左右两侧占位宽度完全相同 → 中间播放按钮组仍几何居中
+    // （👥 显隐、自动/手动态都不影响）。
     return Row(
       children: [
         // 左配重：**Android/iOS 不显示音量控件**（2026-10-28 用户要求：
         // 四个变体都不要音量调节按钮与音量图标 —— 手机用系统音量键即可）。
         // 桌面保留音量滑轨；移动端用等宽空占位，保证中间按钮组仍绝对居中。
         Expanded(
-          child: (Platform.isAndroid || Platform.isIOS)
-              ? const SizedBox.shrink()
-              : _buildVolumeControl(),
+          child: Row(
+            children: [
+              Expanded(
+                child: (Platform.isAndroid || Platform.isIOS)
+                    ? const SizedBox.shrink()
+                    : _buildVolumeControl(),
+              ),
+              // 镜像配重：与右侧按钮簇等宽（保持中间按钮组居中）
+              SizedBox(width: clusterW),
+            ],
+          ),
         ),
         IconButton(
           icon: Icon(Icons.skip_previous, color: AppColors.textPrimary),
@@ -1334,19 +1379,20 @@ class _HymnDisplayState extends State<HymnDisplay> {
           tooltip: '下一首',
           onPressed: () => widget.audio.playNext(),
         ),
-        // 右配重：人声版本按钮（>1 时显示，悬停提示 10 秒；
-        // 不显示时保持空 Expanded 占位，维持按钮组居中的对称性）
-        //
-        // **版本切换是「全量音频版」专属**（`ANDROID_PLAN §1.4`：单音频版「整行版本行移除」、
-        // `👥` 消失）。单音频版的 DB 仍记录多版本（§1.4「DB 不裁剪」，如 `389` 的
-        // `四部合唱版` + `四部合唱-1..4部版`），若只按 `voices.length > 1` 判断，
-        // 人声版/钢琴版形态会出现设计外的版本切换入口（NG-12，2026-12-04）。
-        Expanded(
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: (kFullAudioVariant && voices.length > 1)
-                ? _buildVoiceListButton(hymn!, voices)
-                : const SizedBox.shrink(),
+        // 右簇：👥（全量音频版且有多个可播人声版本）→ 自动/手动（最右）
+        SizedBox(
+          width: clusterW,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (showVoices)
+                SizedBox(
+                  width: _voiceBtnWidth,
+                  child: _buildVoiceListButton(hymn!, voices),
+                ),
+              if (showVoices) const SizedBox(width: _clusterGap),
+              _buildPagingModeButton(width: _pagingBtnWidth),
+            ],
           ),
         ),
       ],
@@ -1354,8 +1400,8 @@ class _HymnDisplayState extends State<HymnDisplay> {
   }
 
   /// 手机横屏播放条（64dp 单行）用的紧凑控制组：
-  /// 只保留图标（静音 / 上一首 / 播放·暂停 / 下一首 / 人声版本），不含滑轨与百分比
-  /// —— 横向空间要留给进度条（`ANDROID_PLAN §3.1.10`）。
+  /// 只保留图标（静音 / 上一首 / 播放·暂停 / 下一首 / 人声版本 / 自动·手动），
+  /// 不含滑轨与百分比 —— 横向空间要留给进度条（`ANDROID_PLAN §3.1.10`）。
   Widget _buildControlsCompact(Hymn? hymn) {
     final voices = hymn == null ? <String>[] : voiceVersions(hymn);
     return Row(
@@ -1413,6 +1459,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
         // 版本切换入口同手机竖屏：**全量版专属**（单音频版 `👥` 消失，§1.4 / NG-12）
         if (kFullAudioVariant && voices.length > 1)
           _buildVoiceListButton(hymn!, voices),
+        // 自动/手动翻页：与竖屏一致放在**最右侧**（2026-12-06 用户要求）
+        const SizedBox(width: 4),
+        _buildPagingModeButton(width: _pagingBtnWidth),
       ],
     );
   }

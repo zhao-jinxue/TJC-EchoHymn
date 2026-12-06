@@ -105,6 +105,9 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
   }
 
   /// 按锚点恢复：选中歌单并展开其诗歌列表，滚动到当前诗歌
+  ///
+  /// 锚点由 `HomeScreen` 在**播放来源变化时实时刷新**，因此「切到别的栏目再切回
+  /// 个人歌单」会自动回到当前播放所在的个人歌单（2026-12-06 回归修复）。
   @override
   void restoreSaved(AppState anchor) {
     if (anchor.playlistName.isEmpty) return;
@@ -113,10 +116,10 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
     final sel = pl.first;
     final hymns = _buildPlaylistHymns(sel);
     if (hymns.isEmpty) return;
-    final idx =
-        (anchor.playlistIndex >= 0 && anchor.playlistIndex < hymns.length)
-            ? anchor.playlistIndex
-            : 0;
+    // 当前播放歌曲优先（G11 口径），锚点索引兜底
+    final idx = resolveRestoreIndex(hymns, currentHymn,
+        anchorIndex: anchor.playlistIndex);
+    final target = idx < 0 ? 0 : idx;
     setState(() {
       _selectedPlaylist = sel;
       _selectedHymns = hymns;
@@ -125,7 +128,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
     // 延后一帧等列表重建后再滚动
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      scrollToCurrent(_contentScroll, idx);
+      scrollToCurrent(_contentScroll, target);
     });
   }
 
