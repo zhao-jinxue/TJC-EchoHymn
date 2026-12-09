@@ -4,6 +4,17 @@
 
 ## 当前
 
+- **2026-12-09 全屏歌单编辑器配色异常修复（v1.9.16）**：用户实测「个人歌单 → 新建」整页**纯黑**，
+  与其它窗口/弹窗配色不一致。根因：手机全屏页走 `MaterialPageRoute`（opaque 路由**自身不铺底**），
+  而桌面/手机共用的 `_buildInner` 是 `Scaffold(backgroundColor: Colors.transparent)`（为桌面
+  `Dialog` 准备的，Dialog 会自己铺 `dialogBackgroundColor`）→ 透明身后无任何 Material → 露窗口黑底。
+  修法：新增 `PlaylistEditorShell`（`lib/widgets/playlist_dialog.dart`），全屏分支用它铺
+  **`AppColors.cardBg`**（调色板口径：卡片/弹窗/按钮底色，与桌面弹窗、AlertDialog、设置页卡片同源），换肤自动跟随。
+  验证：`flutter analyze` 0 / `flutter test` **106/106**（新增 `test/playlist_editor_shell_test.dart`：
+  五套配色逐一断言「背景不透明 + == cardBg」）；**模拟器实测**（lite x64 包 1080×2400 截图取色，
+  四个采样点全部命中）：静谧绿 `#FFFFFF`、暗夜墨 `#1F232C`（均非黑底）；
+  截图 `_shots/android/playlist_editor_calmGreen_2026-12-09.png` / `…_midnightDark_2026-12-09.png`。
+
 - **2026-12-06「缺口互补音源」定稿（v1.9.15）**：用户反馈「人声版播放时第 2 首 → 第 3 首，
   版本应仍为人声版、按钮名称不应变」。根因：`3`/`389`（四部合唱版）与 `249`（人聲版）等
   **有限枚举的缺口互补**被当作「替代」处理（`_actualAudioVersion` 记为文件版本）→ 顶栏加
@@ -44,7 +55,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.15+16`（2026-12-06 封板）；tag **`v1.9.15`** + **`android-v1.9.15-phone`**（均指向 `554002a`——缺口互补按类型呈现）
+- **版本**：`pubspec 1.9.16+17`（2026-12-09 封板）；tag **`v1.9.16`** + **`android-v1.9.16-phone`**（本次提交——全屏歌单编辑器配色修复）
 - **release 主体（2026-12-06 v1.9.15）**：`release/android/echohymn_android_20261206-215213_554002a/EchoHymn-full-v1.9.15-554002a.apk`
   —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261206-215124_554002a/`
 - **installer（Android，2026-12-06 v1.9.15）**：`installer/output/android/` —— `EchoHymn-v1.9.15.apk`（**54.2 MB**，取自 `554002a`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
@@ -271,7 +282,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-06_15-32-41.md`（手动走查四项：开发者验证口径 / 数据导入合并+自动识别 / 自检按类型 / 谱面去＋－与字号 6 档）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-09_12-47-01.md`（全屏歌单编辑器配色异常修复 + v1.9.16 发布）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行

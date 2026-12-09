@@ -85,9 +85,18 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
     final inner = _buildInner();
     // 手机：全屏编辑页（§3.1.9）；桌面：原 520×420 弹窗
     if (widget.fullscreen) {
-      return ScaffoldMessenger(
-        key: _messengerKey,
-        child: SafeArea(child: SizedBox.expand(child: inner)),
+      // 2026-12-09 配色异常修复（用户实测：静谧绿下「个人歌单创建」整页黑底）：
+      // 桌面走 `Dialog` —— Dialog 自己会铺 `dialogBackgroundColor`，所以
+      // `_buildInner` 里的 `Scaffold(backgroundColor: Colors.transparent)` 没问题；
+      // 但手机走的是 `MaterialPageRoute`（opaque 路由，**路由本身不铺底**），
+      // 透明 Scaffold 后面什么都没有 → 直接露出窗口黑底，与主题完全脱节。
+      // 这里用调色板 token `cardBg`（调色板定义：卡片/弹窗/按钮底色）铺底，
+      // 与桌面弹窗、AlertDialog、设置页卡片**同一口径**，换肤自动跟随。
+      return PlaylistEditorShell(
+        child: ScaffoldMessenger(
+          key: _messengerKey,
+          child: SafeArea(child: SizedBox.expand(child: inner)),
+        ),
       );
     }
     return ScaffoldMessenger(
@@ -424,6 +433,35 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
         behavior: SnackBarBehavior.floating,
       ),
     ).closed.whenComplete(() => _toastShowing = false);
+  }
+}
+
+/// 歌单编辑器（手机全屏）的**背景外壳**
+///
+/// ## 为什么单独抽出来
+///
+/// 全屏编辑页走 `MaterialPageRoute`（opaque），路由自身不铺底；内部 Scaffold 必须是
+/// 透明的（同一份 UI 要被桌面 `Dialog` 复用，Dialog 会自己铺底）。所以全屏时**必须**
+/// 由外壳铺一层不透明底色 —— 否则露出窗口黑底（2026-12-09 用户实测的配色异常）。
+///
+/// ## 唯一口径
+///
+/// 背景 = [AppColors.cardBg]。调色板把它定义为「卡片 / 弹窗 / 按钮底色」，
+/// 与桌面 `Dialog`、`AlertDialog`、设置页卡片同源；五套配色（含暗夜墨）× 换肤自动跟随。
+///
+/// 抽成公开组件是为了让 `test/playlist_editor_shell_test.dart` 能直接断言
+/// 「不透明 + 等于当前调色板 cardBg（含暗色）」，防止再退回 `Colors.transparent`。
+class PlaylistEditorShell extends StatelessWidget {
+  const PlaylistEditorShell({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.cardBg,
+      child: child,
+    );
   }
 }
 
