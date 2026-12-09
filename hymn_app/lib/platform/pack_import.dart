@@ -68,6 +68,9 @@ String packKindLabel(String kind) => switch (kind) {
 ///
 /// 2026-12-06（用户要求）：自检不再只给一个总数，而是按类型分别显示
 /// 「完整版应有 / 现有 / 缺失 / 损坏」——用户可以一眼看出缺的是哪一类数据包。
+///
+/// **2026-12-09（用户要求）**：改为**无序列表**呈现（每类型一条，可多行），
+/// 并把「完整」的含义写清楚 —— 见 [title] / [detailLine] / [statusLine]。
 class PackCategoryReport {
   const PackCategoryReport({
     required this.kind,
@@ -80,7 +83,7 @@ class PackCategoryReport {
   /// `scores` / `piano` / `vocal`
   final String kind;
 
-  /// 完整版应有文件数（数据集口径）
+  /// **完整版应有文件数**（数据集口径：完整版数据包中该类型的文件总数）
   final int expected;
 
   /// 设备上**实际存在**的该类文件数（实体文件，不是导入记录条数）
@@ -94,17 +97,44 @@ class PackCategoryReport {
 
   String get label => packKindLabel(kind);
 
+  /// 无序列表**首行**：类型 + 该类型到底是什么文件（帮用户对号入座）
+  String get title => switch (kind) {
+        'scores' => '扫描图（简谱 / 五线谱图片）',
+        'piano' => '钢琴音频（每首一段鋼琴伴奏）',
+        'vocal' => '人声音频（每首一段人声演唱）',
+        _ => label,
+      };
+
   /// 该类别一个文件都没有（也没登记过）→ 显示「未导入」而不是一串 0
   bool get notImported => present == 0 && missing == 0 && corrupt == 0;
 
-  /// 对话框里的一行文案
-  String get line {
-    final total = '完整 $expected 个';
-    if (notImported) return '$label：$total · 未导入';
-    final state = '现有 $present 个';
-    if (missing == 0 && corrupt == 0) return '$label：$total · $state · 完整';
-    return '$label：$total · $state · 缺失 $missing · 损坏 $corrupt';
+  /// 覆盖度（0~100，四舍五入）；[expected] 为 0 时返回 0
+  int get coveragePercent =>
+      expected <= 0 ? 0 : ((present * 100) / expected).round().clamp(0, 100);
+
+  /// 明细行：完整 / 现有 / 缺失 / 损坏（**四项都给全**，未导入时不虚报 0）
+  String get detailLine => notImported
+      ? '完整版应有 $expected 个 · 本机未导入'
+      : '完整版应有 $expected 个 · 现有 $present 个'
+          '（$coveragePercent%）· 缺失 $missing 个 · 损坏 $corrupt 个';
+
+  /// 状态行：一眼看出「齐了 / 差多少 / 要修哪些 / 没导入」
+  String get statusLine {
+    if (notImported) return '未导入（该类型一个文件都没有）';
+    if (missing > 0 || corrupt > 0) {
+      final parts = <String>[
+        if (missing > 0) '缺失 $missing 个',
+        if (corrupt > 0) '损坏 $corrupt 个',
+      ];
+      return '需处理：${parts.join('、')}（可重新导入对应数据包）';
+    }
+    if (expected > 0 && present >= expected) return '数据齐全';
+    final remain = expected - present;
+    return '部分导入：还差 $remain 个（导入另一半数据包可补齐）';
   }
+
+  /// 状态是否「一切正常」（齐全且无缺失/损坏）
+  bool get healthy => !notImported && missing == 0 && corrupt == 0;
 }
 
 /// 素材自检报告

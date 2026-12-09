@@ -2631,9 +2631,14 @@ function Case_I04 {
     }
     Check ($checked -ge 0 -and ($okN + $miss + $bad) -eq $checked) `
         "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
-    # 2026-12-06：分类统计恒定三行（lite 无导入时显示「未导入」）
-    $catLines = @(Find-Ui '^(扫描图|钢琴音频|人声音频)：完整 \d+ 个.*$')
-    Check ($catLines.Count -eq 3) "分类统计三行齐全（实测 $($catLines.Count) 行）"
+    # 2026-12-09：按类型改为**无序列表**（每条 3 行：标题 / 明细 / 状态）+「完整」含义说明
+    $catTitles = @(Find-Ui '^(扫描图|钢琴音频|人声音频)（.+）$')
+    Check ($catTitles.Count -eq 3) "分类条目齐全（实测 $($catTitles.Count) 条）"
+    $catDetail = @(Find-Ui '^完整版应有 \d+ 个.*$')
+    Check ($catDetail.Count -eq 3) "每条含「完整版应有 / 现有 / 缺失 / 损坏」明细（实测 $($catDetail.Count) 条）"
+    $catStatus = @(Find-Ui '^状态：')
+    Check ($catStatus.Count -eq 3) "每条含状态结论（实测 $($catStatus.Count) 条）"
+    Check (@(Find-Ui '^「完整」=').Count -gt 0) '有「完整」含义说明行'
     # 2026-12-06：口径修正 —— 该条原先假设「lite 且未导入」。若设备已导入过数据
     # （如 J01 刚导入），则不应出现「暂无导入记录」；改为**按实际状态**判：
     #   已校验 0 → 必须给「暂无导入记录」提示；已校验 > 0 → 不得再给该提示。
@@ -2948,9 +2953,14 @@ function Case_J05 {
     # 素材自检：正常数 = 设备侧已导入文件数，缺失 0 / 损坏 0
     $fileCount = Get-DataFileCount
     Check ($fileCount -ge 0) "设备侧素材文件数可读（find 计数 = $fileCount；非 -1 需 adb root）"
+    $beforeStart = @(Get-AppLogMatch '素材自检开始（等待态：按钮已禁用）' -Lines 600).Count
     $open = Open-Settings
     Check $open '设置页可打开'
     Check (Tap-ScrollTo '^素材自检$') '点「素材自检」'
+    # 2026-12-09（用户要求）：点一次即进入等待态，防重复点击触发多次自检。
+    Start-Sleep -Milliseconds 400
+    Tap-Ui '^自检中…$' | Out-Null   # 立刻再点（禁用态按钮）→ 不应产生第二次自检
+    Check (Wait-Ui '^正在逐文件核对，请稍候…$' -TimeoutMs 8000) '等待态：显示「正在逐文件核对，请稍候…」进度框（含旋转指示）'
     $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 600000
     # full 轮实测：1886 个文件（≈1.9 GB）全量 sha256 在模拟器上需 **> 90 s** → 原 90 s 上限会假 NG；
     # 上限放宽到 10 分钟（仅超时口径，断言内容不变：缺失 0 / 损坏 0 / 正常数 = 设备文件数）
@@ -2966,10 +2976,16 @@ function Case_J05 {
     Check ($miss -eq 0 -and $bad -eq 0) "缺失 0 / 损坏 0（实测 $miss / $bad）"
     if ($fileCount -ge 0) { Check ($okN -eq $fileCount) "正常 $okN = 设备文件数 $fileCount" }
     Check ($checked -eq ($okN + $miss + $bad)) "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
-    # 2026-12-06：分类统计（扫描图 / 钢琴音频 / 人声音频）
-    $catLines = @(Find-Ui '^(扫描图|钢琴音频|人声音频)：完整 \d+ 个.*$')
-    Check ($catLines.Count -eq 3) "分类统计三行齐全（实测 $($catLines.Count) 行）"
-    foreach ($l in $catLines) { Write-Host ("    [info] " + $l.Label) -ForegroundColor DarkGray }
+    $afterStart = @(Get-AppLogMatch '素材自检开始（等待态：按钮已禁用）' -Lines 600).Count
+    Check (($afterStart - $beforeStart) -eq 1) "单次触发：日志「素材自检开始」仅新增 1 行（实测 $($afterStart - $beforeStart)）"
+    # 2026-12-09：分类统计（无序列表：标题 / 明细 / 状态 各 3 条）
+    $catTitles = @(Find-Ui '^(扫描图|钢琴音频|人声音频)（.+）$')
+    Check ($catTitles.Count -eq 3) "分类条目齐全（实测 $($catTitles.Count) 条）"
+    $catDetail = @(Find-Ui '^完整版应有 \d+ 个.*$')
+    Check ($catDetail.Count -eq 3) "每条含「完整版应有 / 现有 / 缺失 / 损坏」明细（实测 $($catDetail.Count) 条）"
+    $catStatus = @(Find-Ui '^状态：')
+    Check ($catStatus.Count -eq 3) "每条含状态结论（实测 $($catStatus.Count) 条）"
+    foreach ($l in $catDetail) { Write-Host ("    [info] " + $l.Label) -ForegroundColor DarkGray }
     $shot = Save-Shot 'J05'
     Tap-Ui '^关闭$' | Out-Null
     Start-Sleep -Milliseconds 700

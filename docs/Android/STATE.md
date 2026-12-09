@@ -4,6 +4,25 @@
 
 ## 当前
 
+- **2026-12-09 素材自检「单次触发 + 等待态」与结果无序列表（v1.9.17）**：用户反馈「导入数据多了以后
+  自检变慢，但屏幕还能点 → 会重复触发多次自检」；并要求结果按类型用**无序列表**呈现（不要一行挤一类），
+  同时说明「完整」是什么意思、内容更丰富。修法：
+  ① 设置页「数据」分组抽成 `_DataToolsSection`（Stateful）：点击一次即进入等待态 ——
+  按钮禁用且文案变「自检中…」、按钮下出现行内旋转圈 +「无需再次点击」、并弹出**不可关闭**的
+  `_VerifyProgressDialog`（`CircularProgressIndicator` + 耗时说明）；`_verifying` 守卫双保险防并发；
+  ② 结果改为 `_VerifyResultDialog`：总量两行 + 「按类型」说明行（`「完整」= 完整版数据包中该类型应有的
+  文件总数；「现有」= 本机实际存在的文件数（括号内为覆盖比例）`）+ **`•` 无序列表**（每条 3 行：
+  类型+文件说明 / `完整版应有 N 个 · 现有 M 个（P%）· 缺失 x 个 · 损坏 y 个` / `状态：…`），
+  状态分「数据齐全 / 部分导入：还差 N 个 / 需处理：缺失·损坏（可重新导入）/ 未导入」；
+  ③ 文案逻辑落在模型 `PackCategoryReport`（`title`/`detailLine`/`statusLine`/`coveragePercent`/`healthy`）便于单测。
+  验证：`flutter analyze` 0 / `flutter test` **113/113**（新增 `test/pack_report_text_test.dart` 7 条）；
+  **模拟器实测**（lite x64 包 + 造 300×5MB = 1.5GB 素材走真实 verifyInstalled）：连点两次后
+  日志「素材自检开始」仅 **+1**（未重复触发）；300ms 截图 `_shots/android/selfcheck_waiting_300ms_2026-12-09.png`
+  可见旋转圈 + 「正在逐文件核对，请稍候…」+ 设置页行内「无需再次点击」；结果截图
+  `…/selfcheck_result_2026-12-09.png`：扫描图 `完整 948 / 现有 300（32%）/ 缺失 0 / 损坏 0` +
+  `状态：部分导入：还差 648 个`，钢琴/人声「未导入」，单次耗时约 3.1 s。
+  测试数据已清理（`files` 回到 27 MB）；脚本 `Case_J05`/`I04` 已同步新断言（进度框 + 日志仅 +1 + 无序列表三条）。
+
 - **2026-12-09 全屏歌单编辑器配色异常修复（v1.9.16）**：用户实测「个人歌单 → 新建」整页**纯黑**，
   与其它窗口/弹窗配色不一致。根因：手机全屏页走 `MaterialPageRoute`（opaque 路由**自身不铺底**），
   而桌面/手机共用的 `_buildInner` 是 `Scaffold(backgroundColor: Colors.transparent)`（为桌面
@@ -55,7 +74,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.16+17`（2026-12-09 封板）；tag **`v1.9.16`** + **`android-v1.9.16-phone`**（本次提交——全屏歌单编辑器配色修复）
+- **版本**：`pubspec 1.9.17+18`（2026-12-09 封板）；tag **`v1.9.17`** + **`android-v1.9.17-phone`**（本次提交——自检单次触发 + 等待态 + 无序列表）
 - **release 主体（2026-12-09 v1.9.16）**：`release/android/echohymn_android_20261209-205023_88e3e5e/EchoHymn-full-v1.9.16-88e3e5e.apk`
   —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261209-204946_88e3e5e/`
 - **installer（Android，2026-12-09 v1.9.16）**：`installer/output/android/` —— `EchoHymn-v1.9.16.apk`（**54.2 MB**，取自 `88e3e5e`，

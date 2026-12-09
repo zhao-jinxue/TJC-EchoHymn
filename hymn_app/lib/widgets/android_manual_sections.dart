@@ -132,7 +132,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('配色：晨光蓝、暖阳金、静谧绿、典雅紫、暗夜墨，点选立即生效。'),
         const GuideLine('字号：标准 / 大 / 特大，点选立即生效。'),
         const GuideLine('数据导入：选择扫描图 / 人声 / 钢琴的压缩包，程序自动识别类型并导入（见下一节）。'),
-        const GuideLine('素材自检：按类型检查已导入的文件是否完整（扫描图 / 钢琴音频 / 人声音频）。'),
+        const GuideLine('素材自检：点一次后请等待转圈结束，结果按类型分条列出「完整版应有 / 现有 / 缺失 / 损坏」与状态结论。'),
         const GuideLine('启动时显示手册：控制每次启动是否自动打开本手册。'),
       ],
     );
