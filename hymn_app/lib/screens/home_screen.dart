@@ -23,6 +23,7 @@ import '../theme/score_display_prefs.dart';
 import '../widgets/hymn_display.dart';
 import '../widgets/manual_launcher.dart';
 import '../widgets/state_views.dart';
+import '../widgets/system_bar_safe_panel.dart';
 import '../widgets/panels/default_playlists_panel.dart';
 import '../widgets/panels/hymn_list_panel.dart';
 import '../widgets/panels/left_panel_base.dart';
@@ -1384,8 +1385,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         width ?? (kLeftPanelWidth / MediaQuery.devicePixelRatioOf(context));
     return SizedBox(
       width: leftWidth,
-      child: Container(
-        color: AppColors.sidebarBg,
+      child: SystemBarSafePanel(
+        background: AppColors.sidebarBg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1534,8 +1535,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             MediaQuery.devicePixelRatioOf(context));
     return SizedBox(
       width: rightWidth,
-      child: Container(
-        color: AppColors.rightPanelBg,
+      child: SystemBarSafePanel(
+        background: AppColors.rightPanelBg,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

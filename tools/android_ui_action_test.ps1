@@ -387,6 +387,19 @@ function ConvertTo-Dp {
     return [math]::Round($Px * 160.0 / $den, 1)
 }
 
+function Get-SystemNavInsetBottom {
+    # 系统导航栏在**屏幕底部**占用的像素高度（0 = 无底部导航栏 / 取不到值）。
+    # 依据 `dumpsys window displays` 的 overrideNonDecorInsets=「[左,上][右,下]」反推；
+    # 竖屏取 ROTATION_0、横屏取 ROTATION_90。
+    # 用途：断言控件底边没有落进导航栏触摸区（2026-12-09 抽屉翻页按钮点不到的回归点）。
+    $info = Get-ScreenInfo
+    $key = if ($info.Landscape) { 'ROTATION_90' } else { 'ROTATION_0' }
+    $raw = ((Adb shell dumpsys window displays) | Out-String)
+    $m = [regex]::Match($raw, "$key=\{[^}]*overrideNonDecorInsets=\[0,0\]\[(\d+),(\d+)\]")
+    if (-not $m.Success) { return 0 }
+    return [int]$m.Groups[2].Value
+}
+
 # ---------------- 应用状态 / 启停 / 日志 ----------------
 function Test-MainScreen {
     # 主界面判据：顶栏「更多」存在，且没有抽屉 / 弹窗 / 设置页覆盖
@@ -1386,6 +1399,19 @@ function Case_C03 {
     Get-Ui | Out-Null
     $prev = @(Find-Ui '^上一页$')
     Check ($prev.Count -gt 0 -and -not $prev[0].Enabled) '第 1 页「上一页」禁用'
+    # 系统导航栏避让（2026-12-09 用户反馈：抽屉底部的上下页按钮点不到）
+    # 判定：翻页行（上一页 / 下一页 / 第 N/M 页）的最低底边必须 ≤ 导航栏上沿。
+    $siC03 = Get-ScreenInfo
+    $navInset = Get-SystemNavInsetBottom
+    $navTop = $siC03.Height - $navInset
+    $pageTxt0 = @(Find-Ui '^第 \d+/\d+ 页$') | Select-Object -First 1
+    $nextBtn0 = @(Find-Ui '^下一页$') | Select-Object -First 1
+    $footerBottom = (@($prev[0], $nextBtn0, $pageTxt0) | Where-Object { $_ } |
+        ForEach-Object { $_.Bottom } | Measure-Object -Maximum).Maximum
+    # `$null -le 数字` 恒为真 → 必须同时要求取到了有效坐标（> 0），否则算失败
+    Check ($footerBottom -gt 0 -and $footerBottom -le $navTop) (
+        '左栏翻页行在系统导航栏之上（最低底边 y={0} ≤ 导航栏上沿 y={1}，导航栏 {2}px）' -f
+        $footerBottom, $navTop, $navInset)
     $ok1 = Tap-Ui '^下一页$'
     Start-Sleep -Milliseconds 600
     Get-Ui | Out-Null

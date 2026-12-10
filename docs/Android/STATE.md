@@ -4,7 +4,22 @@
 
 ## 当前
 
-- **2026-12-10 数据导入支持多选（v1.9.18，待发布）**：用户要求「数据导入的文件选择支持多选」。
+- **2026-12-10 手机左/右栏底部与系统导航栏重叠修复（v1.9.18，待发布）**：用户截图反馈「展开左侧栏目后，
+  底部的『第 N/M 页 + 上一页 / 下一页』与系统导航栏重叠 → 上下页按钮点不到」，要求检测到系统导航栏时
+  界面不要与其重叠。根因：手机壳是 `Scaffold(body: SafeArea(bottom: false))`（底部 inset 刻意留给播放条
+  自己消费），而左/右栏是 `Positioned(bottom: 0)` 覆盖层 → 栏内最底部内容铺到屏幕最底，正好落进
+  系统导航栏触摸区（`targetSdk` 36 ⇒ 强制 edge-to-edge，必然发生）。
+  修法：新增 `lib/widgets/system_bar_safe_panel.dart` → `SystemBarSafePanel(background, child)`
+  = `ColoredBox(底色) + Padding(bottom: MediaQuery.paddingOf(context).bottom)`，
+  **背景照旧铺满（边到边观感不变）、只有内容让出系统栏 inset**；`_buildLeftPanel` / `_buildRightPanel` 的
+  `Container(color:)` 改用它（左栏/右栏、竖屏/横屏、桌面三栏同一处；inset=0 时与改动前完全一致）。
+  验证：`flutter analyze` 0 / `flutter test` **121/121**（新增 `test/system_bar_safe_panel_test.dart` 2 条）；
+  **模拟器实测**（lite x64，1080×2400 / density 420）三键导航（inset 126px，导航栏上沿 y=2274）：
+  箭头 `T=2264 B=2390`（**整块在导航栏里，重叠 116px**）→ 修复后 `T=2138 B=2264`（重叠 **0px**），
+  且点「下一页」页码 `1/14 → 2/14` 生效；手势导航（inset 63px）`B=2327 ≤ 2337` 重叠 0px；
+  横屏双栏 `B=1006 ≤ 1017` 且无 overflow。截图 `_shots/android/nav_overlap_left_{before,after_tap,gesture}.png`
+  + `nav_overlap_landscape.png`；UI 脚本 `Case_C03` 新增断言「翻页行最低底边 ≤ 导航栏上沿」（实跑 OK）。
+- **2026-12-10 数据导入支持多选（v1.9.18，已提交 960a2e5、未打 tag）**：用户要求「数据导入的文件选择支持多选」。
   实现：
   ① Kotlin `pickZip` 加 `Intent.EXTRA_ALLOW_MULTIPLE`，`onActivityResult` 从 `clipData` 收多个 URI
   （单选仍走 `data.data`），回传 `List<String>`；通道方法 `importZip` → **`importZips`**（`uris` 列表）：
@@ -20,7 +35,7 @@
   `数据导入结束：扫描图 / 钢琴音频`，`files/Hymn_Downloads` **4 个文件**、`pack_manifests`
   **scores-a.json + piano-b.json**；SnackBar「扫描图 / 钢琴音频导入完成：2 个包，4 个文件（已逐文件校验）」；
   截图 `_shots/android/multi_import_progress_2026-12-10.png`。测试数据与 zip 已清理。
-- **2026-12-10 设置页两组选项改为单行等宽（v1.9.18，待发布）**：用户反馈「深色下谱面显示」三个按钮
+- **2026-12-10 设置页两组选项改为单行等宽（v1.9.18，已提交 960a2e5、未打 tag）**：用户反馈「深色下谱面显示」三个按钮
   被挤成上中下三行、「默认音频版本」两个按钮也换行 → 要求各自**一行显示 + 按钮间有间距**。
   根因：两组用的是 `Wrap(spacing: 8)`，`_chip` 内部 `Container(alignment: center)` 在有界约束下会
   **撑满整行**，于是每行只能放一个。修法：新增 `_chipRow()`（`Row` + 每个 chip 包 `Expanded` 等宽 +
