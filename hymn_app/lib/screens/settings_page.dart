@@ -253,6 +253,22 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+
+  /// 一行等宽 chip 组（2026-12-10 用户要求）
+  ///
+  /// 原先用 `Wrap(spacing: 8)`：412dp 手机上「深色下谱面显示」的 3 个选项会挤成
+  /// 上中下三行、「默认音频版本」的 2 个也会换行。改为 `Row + Expanded(等宽) + 8dp 间距`：
+  /// **始终一行**、按钮等宽、间距一致；文案只有 2~3 字，不会溢出。
+  /// （字号档位仍保留 `Wrap` —— 其文案更宽且属"允许换行"的一组。）
+  Widget _chipRow(List<Widget> chips) {
+    final children = <Widget>[];
+    for (var i = 0; i < chips.length; i++) {
+      if (i > 0) children.add(const SizedBox(width: 8));
+      children.add(Expanded(child: chips[i]));
+    }
+    return Row(children: children);
+  }
+
   // ---------- 显示（深色下谱面，§3.10）----------
   Widget _buildDisplaySection() {
     return Column(
@@ -262,24 +278,21 @@ class SettingsPage extends StatelessWidget {
         _rowLabel('深色下谱面显示'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              for (final m in ScoreDisplayPrefs.modes)
-                _chip(
-                  label: ScoreDisplayPrefs.labelOf(m),
-                  active: ScoreDisplayPrefs.instance.mode == m,
-                  onTap: () {
-                    ScoreDisplayPrefs.instance.set(m);
-                    LogService.instance.info(
-                      LogTag.action,
-                      '设置页切换谱面显示：${ScoreDisplayPrefs.labelOf(m)}',
-                    );
-                    onSaveState();
-                  },
-                ),
-            ],
-          ),
+          child: _chipRow([
+            for (final m in ScoreDisplayPrefs.modes)
+              _chip(
+                label: ScoreDisplayPrefs.labelOf(m),
+                active: ScoreDisplayPrefs.instance.mode == m,
+                onTap: () {
+                  ScoreDisplayPrefs.instance.set(m);
+                  LogService.instance.info(
+                    LogTag.action,
+                    '设置页切换谱面显示：${ScoreDisplayPrefs.labelOf(m)}',
+                  );
+                  onSaveState();
+                },
+              ),
+          ]),
         ),
         const SizedBox(height: 8),
         Padding(
@@ -388,22 +401,19 @@ class SettingsPage extends StatelessWidget {
         _rowLabel('默认音频版本'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              for (final v in const ['鋼琴版', '人聲版'])
-                _chip(
-                  label: v,
-                  active: audioVersion == v,
-                  onTap: () {
-                    onAudioVersionChanged(v);
-                    LogService.instance
-                        .info(LogTag.action, '设置页切换默认音频版本：$v');
-                    onSaveState();
-                  },
-                ),
-            ],
-          ),
+          child: _chipRow([
+            for (final v in const ['鋼琴版', '人聲版'])
+              _chip(
+                label: v,
+                active: audioVersion == v,
+                onTap: () {
+                  onAudioVersionChanged(v);
+                  LogService.instance
+                      .info(LogTag.action, '设置页切换默认音频版本：$v');
+                  onSaveState();
+                },
+              ),
+          ]),
         ),
         const SizedBox(height: 12),
         // NG-6 方案 A（2026-12-01）：这两项能力**没有开关**，播放时自动生效
@@ -562,8 +572,14 @@ class SettingsPage extends StatelessWidget {
 
 
 /// 数据包（zip）导入进度：`packDone` 到达后自动关闭
+///
+/// 2026-12-10（用户要求）：支持**多选**多个包 → 标题显示总包数，
+/// 进度行显示「第 i / n 个包：已处理 …」。
 class _PackProgressDialog extends StatefulWidget {
-  const _PackProgressDialog();
+  const _PackProgressDialog({this.packCount = 1});
+
+  /// 本次选了几个包（>1 时显示包序号）
+  final int packCount;
 
   @override
   State<_PackProgressDialog> createState() => _PackProgressDialogState();
@@ -595,11 +611,14 @@ class _PackProgressDialogState extends State<_PackProgressDialog> {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('正在导入数据包'),
+        title: Text(widget.packCount > 1
+            ? '正在导入数据包（共 ${widget.packCount} 个）'
+            : '正在导入数据包'),
         content: StreamBuilder<PackImportProgress>(
           stream: PackImport.progressStream,
           builder: (context, snap) {
             final p = snap.data;
+            final multi = (p?.packCount ?? widget.packCount) > 1;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +628,8 @@ class _PackProgressDialogState extends State<_PackProgressDialog> {
                 Text(
                   p == null
                       ? '正在读取压缩包…'
-                      : '已处理 ${p.processed} 个（导入 ${p.accepted} / 规则外丢弃 ${p.rejected}'
+                      : '${multi ? '${p.packLabel}：' : ''}'
+                          '已处理 ${p.processed} 个（导入 ${p.accepted} / 规则外丢弃 ${p.rejected}'
                           '${p.corrupt > 0 ? ' / 校验失败 ${p.corrupt}' : ''}）',
                 ),
                 const SizedBox(height: 6),
@@ -752,23 +772,28 @@ class _DataToolsSectionState extends State<_DataToolsSection> {
       LogService.instance.warning(LogTag.action, '数据导入：数据根目录未就绪');
       return;
     }
-    final uri = await PackImport.pickZip();
-    if (uri == null) {
+    final uris = await PackImport.pickZip();
+    if (uris.isEmpty) {
       LogService.instance.info(LogTag.action, '数据导入：用户取消');
       return;
     }
-    LogService.instance.info(LogTag.action, '数据导入开始（类别自动识别）');
+    // 2026-12-10（用户要求）：支持**多选**多个包，按顺序逐个导入
+    LogService.instance.info(
+      LogTag.action,
+      '数据导入开始（多选 ${uris.length} 个包，类别自动识别）',
+    );
     if (!mounted) return;
     setState(() => _importing = true);
     StreamSubscription<PackImportResult>? sub;
     sub = PackImport.doneStream.listen((r) async {
       await sub?.cancel();
-      // 类别由包内清单 `kind` 决定（未识别时文案退化为「数据」）
+      // 类别由包内清单 `kind` 决定（多选时可能有多类；未识别时文案退化为「数据」）
       final label = r.kindLabel;
       LogService.instance.info(
         LogTag.action,
         '数据导入结束：$label',
-        detail: '类别 ${r.kind.isEmpty ? '（未识别）' : r.kind} / 导入 ${r.accepted} / '
+        detail: '包数 ${uris.length} / 类别 '
+            '${r.kinds.isEmpty ? '（未识别）' : r.kinds.join('+')} / 导入 ${r.accepted} / '
             '规则外丢弃 ${r.rejected} / 失败 ${r.failed}'
             '${r.error == null ? '' : ' / 错误 ${r.error}'}',
       );
@@ -776,21 +801,17 @@ class _DataToolsSectionState extends State<_DataToolsSection> {
       // 本页由 ValueListenableBuilder 监听同一信号自动重建。
       MediaCapabilityProbe.importTick.value++;
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(r.ok
-            ? '$label导入完成：${r.accepted} 个'
-                '${r.verified ? '（已逐文件校验）' : ''}'
-                '${r.rejected > 0 ? '，规则外丢弃 ${r.rejected}' : ''}；界面已自动更新'
-            : '$label导入失败：${r.error ?? (r.corrupt > 0 ? '${r.corrupt} 个文件校验失败（已丢弃）' : '${r.failed} 个文件写入失败')}'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(importSummaryText(r, packCount: uris.length))),
+      );
     });
     try {
-      await PackImport.startImport(uri: uri, targetRoot: target);
+      await PackImport.startImport(uris: uris, targetRoot: target);
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => const _PackProgressDialog(),
+        builder: (_) => _PackProgressDialog(packCount: uris.length),
       );
     } finally {
       if (mounted) setState(() => _importing = false);

@@ -4,6 +4,32 @@
 
 ## 当前
 
+- **2026-12-10 数据导入支持多选（v1.9.18，待发布）**：用户要求「数据导入的文件选择支持多选」。
+  实现：
+  ① Kotlin `pickZip` 加 `Intent.EXTRA_ALLOW_MULTIPLE`，`onActivityResult` 从 `clipData` 收多个 URI
+  （单选仍走 `data.data`），回传 `List<String>`；通道方法 `importZip` → **`importZips`**（`uris` 列表）：
+  新 `importZips()` 按顺序调 `importOne()`，汇总 `accepted/rejected/corrupt/failed`，
+  **只有每个包都带清单才算「已逐文件校验」**，类别去重后以 `kinds` 逗号串回报；单包读不出只记 `error` 不中断其它包。
+  ② 进度回调新增 `packIndex/packCount` → 进度框标题「正在导入数据包（共 N 个）」、行内「第 i / N 个包：已处理 …」。
+  ③ Dart：`pickZip()` 返回 `List<String>`；`PackImportResult.kinds` + `packKindsLabel()`（`扫描图 / 钢琴音频`）+
+  纯函数 `importSummaryText()`（完成 / **部分完成** / 失败三态，多包带「N 个包」）。
+  验证：`flutter analyze` 0 / `flutter test` **119/119**（新增 `test/pack_import_text_test.dart` 6 条）；
+  Kotlin `:app:compileLiteReleaseKotlin` **BUILD SUCCESSFUL**；
+  **模拟器实测多选**（lite x64 包 + 两个自造包 `scores-a.zip`/`piano-b.zip` 各 2 文件）：
+  DocumentsUI 长按 + 点第二项 → `Select` → 日志 `数据导入开始（多选 2 个包…）` /
+  `数据导入结束：扫描图 / 钢琴音频`，`files/Hymn_Downloads` **4 个文件**、`pack_manifests`
+  **scores-a.json + piano-b.json**；SnackBar「扫描图 / 钢琴音频导入完成：2 个包，4 个文件（已逐文件校验）」；
+  截图 `_shots/android/multi_import_progress_2026-12-10.png`。测试数据与 zip 已清理。
+- **2026-12-10 设置页两组选项改为单行等宽（v1.9.18，待发布）**：用户反馈「深色下谱面显示」三个按钮
+  被挤成上中下三行、「默认音频版本」两个按钮也换行 → 要求各自**一行显示 + 按钮间有间距**。
+  根因：两组用的是 `Wrap(spacing: 8)`，`_chip` 内部 `Container(alignment: center)` 在有界约束下会
+  **撑满整行**，于是每行只能放一个。修法：新增 `_chipRow()`（`Row` + 每个 chip 包 `Expanded` 等宽 +
+  8dp `SizedBox` 间距），两组改用它；**字号三档保持原样**（用户未提及）。
+  模拟器实测（vocal x64 包，1080×2400 / density 2.75）：深色谱面三项 `T=1097` 同一行、宽 318px、
+  间距 21px（≈8dp）；音频版本两项 `T=2252` 同一行、宽 488px、间距 21px；截图
+  `_shots/android/settings_row_displaymode_2026-12-10.png` / `…_audioversion_…png`。
+  验证：`flutter analyze` 0 / `flutter test` **113/113**。
+
 - **2026-12-09 素材自检「单次触发 + 等待态」与结果无序列表（v1.9.17）**：用户反馈「导入数据多了以后
   自检变慢，但屏幕还能点 → 会重复触发多次自检」；并要求结果按类型用**无序列表**呈现（不要一行挤一类），
   同时说明「完整」是什么意思、内容更丰富。修法：

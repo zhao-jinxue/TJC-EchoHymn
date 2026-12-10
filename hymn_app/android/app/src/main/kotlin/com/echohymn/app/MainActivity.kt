@@ -101,19 +101,24 @@ class MainActivity : AudioServiceActivity() {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "application/zip"
+                        // 2026-12-10（用户要求）：数据导入支持**多选**（一次选多个包）
+                        putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
                     startActivityForResult(intent, REQ_ZIP)
                 }
-                "importZip" -> {
-                    val uriStr = call.argument<String>("uri")
+                "importZips" -> {
+                    val uris = call.argument<List<String>>("uris") ?: emptyList()
                     val kind = call.argument<String>("kind") ?: KIND_AUTO
                     val targetRoot = call.argument<String>("targetRoot")
-                    if (uriStr.isNullOrEmpty() || targetRoot.isNullOrEmpty()) {
-                        result.error("ARG", "缺少 uri / targetRoot", null)
+                    if (uris.isEmpty() || targetRoot.isNullOrEmpty()) {
+                        result.error("ARG", "缺少 uris / targetRoot", null)
                     } else {
                         result.success(null) // 进度走 packProgress 回调
-                        Thread { importZip(Uri.parse(uriStr), kind, File(targetRoot)) }.start()
+                        Thread {
+                            importZips(uris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() },
+                                kind, File(targetRoot))
+                        }.start()
                     }
                 }
                 "verifyInstalled" -> {
@@ -135,17 +140,83 @@ class MainActivity : AudioServiceActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQ_ZIP) {
-            val uri = data?.data
-            packPickResult?.success(
-                if (resultCode == Activity.RESULT_OK && uri != null) uri.toString() else null
-            )
+            // 2026-12-10：多选 —— clipData 里可能有多个 URI；单选仍走 data.data
+            val picks = ArrayList<String>()
+            if (resultCode == Activity.RESULT_OK) {
+                val clip = data?.clipData
+                if (clip != null && clip.itemCount > 0) {
+                    for (i in 0 until clip.itemCount) {
+                        clip.getItemAt(i)?.uri?.let { picks.add(it.toString()) }
+                    }
+                } else {
+                    data?.data?.let { picks.add(it.toString()) }
+                }
+            }
+            packPickResult?.success(picks)
             packPickResult = null
         }
     }
 
     // ================= 数据包（zip）导入 =================
 
-    private fun importZip(uri: Uri, kind: String, root: File) {
+    /** 单个包的导入计数（多选时由 [importZips] 汇总） */
+    private data class PackTally(
+        val accepted: Int,
+        val rejected: Int,
+        val corrupt: Int,
+        val failed: Int,
+        val verified: Boolean,
+        val kind: String,
+        val error: String?,
+    )
+
+    /**
+     * 多选导入：**按顺序逐个包**导入，全部完成后合并计数一次性 `packDone`。
+     *
+     * 2026-12-10（用户要求）：文件选择器支持多选；进度回调带 `packIndex/packCount`，
+     * 界面显示「第 i / n 个包」。某个包读不出来只记 `error`，不影响其它包继续导入。
+     */
+    private fun importZips(uris: List<Uri>, kind: String, root: File) {
+        var accepted = 0
+        var rejected = 0
+        var corrupt = 0
+        var failed = 0
+        var verifiedPacks = 0
+        var firstError: String? = null
+        val kinds = LinkedHashSet<String>()
+        uris.forEachIndexed { index, uri ->
+            val tally = importOne(uri, kind, root, index, uris.size)
+            accepted += tally.accepted
+            rejected += tally.rejected
+            corrupt += tally.corrupt
+            failed += tally.failed
+            if (tally.verified) verifiedPacks++
+            if (tally.kind.isNotEmpty()) kinds.add(tally.kind)
+            if (tally.error != null && firstError == null) firstError = tally.error
+        }
+        packChannelRef?.let { ch ->
+            postToFlutter {
+                ch.invokeMethod(
+                    "packDone",
+                    mapOf("accepted" to accepted, "rejected" to rejected, "corrupt" to corrupt,
+                        "failed" to failed,
+                        // 只有每个包都带清单才算「已逐文件校验」
+                        "verified" to (uris.isNotEmpty() && verifiedPacks == uris.size),
+                        "kinds" to kinds.joinToString(","),
+                        "error" to firstError)
+                )
+            }
+        }
+    }
+
+    /** 单个包：返回本包计数（**不**在此处发 `packDone`） */
+    private fun importOne(
+        uri: Uri,
+        kind: String,
+        root: File,
+        packIndex: Int,
+        packCount: Int,
+    ): PackTally {
         var accepted = 0
         var rejected = 0
         var corrupt = 0
@@ -160,17 +231,7 @@ class MainActivity : AudioServiceActivity() {
         try {
             val input = contentResolver.openInputStream(uri)
             if (input == null) {
-                packChannelRef?.let { ch ->
-                    postToFlutter {
-                        ch.invokeMethod(
-                            "packDone",
-                            mapOf("accepted" to 0, "rejected" to 0, "corrupt" to 0,
-                                "failed" to 0, "verified" to false, "kind" to "",
-                                "error" to "无法读取压缩包")
-                        )
-                    }
-                }
-                return
+                return PackTally(0, 0, 0, 0, false, "", "无法读取压缩包")
             }
             ZipInputStream(BufferedInputStream(input)).use { zip ->
                 var entry = zip.nextEntry
@@ -211,7 +272,8 @@ class MainActivity : AudioServiceActivity() {
                                         ch.invokeMethod(
                                             "packProgress",
                                             mapOf("processed" to processed, "accepted" to accepted,
-                                                "rejected" to rejected, "corrupt" to corrupt)
+                                                "rejected" to rejected, "corrupt" to corrupt,
+                                                "packIndex" to packIndex, "packCount" to packCount)
                                         )
                                     }
                                 }
@@ -225,17 +287,15 @@ class MainActivity : AudioServiceActivity() {
         } catch (_: Exception) {
             failed++
         }
-        packChannelRef?.let { ch ->
-            postToFlutter {
-                ch.invokeMethod(
-                    "packDone",
-                    mapOf("accepted" to accepted, "rejected" to rejected, "corrupt" to corrupt,
-                        "failed" to failed, "verified" to verified,
-                        "kind" to if (effectiveKind == KIND_AUTO) "" else effectiveKind,
-                        "error" to null)
-                )
-            }
-        }
+        return PackTally(
+            accepted,
+            rejected,
+            corrupt,
+            failed,
+            verified,
+            if (effectiveKind == KIND_AUTO) "" else effectiveKind,
+            null,
+        )
     }
 
     /**

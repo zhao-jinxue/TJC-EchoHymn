@@ -3,12 +3,17 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 /// 数据包导入进度（processed / accepted / rejected / corrupt）
+///
+/// **2026-12-10（用户要求）**：数据导入支持**多选**多个压缩包，逐个导入 ——
+/// 因此新增 [packIndex] / [packCount]，进度框可显示「第 i / n 个包」。
 class PackImportProgress {
   const PackImportProgress({
     required this.processed,
     required this.accepted,
     required this.rejected,
     this.corrupt = 0,
+    this.packIndex = 0,
+    this.packCount = 1,
   });
 
   final int processed;
@@ -17,9 +22,16 @@ class PackImportProgress {
 
   /// 哈希校验失败（已丢弃）
   final int corrupt;
+
+  /// 当前是第几个包（0 基）／本次共几个包
+  final int packIndex;
+  final int packCount;
+
+  /// 供 UI 显示：`第 2 / 3 个包`
+  String get packLabel => '第 ${packIndex + 1} / $packCount 个包';
 }
 
-/// 数据包导入结果
+/// 数据包导入结果（**多选**时为所有包的合计）
 class PackImportResult {
   const PackImportResult({
     required this.accepted,
@@ -27,7 +39,7 @@ class PackImportResult {
     required this.failed,
     this.corrupt = 0,
     this.verified = false,
-    this.kind = '',
+    this.kinds = const <String>[],
     this.error,
   });
 
@@ -43,26 +55,68 @@ class PackImportResult {
   /// 本次包内是否带逐文件清单（true = 已逐文件校验 SHA-256）
   final bool verified;
 
-  /// 实际识别的类别：`scores` / `piano` / `vocal`
-  /// （2026-12-06 起由清单 `kind` 自动识别；清单缺失且规则外无法判断时为空串）
-  final String kind;
+  /// 实际识别到的类别：`scores` / `piano` / `vocal`
+  /// （2026-12-06 起由清单 `kind` 自动识别；多选时可含多个；未识别则不含）
+  final List<String> kinds;
 
   final int failed;
   final String? error;
 
   bool get ok => error == null && failed == 0 && corrupt == 0;
 
-  /// 类别中文名（提示文案用）
-  String get kindLabel => packKindLabel(kind);
+  /// 类别中文名（多选：`扫描图 / 钢琴音频`；未识别：`数据`）
+  String get kindLabel => packKindsLabel(kinds);
 }
 
-/// 数据包类别 → 中文名（唯一口径：设置页 / 结果提示 / 自检分类都用它）
+/// 类别 → 中文名（唯一口径：设置页 / 结果提示 / 自检分类都用它）
 String packKindLabel(String kind) => switch (kind) {
       'scores' => '扫描图',
       'piano' => '钢琴音频',
       'vocal' => '人声音频',
       _ => '数据',
     };
+
+/// 多个类别 → 中文名（**多选导入**用）
+///
+/// 规则：去重、保持首次出现顺序、跳过未识别（`数据` 占位）；全空时返回 `数据`。
+/// 例：`['scores','piano']` → `扫描图 / 钢琴音频`。
+String packKindsLabel(List<String> kinds) {
+  final labels = <String>[];
+  for (final k in kinds) {
+    final label = packKindLabel(k);
+    if (label == '数据') continue; // 未识别的不参与拼接
+    if (!labels.contains(label)) labels.add(label);
+  }
+  return labels.isEmpty ? '数据' : labels.join(' / ');
+}
+
+/// 导入结果 → SnackBar 文案（纯函数，便于单测）
+///
+/// 三种情形：
+/// - 全部成功 → `…导入完成：N 个文件（已逐文件校验）…界面已自动更新`
+/// - 部分成功（有文件已导入但也有失败/错误）→ `…导入部分完成：…；原因`
+/// - 完全失败 → `…导入失败：原因`
+///
+/// [packCount] > 1（多选）时文案带「N 个包」。
+String importSummaryText(PackImportResult r, {int packCount = 1}) {
+  final label = r.kindLabel;
+  final packs = packCount > 1 ? '$packCount 个包，' : '';
+  if (r.ok) {
+    return '$label导入完成：$packs${r.accepted} 个文件'
+        '${r.verified ? '（已逐文件校验）' : ''}'
+        '${r.rejected > 0 ? '，规则外丢弃 ${r.rejected}' : ''}；界面已自动更新';
+  }
+  if (r.accepted > 0) {
+    final extra = <String>[
+      if (r.error != null && r.error!.isNotEmpty) r.error!,
+      if (r.failed > 0) '${r.failed} 个写入失败',
+      if (r.corrupt > 0) '${r.corrupt} 个校验失败（已丢弃）',
+    ];
+    return '$label导入部分完成：$packs${r.accepted} 个文件'
+        '${extra.isEmpty ? '' : '；${extra.join('，')}'}';
+  }
+  return '$label导入失败：${r.error ?? (r.corrupt > 0 ? '${r.corrupt} 个文件校验失败（已丢弃）' : '${r.failed} 个文件写入失败')}';
+}
 
 /// 素材自检的**分类**统计（扫描图 / 钢琴音频 / 人声音频各一条）
 ///
@@ -196,17 +250,28 @@ class PackImport {
             accepted: (args['accepted'] as int?) ?? 0,
             rejected: (args['rejected'] as int?) ?? 0,
             corrupt: (args['corrupt'] as int?) ?? 0,
+            packIndex: (args['packIndex'] as int?) ?? 0,
+            packCount: (args['packCount'] as int?) ?? 1,
           ));
           break;
         case 'packDone':
           final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+          // 多选：类别以逗号串回报，这里拆成列表
+          final rawKinds = (args['kinds'] as String?) ??
+              (args['kind'] as String?) ??
+              '';
+          final kinds = rawKinds
+              .split(',')
+              .map((e) => e.trim())
+              .where((e) => e.isNotEmpty)
+              .toList(growable: false);
           _doneCtrl.add(PackImportResult(
             accepted: (args['accepted'] as int?) ?? 0,
             rejected: (args['rejected'] as int?) ?? 0,
             failed: (args['failed'] as int?) ?? 0,
             corrupt: (args['corrupt'] as int?) ?? 0,
             verified: (args['verified'] as bool?) ?? false,
-            kind: (args['kind'] as String?) ?? '',
+            kinds: kinds,
             error: args['error'] as String?,
           ));
           break;
@@ -225,23 +290,30 @@ class PackImport {
     return _doneCtrl.stream;
   }
 
-  /// 选择压缩包（类别由包内清单自动识别），返回 URI（取消为 null）
-  static Future<String?> pickZip() async {
+  /// 选择压缩包（**支持多选**；类别由包内清单自动识别），返回 URI 列表（取消为空列表）
+  ///
+  /// 2026-12-10（用户要求）：系统文件选择器允许一次勾选多个 zip，Kotlin 侧逐个导入。
+  static Future<List<String>> pickZip() async {
     _bind();
-    return _channel.invokeMethod<String>('pickZip');
+    final raw = await _channel.invokeMethod<List<dynamic>>('pickZip');
+    if (raw == null) return const <String>[];
+    return raw
+        .map((e) => e?.toString() ?? '')
+        .where((e) => e.isNotEmpty)
+        .toList(growable: false);
   }
 
-  /// 开始导入（异步）：进度走 [progressStream]，结束走 [doneStream]
+  /// 开始导入（异步，**按顺序逐个包**）：进度走 [progressStream]，结束走 [doneStream]
   ///
-  /// [kind] 默认 [kindAuto]：Android 侧读清单 `kind` 自动判定类别。
+  /// [kind] 默认 [kindAuto]：Android 侧读清单 `kind` 自动判定类别（每个包各自识别）。
   static Future<bool> startImport({
-    required String uri,
+    required List<String> uris,
     required String targetRoot,
     String kind = kindAuto,
   }) async {
     _bind();
-    await _channel.invokeMethod<void>('importZip', {
-      'uri': uri,
+    await _channel.invokeMethod<void>('importZips', {
+      'uris': uris,
       'kind': kind,
       'targetRoot': targetRoot,
     });
