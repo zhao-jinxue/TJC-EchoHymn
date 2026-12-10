@@ -115,14 +115,15 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.17+18`（2026-12-09 封板）；tag **`v1.9.17`** + **`android-v1.9.17-phone`**（本次提交——自检单次触发 + 等待态 + 无序列表）
-- **release 主体（2026-12-09 v1.9.17）**：`release/android/echohymn_android_20261209-213746_a903251/EchoHymn-full-v1.9.17-a903251.apk`
-  —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261209-213736_a903251/`
-- **installer（Android，2026-12-09 v1.9.17）**：`installer/output/android/` —— `EchoHymn-v1.9.17.apk`（**54.2 MB**，取自 `a903251`，
-  SHA256 `2FEF3809…5CDAE48`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
-- **Windows installer（2026-12-09 v1.9.17）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.17.exe`（**68.7 MB**，
-  SHA256 `70059489…49C7CB9D`）+ `EchoHymn_Data_v1.9.17.7z`（**2.97 GB**，SHA256 `D7A50009…90890`，素材未变 ⇒ 与 v1.9.13~16 同字节）+ 两份 `.sha256`；
-  主载荷按 `a903251` 的 Windows release 重打（staging 74 文件 / 145.9 MB → `payload.7z` 66.5 MB，`-IssOnly` 只重编译安装程序）；
+- **版本**：`pubspec 1.9.18+19`（2026-12-10 封板）；tag **`v1.9.18`** + **`android-v1.9.18-phone`**（指向功能提交 `31a6914`——左右栏避让系统导航栏 + 设置页单行等宽 + 数据导入多选）
+- **release 主体（2026-12-10 v1.9.18）**：`release/android/echohymn_android_20261210-222307_31a6914/EchoHymn-full-v1.9.18-31a6914.apk`
+  —— **54.2 MB**（56,871,383 B，程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261210-222249_31a6914/`（9 文件 / 23 MB）
+- **installer（Android，2026-12-10 v1.9.18）**：`installer/output/android/` —— `EchoHymn-v1.9.18.apk`（**54.2 MB**，取自 `31a6914`，
+  SHA256 `eeabd92c6070f09d6e249b8befb0231e9460f9a7377f73eb0fb3fa5b012c4914`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.17.apk` 已按流程删除
+- **Windows installer（2026-12-10 v1.9.18）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.18.exe`（**68.7 MB**，
+  SHA256 `9FD1C40B70224D8A08227EE2EBCEDC0FAFB7C1C0B8B931E46D68625C8BC6553B`）+ `EchoHymn_Data_v1.9.18.7z`（**2.97 GB**，
+  SHA256 `D7A50009D2CFB4C2B0C9362D7D6A188CC4A70E736344E509D2BC9C8482490890`，素材未变 ⇒ 与 v1.9.13~17 同字节）+ 两份 `.sha256`；
+  主载荷按 `31a6914` 的 Windows release 重打（staging 74 文件 / 145.9 MB → `payload.7z` 0.06 GB，`-IssOnly` 只重编译安装程序）；
   **`verify_installer.ps1` 未跑**（需管理员 PowerShell）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
