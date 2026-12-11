@@ -19,8 +19,10 @@
         pwsh -NoProfile -File tools\build_android_release.ps1 -Variant full
         pwsh -NoProfile -File tools\build_android_release.ps1 -Variant lite -SkipVerify
 
-    体积下限（arm64 release，对齐 ANDROID_PLAN §1.4 与 B-2/B-3 实测）：
-        full 70 / piano 66 / vocal 58 / lite 55 MB —— 低于下限即判"素材错配"。
+    体积下限（**主体无素材**口径，2026-12-11 重算）：
+        各变体统一 52 MB —— release 只打主体（程序 + 数据库，`assets/media` 为空），
+        实测 full/lite 均约 54 MB；下限只用于抓「明显异常的空壳包」，
+        不再按「内置素材的变体」分档（旧值 70/66/58/55 已随主体口径失效）。
 
 .NOTES
     `tools\publish_android.ps1`（commit 自动发布）内部已按变体 sync，
@@ -40,8 +42,9 @@ $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $AppDir = Join-Path $Root 'hymn_app'
 $env:PUB_CACHE = if ($env:PUB_CACHE) { $env:PUB_CACHE } elseif (Test-Path 'E:\pub-cache') { 'E:\pub-cache' } else { $env:PUB_CACHE }
 
-# 各变体的体积下限（MB）：低于下限说明 assets/media 不是该变体的状态
-$MinMb = @{ full = 70; piano = 66; vocal = 58; lite = 55 }
+# 各变体的体积下限（MB）：release 只打主体（素材走数据包），各变体体积都在 ~54 MB，
+# 故统一取 52 MB —— 低于下限说明包明显不完整（缺 flutter 资产/数据库等）。
+$MinMb = @{ full = 52; piano = 52; vocal = 52; lite = 52 }
 
 Write-Host "===== 构建 $Variant（$TargetPlatform）=====" -ForegroundColor Cyan
 

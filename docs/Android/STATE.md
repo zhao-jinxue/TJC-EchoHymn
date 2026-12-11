@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-06 ｜ **阶段**：**M5 发布（v1.9.13 · 主体 APK + installer 数据包 + 逐文件校验）** ｜ **分支**：`main` ｜ **封板**：tag `v1.9.13`（代码封板，转出 Windows/Android 安装包）
+**更新**：2026-12-11 ｜ **阶段**：**M5 发布（v1.9.19 · Windows 多数据包 installer + 数据导入/素材自检）** ｜ **分支**：`main` ｜ **封板**：tag `v1.9.19` / `android-v1.9.19-phone`（代码封板，双平台 install 包已出）
 
 ## 当前
 
@@ -172,16 +172,22 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.18+19`（2026-12-10 封板）；tag **`v1.9.18`** + **`android-v1.9.18-phone`**（指向功能提交 `31a6914`——左右栏避让系统导航栏 + 设置页单行等宽 + 数据导入多选）
-- **release 主体（2026-12-10 v1.9.18）**：`release/android/echohymn_android_20261210-222307_31a6914/EchoHymn-full-v1.9.18-31a6914.apk`
-  —— **54.2 MB**（56,871,383 B，程序 + 数据库，无素材）；同一 commit 的桌面产物 `release/windows/echohymn_win_20261210-222249_31a6914/`（9 文件 / 23 MB）
-- **installer（Android，2026-12-10 v1.9.18）**：`installer/output/android/` —— `EchoHymn-v1.9.18.apk`（**54.2 MB**，取自 `31a6914`，
-  SHA256 `eeabd92c6070f09d6e249b8befb0231e9460f9a7377f73eb0fb3fa5b012c4914`）+ 6 个数据包（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.17.apk` 已按流程删除
-- **Windows installer（2026-12-10 v1.9.18）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.18.exe`（**68.7 MB**，
-  SHA256 `9FD1C40B70224D8A08227EE2EBCEDC0FAFB7C1C0B8B931E46D68625C8BC6553B`）+ `EchoHymn_Data_v1.9.18.7z`（**2.97 GB**，
-  SHA256 `D7A50009D2CFB4C2B0C9362D7D6A188CC4A70E736344E509D2BC9C8482490890`，素材未变 ⇒ 与 v1.9.13~17 同字节）+ 两份 `.sha256`；
-  主载荷按 `31a6914` 的 Windows release 重打（staging 74 文件 / 145.9 MB → `payload.7z` 0.06 GB，`-IssOnly` 只重编译安装程序）；
-  **`verify_installer.ps1` 未跑**（需管理员 PowerShell）
+- **版本**：`pubspec 1.9.19+20`（2026-12-11 封板）；tag **`v1.9.19`** + **`android-v1.9.19-phone`**（指向功能提交 `c379477`——
+  Windows 数据导入 / 素材自检 + installer 改 5 个明文数据包；`build_android_release.ps1` 体积下限按「主体无素材」重算为 52 MB）
+- **release 主体（2026-12-11 v1.9.19）**：`release/android/echohymn_android_20261211-225533_c379477/EchoHymn-full-v1.9.19-c379477.apk`
+  —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物
+  `release/windows/echohymn_win_20261211-225520_c379477/`（3705 文件 / **3478.3 MB**，含 `data/Hymn_Downloads`）
+- **installer（Android，2026-12-11 v1.9.19）**：`installer/output/android/` —— `EchoHymn-v1.9.19.apk`（**54.2 MB**，取自 `c379477`，
+  SHA256 `8ad4677b27bcf806abd7da513d9877cd447001894472f030205f9a27c255f63f`；release 签名 `CN=EchoHymn`；
+  ABI arm64-v8a / armeabi-v7a / x86_64）+ **5 个数据包**（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`；
+  旧 `EchoHymn-v1.9.18.apk` 已按流程删除
+- **Windows installer（2026-12-11 v1.9.19，多数据包）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.19.exe`（**68.7 MB**，
+  SHA256 `0A485024A07EE8F76D98A9F1A09ADD8A3A237C0BE319BCF2AD654CC0B244B82D`）+ 5 个数据包 zip（同卷硬链接，字节与 Android 侧一致：
+  `scores-all` `16814D39…` / `piano-0-237` `EFD00F8B…` / `piano-238-474` `DB03557E…` / `vocal-part1` `52D11889…` / `vocal-part2` `BA790D04…`）
+  + 单个 `SHA256SUMS.txt`；主载荷按 `c379477` 的 Windows release 重打（75 条目、无 `Hymn_Downloads`、**不加密**）；
+  旧 `EchoHymn_Data_v1.9.18.7z`（3.0 GB）已删除；
+  **`verify_installer.ps1` 未跑**（需管理员 PowerShell）；Inno 侧「复制包 → `tar.exe` 解压 → 清单归档」已用临时 iss + 真实
+  `scores-all.zip` 实测通过（949 个文件落盘、`pack_manifests/scores-all.json` 正确）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
   基线 commit `b6b76d3`；**E05 当日已修（方案 A）** → 复测 `-Cases E05,E01,E04,F02,M01,O01` **6/6 OK** ⇒ **等效全量 OK 49 / NG 0 / N/A 3**；
