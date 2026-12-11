@@ -339,7 +339,10 @@ class DesktopPackImport {
       }
     }
 
-    final presentByCat = <String, int>{};
+    // 「现有」统计：同一**相对路径**在多个素材根里都可能存在
+    // （升级安装：安装目录的旧素材 + 用户目录新解压的素材）→ 必须按相对路径去重，
+    // 否则自检会报「现有 1896 个（948 的两倍）」。Windows 路径大小写不敏感 → 用小写键。
+    final catByRel = <String, String>{};
     for (final root in useRoots) {
       final media = Directory('$root${Platform.pathSeparator}$mediaDirName');
       if (!media.existsSync()) continue;
@@ -350,13 +353,14 @@ class DesktopPackImport {
           if (base.endsWith('.tmp')) continue;
           final cat = desktopPackCategoryOf(base);
           if (cat == null) continue;
-          presentByCat[cat] = (presentByCat[cat] ?? 0) + 1;
+          catByRel[_relativeTo(root, f.path).toLowerCase()] = cat;
         }
       } catch (e) {
         LogService.instance.warning(LogTag.action, '自检：统计实体文件失败',
             detail: '$root\n原因: $e');
       }
     }
+    final presentByCat = tallyPresentByCategory(catByRel);
 
     return buildPackVerifyReport(
       entries: entries.values.toList(growable: false),
@@ -431,6 +435,16 @@ class DesktopPackImport {
   static String _baseName(String path) {
     final parts = path.split(RegExp(r'[/\\]'));
     return parts.isEmpty ? path : parts.last;
+  }
+
+  /// `path` 相对 `root` 的部分（用于跨根去重；不是同一根下就返回原路径）
+  static String _relativeTo(String root, String path) {
+    final prefix = root.endsWith(Platform.pathSeparator)
+        ? root
+        : '$root${Platform.pathSeparator}';
+    return (path.length > prefix.length && path.startsWith(prefix))
+        ? path.substring(prefix.length)
+        : path;
   }
 
   /// 清单文件名：只保留 `[A-Za-z0-9._-]`（与 Android `saveManifest` 的过滤一致）
@@ -558,6 +572,18 @@ String? desktopPackCategoryOf(String pathOrName) {
   return null;
 }
 
+
+/// 纯函数：「相对路径（小写）→ 类别」归并成「类别 → 文件数」
+///
+/// 入参的 Map **键就是相对路径** —— 同一文件在用户目录与安装目录各存一份时，
+/// 两次登记会落到同一个键上，因此「现有」不会被重复计数（升级安装场景）。
+Map<String, int> tallyPresentByCategory(Map<String, String> categoryByRel) {
+  final out = <String, int>{};
+  for (final cat in categoryByRel.values) {
+    out[cat] = (out[cat] ?? 0) + 1;
+  }
+  return out;
+}
 
 /// 自检分类口径：`类别 → 完整版应有文件数`
 ///

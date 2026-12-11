@@ -88,6 +88,17 @@ void main() {
       expect(report.missing, 0);
       expect(report.corrupt, 0);
       expect(report.categories.first.present, 1);
+      // 5) 升级安装场景：安装目录里也有同一批文件（旧素材兜底）→「现有」不得翻倍
+      final legacy = Directory(p([root.path, 'legacy']))..createSync(recursive: true);
+      File(p([legacy.path, 'Hymn_Downloads', '簡譜', '1_简谱.png']))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(List.filled(64, 7));
+      final dual = await DesktopPackImport.verifyInstalled(
+          roots: [target.path, legacy.path]);
+      expect(dual.checked, 1);
+      expect(dual.ok, 1);
+      expect(dual.categories.first.present, 1,
+          reason: '同一相对路径在两个素材根各存一份 → 只能算 1 个');
     } finally {
       try {
         root.deleteSync(recursive: true);

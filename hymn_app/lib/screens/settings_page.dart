@@ -860,10 +860,7 @@ class _DataToolsSectionState extends State<_DataToolsSection> {
     if (done == null) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => PackVerifyResultDialog(
-        report: done,
-        note: '核对方式：逐文件 SHA-256（与导入清单比对）',
-      ),
+      builder: (_) => PackVerifyResultDialog(report: done),
     );
   }
 }

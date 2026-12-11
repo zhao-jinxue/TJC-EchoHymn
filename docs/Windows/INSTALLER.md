@@ -75,6 +75,9 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.
 > - 卸载：选「不保留个人数据」时连 `%LOCALAPPDATA%\EchoHymn` 一并清理；选保留则原样留给下次安装。
 > - 分发：`EchoHymn_Setup_v<版本>.exe` + 5 个 zip + `SHA256SUMS.txt` 放在同一目录。
 > - 软件侧入口：用户手册弹窗底部「数据导入」「素材自检」两个按钮（来源即 `packs` 目录）。
+> - **已知边界（多用户机器）**：`PrivilegesRequired=admin` + `{localappdata}` ⇒ 素材解到**安装者**的
+>   profile；同一账户安装并使用（家用单用户场景）无影响；管理员替别的账户安装时，别的账户需自己
+>   「数据导入」（包里在 `packs` 目录，可手工复制）。
 
 **增量重编译（只改了 `installer/echohymn.iss` 时，秒级）**：
 

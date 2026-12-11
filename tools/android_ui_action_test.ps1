@@ -3026,7 +3026,7 @@ function Case_J05 {
 
 function Case_J01 {
     # 单包导入（通道 A = 应用内 SAF）：需 -ImportZip 指定 /sdcard/Download 下已存在的包名
-    # 已知同名覆盖数（`-KnownOverlap`）：仅当**先导入过 piano 包**时才有值。
+    # 已知同名覆盖数（`-OverlapCount`）：仅当**先导入过 piano 包**时才有值。
     #   2026-12-11 口径（人声改为全量）：
     #   - `vocal-part1.zip` 与 piano 两包共 **8** 个同名（3 + 5）
     #   - `vocal-part2.zip` 共 **2** 个

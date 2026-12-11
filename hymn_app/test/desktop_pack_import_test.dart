@@ -176,4 +176,19 @@ void main() {
     expect(kDesktopPackExpectedCounts['piano'], 474);
     expect(kDesktopPackExpectedCounts['vocal'], 658);
   });
+
+  test('tallyPresentByCategory：按相对路径去重，跨素材根不重复计数', () {
+    // 升级安装场景：同一文件同时存在于「用户目录」和「安装目录」→ 键相同 → 只算一次
+    final byRel = <String, String>{
+      'hymn_downloads/a/1_简谱.png': 'scores',
+      'hymn_downloads/a/1_五线谱.png': 'scores',
+      'hymn_downloads/b/2_鋼琴版.m4a': 'piano',
+      'hymn_downloads/c/3_人聲版.m4a': 'vocal',
+    };
+    final tally = tallyPresentByCategory(byRel);
+    expect(tally['scores'], 2);
+    expect(tally['piano'], 1);
+    expect(tally['vocal'], 1);
+    expect(tallyPresentByCategory(const {}), isEmpty);
+  });
 }
