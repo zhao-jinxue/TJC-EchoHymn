@@ -4,6 +4,20 @@
 
 ## 当前
 
+- **2026-12-11 可播版本白名单（合唱分部版永不可播）（v1.9.19，待发布）**：为「Windows/Android 统一装载
+  **全量人声**」做前置防雷。DB `audio_versions` 不裁剪（鋼琴版 473 / 人聲版 463 / 四部合唱版 47 /
+  四部合唱-1~4部版 各 34 / 合唱-1~4部版 各 1），而 `playableVersions` 原判据是「DB ∩ **文件存在**」——
+  设备一旦放了 `四部合唱-N部版`（单声部伴奏），`389` 会冒出 5 个可播版本（`👥` 出现 + 能切伴奏），
+  与「474 首固定内容」口径冲突（NG-12 的镜像问题）。
+  修法：新增 `lib/models/audio_version_whitelist.dart` → `allowedAudioVersions(variant, hymnNumber)`
+  = 变体设计内版本（full 鋼琴/人聲、piano 鋼琴、vocal 人聲）+ **缺口互补落地的文件版本**
+  （`kAudioComplement`：`3`/`389`→四部合唱版、9 首→鋼琴版、`249`→人聲版），并剔除一切 `*部版`；
+  `AudioService.playableVersions` 与 `substitutionOrder`（替代候选）都过这层白名单。
+  验证：`flutter analyze` 0 / `flutter test` **130/130**（新增 `test/audio_version_whitelist_test.dart` 9 条）；
+  **模拟器实测**（lite x64 包 + root 投放素材，形态探测 → full）：第 8 首放 `人聲版 + 四部合唱-1~4部版`
+  → 语义树**无「人声版本列表」按钮（👥 不出现）**、版本 chip 只有「钢琴 / 人声」，点「人声」日志
+  `切换音频版本: 人声版` + `播放诗歌：第 8 首` 成功；截图 `_shots/android/whitelist_version_chips.png`。
+  另：`替代候选`单测锁定 389 全量素材下只留 `[鋼琴版, 四部合唱版]`。
 - **2026-12-10 手机左/右栏底部与系统导航栏重叠修复（v1.9.18，待发布）**：用户截图反馈「展开左侧栏目后，
   底部的『第 N/M 页 + 上一页 / 下一页』与系统导航栏重叠 → 上下页按钮点不到」，要求检测到系统导航栏时
   界面不要与其重叠。根因：手机壳是 `Scaffold(body: SafeArea(bottom: false))`（底部 inset 刻意留给播放条

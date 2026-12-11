@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/hymn.dart';
 import '../models/audio_complement.dart';
+import '../models/audio_version_whitelist.dart';
 import '../app_feature.dart';
 import 'app_paths.dart';
 import 'audio_handler.dart';
@@ -239,13 +240,18 @@ class AudioService {
   /// **不能直接用 DB 的 `audio_version_list` 顺序**：人声版的该列表是
   /// `[鋼琴版, 四部合唱版, ...]`，取首个有文件的会落到鋼琴版 ——
   /// 而计划明确「人声版 `3`/`389` → 四部合唱版」（2026-11-11 实测发现的规则缺陷）。
+  ///
+  /// 2026-12-10：候选**先过变体白名单**（[allowedAudioVersionsNow]）——
+  /// 设备装了全量人声音频后，替代不允许再落到 `四部合唱-N部版`（单声部伴奏）。
   static List<String> substitutionOrder(Hymn hymn) {
     final all = <String>[
       if (hymn.audioVersionList.isNotEmpty) ...hymn.audioVersionList,
       ...hymn.audioVersions.keys,
     ];
+    final allowed = allowedAudioVersionsNow(hymn.hymnNumber);
     final unique = <String>[];
     for (final v in all) {
+      if (!allowed.contains(v)) continue;
       if (!unique.contains(v)) unique.add(v);
     }
     int rank(String v) {
@@ -303,19 +309,30 @@ class AudioService {
     return const [];
   }
 
-  /// **可播**版本 = DB 版本表 ∩ 文件存在
+  /// **可播**版本 = DB 版本表 ∩ **变体白名单** ∩ 文件存在
   ///
-  /// 各变体只打包部分文件（`§1.4 ⑤`：full = 鋼琴版 + 人聲版，**合唱类不打包**；
-  /// vocal = 人聲版 + `3`/`389` 整曲四部合唱 + 9 首鋼琴替代），而 DB 保留全部版本记录。
-  /// 若 UI 直接用 [availableVersions]，Android full 上 `👥` 会列出**没有文件**的版本
-  /// （如 `389` 的 `四部合唱-1..4部版`）——点过去只能回退/报错（2026-12-04 NG-12 同类问题）。
+  /// 三层判据缺一不可（2026-12-10 补第 2 层）：
+  /// 1. **变体白名单**（[allowedAudioVersionsNow]）：只承认本变体设计内的版本，
+  ///    把 `合唱-N部版` / `四部合唱-N部版` 这类单声部伴奏挡在呈现层之外 ——
+  ///    设备现在可能装载**全量人声音频**（Windows 素材 / Android「全量人声」包），
+  ///    若只靠「文件存在」，`389` 会冒出 5 个可播版本（NG-12 的镜像问题）。
+  /// 2. **文件存在**（`_hasAudioFile`）：DB 可能残留「有记录但包内无文件」的版本
+  ///   （Android full 不打包合唱类），点过去只会报「无音频文件」。
+  /// 3. 顺序沿用 DB 的 `audio_version_list`（不重排、不去重）。
   ///
-  /// 判据与 [playHymn] / [_resolveActualVersion] 完全一致（`_hasAudioFile`）。
-  /// **桌面（Windows）数据齐全 → 过滤是 no-op，行为零变化**（已用脚本核对 474/474 无缺失）。
+  /// 判据与 [playHymn] / [_resolveActualVersion] 完全一致。
   List<String> playableVersions(Hymn hymn) => filterPlayableVersions(
-        availableVersions(hymn),
+        _variantScopedVersions(hymn),
         (v) => _hasAudioFile(hymn, v),
       );
+
+  /// DB 版本列表 ∩ 变体白名单（见 [allowedAudioVersionsNow]）
+  List<String> _variantScopedVersions(Hymn hymn) {
+    final allowed = allowedAudioVersionsNow(hymn.hymnNumber);
+    return availableVersions(hymn)
+        .where(allowed.contains)
+        .toList(growable: false);
+  }
 
   /// 纯函数：按 [exists] 过滤版本列表（保持原顺序、不去重；便于单测）
   static List<String> filterPlayableVersions(
