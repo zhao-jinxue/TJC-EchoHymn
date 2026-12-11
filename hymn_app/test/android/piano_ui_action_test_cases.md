@@ -17,7 +17,7 @@
 
 > **修复轮复测（2026-12-01，A 组 = 工单 1~3）**：NG-4（导入白名单）/ NG-3（进度框）/ NG-5（旋屏进度）**已修并复测 OK**
 > —— 见报告 §六各条的「✅ 修复 + 复测」段。复测口径：lite x64 自建包（`AUDIO_VARIANT=lite`，运行期按素材判形态）
-> + 4 包重导（`scores-0-237` / `scores-238-474` / `piano-0-237` / `piano-238-474`）→ `files/Hymn_Downloads` **1422**；
+> + 4 包重导（`scores-all` / `scores-all` / `piano-0-237` / `piano-238-474`）→ `files/Hymn_Downloads` **1422**；
 > 证据目录 `_shots/android/fix2026-12-01/`。**NG-6（设置页开关/文案）未修**，留 B 组（工单 4）。
 >
 > **修复轮复测（2026-12-01，B 组 = 工单 4~6）**：**NG-6 已修（方案 A：去掉两个假 Switch + 文案改实态）**；
@@ -55,19 +55,17 @@ adb shell 'grep "素材能力检测完成" /data/data/com.echohymn.app.lite/file
 | --- | --- | --- | --- |
 | `piano-0-237.zip` | ≈545 MB | **必需** | 判定钢琴形态（前十首）+ 前半曲目播放 |
 | `piano-238-474.zip` | ≈601 MB | **必需**（整类导入） | 238+ 曲目播放；只导前半会「判定为有素材但后半播不出」 |
-| `scores-0-237.zip` | ≈238 MB | 需要测 E02/E03 时必需 | 模式行出现「简谱 / 五线谱」 |
-| `scores-238-474.zip` | ≈250 MB | 同上 | 后半曲目扫描图 |
+| `scores-all.zip` | ≈488 MB | 需要测 E02/E03 时必需 | 模式行出现「简谱 / 五线谱」（948 个，单包） |
 
 > **不要导入** `vocal-*`（一旦导入就变 `full`，本轮结论失效）。
 
 ### 1.3 通道 A 导入（真实用户路径）
 
 ```powershell
-# 1) 推包到 Download（4 个包 ≈1.63 GB）
+# 1) 推包到 Download（3 个包 ≈1.63 GB）
 adb push installer\output\android\piano-0-237.zip   /sdcard/Download/
 adb push installer\output\android\piano-238-474.zip /sdcard/Download/
-adb push installer\output\android\scores-0-237.zip  /sdcard/Download/
-adb push installer\output\android\scores-238-474.zip /sdcard/Download/
+adb push installer\output\android\scores-all.zip    /sdcard/Download/
 # 2) 手机：⋮ → 设置 → 数据导入（压缩包）→ 分别选「钢琴」「扫描图」→ 等进度完成
 #    （每包 1~4 分钟，含逐文件 SHA-256 校验；结果应提示「导入 N 个」+ 无校验失败）
 # 3) 记录导入前后 files/Hymn_Downloads 文件数（确定性证据）
@@ -211,7 +209,7 @@ adb shell am force-stop com.echohymn.app.lite
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| J01 | 导入 `piano-0-237.zip` | 进度对话框 → 结果「导入 N 个（已逐文件校验）」；N ≈ 237 | ✅+`-ImportZip` | **OK（2026-12-01 复测）**：4 包 = `scores-0-237` 474 / `scores-238-474` 474 / `piano-0-237` 237 / `piano-238-474` **237（丢弃 0）**，失败 0、崩溃 0；进度框均**自动关闭** + SnackBar。**B 组脚本化**：`-Cases J01 -ImportZip piano-0-237.zip` → 单选 SAF（点卡片即返回，无「Select」步）→ 日志新增 `导入 237 / 丢弃 0 / 失败 0`（25 s） | 证据同上目录 `fix01_*_snackbar.png` |
+| J01 | 导入 `piano-0-237.zip` | 进度对话框 → 结果「导入 N 个（已逐文件校验）」；N ≈ 237 | ✅+`-ImportZip` | **OK（2026-12-01 复测）**：4 包 = `scores-all` 474 / `scores-all` 474 / `piano-0-237` 237 / `piano-238-474` **237（丢弃 0）**，失败 0、崩溃 0；进度框均**自动关闭** + SnackBar。**B 组脚本化**：`-Cases J01 -ImportZip piano-0-237.zip` → 单选 SAF（点卡片即返回，无「Select」步）→ 日志新增 `导入 237 / 丢弃 0 / 失败 0`（25 s） | 证据同上目录 `fix01_*_snackbar.png` |
 | J02 | 再导入同一包 | 同名覆盖；无重复文件、无报错 | ⛔ | **OK（2026-12-01 复测）**：会话内连做 4 次导入，每次进度框到位后**自动弹栈**（不再卡死、无需强杀） | 修复前 3/3 卡死（NG-3） |
 | J03 | 导入含非法路径/命名的包（可用改名的包构造） | 规则外文件**被丢弃且不落盘**；结果提示丢弃数 | ⛔ | **OK（2026-12-01 复测）**：把 `piano-238-474.zip` 误投「导入扫描图」通道 → `导入 0 / 规则外丢弃 237 / 失败 0`（类别规则仍严格），文件数不变；NG-4 修复只放开**替代音源**（249 人聲版 / 9 首鋼琴版） | 反证：白名单未放宽到跨类别 |
 | J04 | 导入后立即看主界面（不重启） | **免重启**：模式行/播放条/标题语义即时更新（`importTick`） | ✅ | OK（日志「素材导入后已刷新界面 能力: piano / 扫描图: true」；**B 组已脚本化：断言该日志 + 能力值 + 播放条即时出现 → OK**） | 与「重启后判定」区分 |

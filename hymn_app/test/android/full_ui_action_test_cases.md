@@ -28,21 +28,22 @@ adb shell 'grep "素材能力检测完成" /data/data/com.echohymn.app.lite/file
 # 期望：| 抽样 10 首：钢琴=true / 人声=true / 扫描图=true|false → full
 ```
 
-### 1.2 需要导入的数据包（`installer/output/android/`，6 个全导）
+### 1.2 需要导入的数据包（`installer/output/android/`，5 个全导）
 
 | 包 | 体积 | 用途 |
 | --- | --- | --- |
+| `scores-all.zip` | ≈488 MB | 简谱/五线谱扫描图（948 个，**单包不拆**） |
 | `piano-0-237.zip` / `piano-238-474.zip` | ≈545 / 601 MB | 钢琴版音源（默认版本） |
-| `vocal-0-237.zip` / `vocal-238-474.zip` | ≈230 / 685 MB | 人声/合唱音源（含 `3`/`389` 四部合唱） |
-| `scores-0-237.zip` / `scores-238-474.zip` | ≈238 / 250 MB | 简谱/五线谱扫描图（E02/E03） |
+| `vocal-part1.zip` / `vocal-part2.zip` | ≈585 / 582 MB | 人声**全量**（人聲版 + 四部合唱版 + 四部合唱-1~4部版；按体积约对半，不按编号切） |
 
-> 合计 ≈**2.55 GB**；通道 A 逐包导入，建议按 **scores → piano → vocal** 顺序（先小后大，便于观察免重启刷新）。
-> 若只导 `piano-*` + `vocal-0-237`（前半）→ 会判定为 full，但 238+ 曲目播放失败（已知问题，勿这样测）。
+> 合计 ≈**2.80 GB**（条目 948 + 474 + 658 = 2080，其中 10 个与钢琴包同名）；通道 A 逐包导入，建议按 **scores → piano → vocal** 顺序（先小后大，便于观察免重启刷新）。
+> 人声两包是「全量人声」口径：App 只呈现/播放 474 条设计内版本，合唱分部版（`四部合唱-N部版`）不出现、也不作替代音源（`allowedAudioVersions` 白名单）。
+> 若只导 `piano-*` + `vocal-part1`（份额 1/2）→ 会判定为 full，但另一份额的曲目播放失败（勿这样测）。
 
 ### 1.3 通道 A 导入（真实用户路径）
 
 ```powershell
-foreach ($p in 'scores-0-237','scores-238-474','piano-0-237','piano-238-474','vocal-0-237','vocal-238-474') {
+foreach ($p in 'scores-all','piano-0-237','piano-238-474','vocal-part1','vocal-part2') {
   adb push "installer\output\android\$p.zip" /sdcard/Download/
 }
 # 手机：⋮ → 设置 → 数据导入（压缩包）→ 依次选「扫描图」「钢琴」「人声」→ 每包等进度完成
@@ -185,7 +186,7 @@ adb shell am force-stop com.echohymn.app.lite   # 冷启动 → 确认 full
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
 | J01 | 逐包导入 6 个 zip | 每包：「导入 N 个（已逐文件校验）」；总耗时记录 | ✅ | OK（6 包全部 导入 237/237/237/237/237/237，丢弃 0 失败 0） | 建议记每包耗时（脚本 `-Cases J01 -ImportZip <包名>`） |
-| J02 | 重复导入任一包 | 覆盖、无重复、无报错 | ⛔ | OK（重导 vocal-0-237：同名覆盖、文件数仍 1886、无报错） | |
+| J02 | 重复导入任一包 | 覆盖、无重复、无报错 | ⛔ | OK（重导 vocal-part1：同名覆盖、文件数仍 1886、无报错） | |
 | J03 | 非法命名包 | 规则外丢弃不落盘 | ⛔ | 未执行（非法命名包 → 下轮补） | |
 | J04 | 导入后免重启 | 模式行/播放条即时刷新（三类素材分别验证） | ✅ | OK（脚本：刷新日志 13 行，能力=full） | `importTick` |
 | J05 | 素材自检 | 一致 | ✅ | NG（P2·NG-13：已校验/正常 1896，实体 1886；缺失 0 损坏 0）→ **用户决定不修（2026-12-06），按现状接受** | |
@@ -268,8 +269,8 @@ cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.ap
 
 # 2) 通道 A 导入 6 包（§1.3，≈2.55 GB，逐包记耗时）
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round full -Package com.echohymn.app.lite `
-  -CaseFile hymn_app\test\android\full_ui_action_test_cases.md -Cases J01 -ImportZip scores-0-237.zip
-# …同上换 scores-238-474 / piano-0-237 / piano-238-474 / vocal-0-237 / vocal-238-474
+  -CaseFile hymn_app\test\android\full_ui_action_test_cases.md -Cases J01 -ImportZip scores-all.zip
+# …同上换 scores-all / piano-0-237 / piano-238-474 / vocal-part1 / vocal-part2
 adb shell am force-stop com.echohymn.app.lite   # 冷启动 → 确认 → full
 
 # 3) 脚本项（通用 + full 专项）

@@ -67,6 +67,10 @@ param(
     [switch]$PauseBeforeDump,
     # J01 单包导入（SAF）用的包名：须已在 /sdcard/Download 下（不指定则 J01 记 N/A）
     [string]$ImportZip = '',
+    # J01「已知同名覆盖数」：仅当**已先导入过其它类包**时才需要（如先 piano 再 vocal）
+    #   2026-12-11 口径：vocal-part1 与 piano 两包共 8 个同名、vocal-part2 共 2 个；
+    #   只导单类时保持默认 0（脚本按 增量 = 导入 − 丢弃 − 覆盖 断言）。
+    [int]$OverlapCount = 0,
     [int]$RandomActions = 0,
     [int]$Seed = 0
 )
@@ -3022,12 +3026,14 @@ function Case_J05 {
 
 function Case_J01 {
     # 单包导入（通道 A = 应用内 SAF）：需 -ImportZip 指定 /sdcard/Download 下已存在的包名
-    # 已知同名覆盖数（确定性、按包名白名单）：叠加导入时这些文件已由先前包提供 → 覆盖不增文件数。
-    #   vocal 包内含 9 首「鋼琴版」替代（103/107/178/255/268/274_b/308/386/387）+
-    #   `249_人聲版`（piano 包的替代音源）→ 0-237 段 3 个、238-474 段 7 个。
+    # 已知同名覆盖数（`-KnownOverlap`）：仅当**先导入过 piano 包**时才有值。
+    #   2026-12-11 口径（人声改为全量）：
+    #   - `vocal-part1.zip` 与 piano 两包共 **8** 个同名（3 + 5）
+    #   - `vocal-part2.zip` 共 **2** 个
+    #   只导单类（无 piano）时保持默认 0。
     $script:KnownOverlap = @{
-        'vocal-0-237.zip'   = 3
-        'vocal-238-474.zip' = 7
+        'vocal-part1.zip' = $OverlapCount
+        'vocal-part2.zip' = $OverlapCount
     }
     if (-not $ImportZip) {
         Skip-Case 'J01' '未指定 -ImportZip（例：-ImportZip piano-0-237.zip）→ 未做真实导入'

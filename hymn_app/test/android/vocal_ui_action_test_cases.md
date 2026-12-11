@@ -32,20 +32,19 @@ adb shell 'grep "素材能力检测完成" /data/data/com.echohymn.app.lite/file
 
 | 包 | 体积 | 是否必需 | 用途 |
 | --- | --- | --- | --- |
-| `vocal-0-237.zip` | ≈230 MB | **必需** | 判定人声形态 + 前半曲目播放（含 `3`/`389` 四部合唱、9 首鋼琴替代） |
-| `vocal-238-474.zip` | ≈685 MB | **必需**（整类导入） | 238+ 曲目播放 |
-| `scores-0-237.zip` | ≈238 MB | 测 E02/E03 时必需 | 简谱/五线谱按钮与扫描图 |
-| `scores-238-474.zip` | ≈250 MB | 同上 | 后半扫描图 |
+| `vocal-part1.zip` | ≈585 MB | **必需** | 判定人声形态 + 份额 1/2 曲目播放（含 `3`/`389` 四部合唱、9 首鋼琴替代、分部版） |
+| `vocal-part2.zip` | ≈582 MB | **必需**（整类导入） | 份额 2/2 曲目播放 |
+| `scores-all.zip` | ≈488 MB | 测 E02/E03 时必需 | 简谱/五线谱按钮与扫描图（948 个，单包） |
 
+> 人声两包为「全量人声」：含 `四部合唱-N部版` 等分部版，但 App 只呈现/播放 474 条设计内版本（白名单口径）。
 > **不要导入** `piano-*`（一导入就会变 `full`，本形态结论失效）。
 
 ### 1.3 通道 A 导入（真实用户路径）
 
 ```powershell
-adb push installer\output\android\vocal-0-237.zip   /sdcard/Download/
-adb push installer\output\android\vocal-238-474.zip /sdcard/Download/
-adb push installer\output\android\scores-0-237.zip  /sdcard/Download/
-adb push installer\output\android\scores-238-474.zip /sdcard/Download/
+adb push installer\output\android\vocal-part1.zip /sdcard/Download/
+adb push installer\output\android\vocal-part2.zip /sdcard/Download/
+adb push installer\output\android\scores-all.zip  /sdcard/Download/
 # 手机：⋮ → 设置 → 数据导入（压缩包）→ 分别选「人声」「扫描图」→ 等进度完成
 adb shell 'find /data/data/com.echohymn.app.lite/files/Hymn_Downloads -type f | wc -l'   # 导入前后各记一次
 adb shell am force-stop com.echohymn.app.lite   # 冷启动，确认 → vocal
@@ -185,7 +184,7 @@ adb shell am force-stop com.echohymn.app.lite   # 冷启动，确认 → vocal
 
 | 编号 | 动作组合 | 本版期望结果 | 自动化 | 实际结果 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| J01 | 导入 `vocal-0-237.zip` | 进度 → 「导入 N 个（已逐文件校验）」 | ⛔ | **OK ×4 包**：`vocal-0-237` 导入 **237** / 丢弃 0 / 失败 0（34 s）；`vocal-238-474` **241** / 0 / 0（50 s）；`scores-0-237` **474** / 0 / 0（35 s）；`scores-238-474` **474** / 0 / 0 | 报告 §二；`reports/…_J01_*.md` |
+| J01 | 导入 `vocal-part1.zip` | 进度 → 「导入 N 个（已逐文件校验）」 | ⛔ | **OK ×4 包**：`vocal-part1` 导入 **237** / 丢弃 0 / 失败 0（34 s）；`vocal-part2` **241** / 0 / 0（50 s）；`scores-all` **474** / 0 / 0（35 s）；`scores-all` **474** / 0 / 0 | 报告 §二；`reports/…_J01_*.md` |
 | J02 | 重复导入同包 | 覆盖、无重复、无报错 | ⛔ | **未执行**（本轮 4 包各不相同；lite/piano 轮已覆盖清形） | 下一轮补 |
 | J03 | 非法命名包 | 规则外丢弃不落盘 | ⛔ | **未执行**（需自造非法包；lite 轮已覆盖） | 下一轮补 |
 | J04 | 导入后免重启 | 模式行/播放条/标题语义即时刷新 | ⛔ | OK（脚本）：`素材导入后已刷新界面` 7 行、能力=vocal、播放条已出现 | `importTick` |

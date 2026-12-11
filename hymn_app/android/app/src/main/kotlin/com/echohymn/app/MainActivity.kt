@@ -556,16 +556,18 @@ class MainActivity : AudioServiceActivity() {
          * 自检分类口径：`类别 → (完整版应有文件数, 中文名)`
          *
          * 数值来自数据包清单（`installer/output/android` 下各包的 `files` 字段合计）：
-         * - 扫描图 = 474 首 × （简谱 + 五线谱）= **948**
-         * - 钢琴音频 = 237 + 237 = **474**
-         * - 人声音频 = 237 + 237 = **474**
+         * - 扫描图 = 474 首 × （简谱 + 五线谱）= **948**（单包 `scores-all`）
+         * - 钢琴音频 = 237 + 237 = **474**（`piano-0-237` / `piano-238-474`）
+         * - 人声音频 = **658**（`vocal-part1` 402 + `vocal-part2` 256，**全量**口径：
+         *   人聲版 + 四部合唱版 + 四部合唱-1~4部版 + 9 首鋼琴音源替代，同曲内容去重后）
+         *   其中**可播**只有 474 条（`allowedAudioVersions` 白名单：合唱分部版不呈现）
          *
          * 重建数据包（`tools/build_android_media_packs.py`）后若条目数变化，需同步这里。
          */
         private val CATEGORY_META = linkedMapOf(
             "scores" to (948 to "扫描图"),
             "piano" to (474 to "钢琴音频"),
-            "vocal" to (474 to "人声音频"),
+            "vocal" to (658 to "人声音频"),
         )
 
         /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */

@@ -4,6 +4,23 @@
 
 ## 当前
 
+- **2026-12-11 素材数据包统一口径（Android 与 Windows 共用）（v1.9.19，待发布）**：用户要求三端统一打包：
+  ① 扫描图**单包不拆**；② 钢琴保持现状（按编号两半）；③ 人声两包改为**全量人声、按体积约对半**
+  （不按编号切）；④ 去重口径：保留 `四部合唱-N部版`、丢弃与它同字节的 `合唱-N部版`。
+  实现（`tools/build_android_media_packs.py` 重写）：`collect_entries` + `split_by_size`（按体积切）
+  + `write_pack`；人声 `pick_files` 全量收集（人聲版 → 9 首鋼琴替代 → 合唱整曲 → 分部版，优先级
+  `choir_rank`）并**同曲内容去重**（sha256 取自素材目录 `checksums.json`，不重复算 1.2 GB）；
+  旧的 4 个包名（`scores-*` / `vocal-0-237` 等）由 `remove_legacy_packs` 自动清理。
+  **产物（5 个包，2.80 GB）**：`scores-all` 948 个 / 487.5 MB、`piano-0-237` 237 / 545.2 MB、
+  `piano-238-474` 237 / 600.6 MB、`vocal-part1` **402 / 585.3 MB**、`vocal-part2` **256 / 581.7 MB**；
+  条目合计 948 + 474 + **658**（人声全量，含 10 个与钢琴包同名）。
+  同步口径：Kotlin `CATEGORY_META` 人声音频 474 → **658**（并注明「其中可播 474」）、
+  `tools/build_android_installer.ps1` 的 BUILD-INFO、`tools/android_ui_action_test.ps1`
+  （`Case_J01` 新增 `-OverlapCount` 参数 + 新包名）、形态轮三份用例文档的包表/推包命令。
+  验证：`flutter analyze` 0 / `flutter test` **130/130** / Kotlin `:app:compileLiteReleaseKotlin` SUCCESSFUL；
+  **结构校验**（5 包首条目=清单、kind 正确、清单条数=zip 条数、**所有路径都能在 DB 里找到**）；
+  **模拟器实测导入**（lite x64 + 真实 SAF）：`scores-all.zip` → 设备 948 文件（J01 **OK**，41 s）；
+  `vocal-part1.zip` → 402 文件（J01 **OK**，49 s，丢弃 0 / 失败 0，含分部版文件名全部通过白名单）。
 - **2026-12-11 可播版本白名单（合唱分部版永不可播）（v1.9.19，待发布）**：为「Windows/Android 统一装载
   **全量人声**」做前置防雷。DB `audio_versions` 不裁剪（鋼琴版 473 / 人聲版 463 / 四部合唱版 47 /
   四部合唱-1~4部版 各 34 / 合唱-1~4部版 各 1），而 `playableVersions` 原判据是「DB ∩ **文件存在**」——
