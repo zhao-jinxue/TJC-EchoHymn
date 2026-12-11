@@ -63,6 +63,19 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.
 > 前者会退化 stage 整棵 `release\`（实测 17.9 GB），后者产物落到 `installer/output/` 而非 `output/windows/`；
 > 现已改为 `release/windows` + `output\windows`，并加「release 目录必须含 `data/`」防御。
 
+> **2026-12-11 多数据包改造（当前形态）**：素材不再打成一个加密 7z，而是**5 个明文 zip 数据包**
+> （与 Android 共用 `installer/output/android` 下的同一套产物）：
+> `scores-all`（948）/ `piano-0-237` / `piano-238-474`（各 237）/ `vocal-part1`（402）/ `vocal-part2`（256，人声全量 658）。
+> - 构建：`prepare_staging.py` 只组装**主程序区**（`data/Hymn_Downloads` 不进载荷）；`make_payload.py` 产出**不加密** 7z；
+>   构建脚本把 5 个 zip 就位到 `installer/output/windows/`（同卷用硬链接，不额外占盘），`-DDataBytes` 按「5 包合计 × 2」注入。
+> - 安装：`ssPostInstall` 把每个包复制到 `%LOCALAPPDATA%\EchoHymn\packs`，再用**系统 `tar.exe -xf`** 解压到
+>   `%LOCALAPPDATA%\EchoHymn\data`（包内已含 `Hymn_Downloads/` 前缀），最后把包内 `ECHOHYMN-MANIFEST.json`
+>   归档为 `data\pack_manifests\<包名>.json`（供软件「素材自检」）。**不用 Inno 的 `ExtractArchive` 解 zip**：
+>   实测本机 is7zxa 只认 7z（`The archive format is unsupported`）。
+> - 卸载：选「不保留个人数据」时连 `%LOCALAPPDATA%\EchoHymn` 一并清理；选保留则原样留给下次安装。
+> - 分发：`EchoHymn_Setup_v<版本>.exe` + 5 个 zip + `SHA256SUMS.txt` 放在同一目录。
+> - 软件侧入口：用户手册弹窗底部「数据导入」「素材自检」两个按钮（来源即 `packs` 目录）。
+
 **增量重编译（只改了 `installer/echohymn.iss` 时，秒级）**：
 
 ```powershell

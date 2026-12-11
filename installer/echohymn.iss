@@ -21,9 +21,8 @@
 #ifndef DataGBStr
   #define DataGBStr "3.0"
 #endif
-#ifndef DataFileName
-  #define DataFileName "EchoHymn_Data.7z"
-#endif
+; 2026-12-11：素材由「单个加密 7z」改为「5 个明文 zip 数据包」（随安装包同级分发），
+; 数据包清单见 [Code] 的 EhPackName()；DataBytes/DataGBStr 由构建脚本按 5 包合计注入。
 #define AppGuid "B7F3E0D2-8C4A-4E5F-9A61-2D3C4B5A6970"
 #define HasIsl FileExists(AddBackslash(SourcePath) + "ChineseSimplified.isl")
 
@@ -88,6 +87,100 @@ Filename: "{app}\echo_hymn.exe"; Description: "立即运行 EchoHymn"; Flags: po
 const
   OATH_TEXT = '主啊，求你鉴察：愿我歌唱不是徒然的声音，乃有敬虔、有感恩；愿这诗歌本只滋养我的生命，不归于任何世俗的益处。';
 
+{ ── 数据包（2026-12-11：单 EchoHymn_Data 加密 7z → 5 个明文 zip 多包）──
+  包名与 tools/build_android_media_packs.py 的产物一致（Windows / Android 共用同一套产物），
+  构建脚本 build_installer.ps1 会先校验 5 个文件都在 installer\output\android 下。
+  安装时：
+    ① 复制到 %LOCALAPPDATA%\EchoHymn\packs（留给软件「数据导入」再次导入）；
+    ② 解压到 %LOCALAPPDATA%\EchoHymn\data（包内已含 Hymn_Downloads/ 前缀）；
+    ③ 把包内 ECHOHYMN-MANIFEST.json 归档为 data\pack_manifests\<包名>.json（供「素材自检」）。 }
+function EhPackCount: Integer;
+begin
+  Result := 5;
+end;
+
+function EhPackName(Index: Integer): String;
+begin
+  case Index of
+    0: Result := 'scores-all';
+    1: Result := 'piano-0-237';
+    2: Result := 'piano-238-474';
+    3: Result := 'vocal-part1';
+    4: Result := 'vocal-part2';
+  else
+    Result := '';
+  end;
+end;
+
+function EhPackPath(Dir: String; Index: Integer): String;
+begin
+  Result := AddBackslash(Dir) + EhPackName(Index) + '.zip';
+end;
+
+{ 用户目录（素材 / 数据包 / 导入清单都落这里；安装目录只读，不能放素材） }
+function EhUserBase: String;
+begin
+  Result := ExpandConstant('{localappdata}\EchoHymn');
+end;
+
+function EhUserData: String;
+begin
+  Result := EhUserBase + '\data';
+end;
+
+function EhUserPacks: String;
+begin
+  Result := EhUserBase + '\packs';
+end;
+
+{ 安装包同级目录里缺少的数据包（`、` 分隔；空串 = 齐全） }
+function EhMissingPacks: String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to EhPackCount - 1 do
+    if not FileExists(EhPackPath(ExpandConstant('{src}'), I)) then
+    begin
+      if Result <> '' then Result := Result + '、';
+      Result := Result + EhPackName(I) + '.zip';
+    end;
+end;
+
+function EhCopyFile(Src, Dst: String): Boolean;
+begin
+  ForceDirectories(ExtractFileDir(Dst));
+  DeleteFile(Dst);
+  Result := CopyFile(Src, Dst, False);
+end;
+
+{ ── 解压数据包用的 tar.exe（Windows 10 1803+ 自带）──
+  为什么不用 Inno 的 ExtractArchive：实测本机 Inno 的 is7zxa 只认 7z，
+  喂 zip 会报「The archive format is unsupported」；而数据包必须是 zip
+  （Android / Windows 共用、App 侧也按 zip 解析）。
+  改调系统 tar.exe，与软件「数据导入」用的是同一条解压路径。 }
+function EhTarExe: String;
+begin
+  Result := ExpandConstant('{sys}\tar.exe');
+  if not FileExists(Result) then
+    Result := ExpandConstant('{sysnative}\tar.exe');
+  if not FileExists(Result) then
+    Result := ExpandConstant('{win}\System32\tar.exe');
+end;
+
+{ 用 tar 解压到 DestDir；返回 True = 成功 }
+function EhExtractZip(const ZipPath, DestDir: String): Boolean;
+var
+  ResultCode: Integer;
+  Tar: String;
+begin
+  Result := False;
+  Tar := EhTarExe;
+  if not FileExists(Tar) then Exit;
+  Result := Exec(Tar, '-xf "' + ZipPath + '" -C "' + DestDir + '"', '',
+                 SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
 var
   EnvPage, OathPage: TWizardPage;
   EnvMemo, OathInput: TNewMemo;
@@ -110,13 +203,8 @@ begin
   Result := Chr(C xor $5A);
 end;
 
-function DecodeKey: string;
-begin
-  { "EchoHymn2026" 逐字符 XOR $5A 后的混淆字节 }
-  Result := XorChar($1F) + XorChar($39) + XorChar($32) + XorChar($35) +
-            XorChar($12) + XorChar($23) + XorChar($37) + XorChar($34) +
-            XorChar($68) + XorChar($6A) + XorChar($68) + XorChar($6C);
-end;
+{ 2026-12-11：主载荷与素材均改为**明文**（数据包以 zip 形式公开随安装包分发，
+  加密已无意义）——原先的 DecodeKey() 已移除，ExtractArchive 的密码参数传空串。 }
 
 procedure ClipGuard(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
@@ -226,25 +314,26 @@ begin
     L := L + '✘  缺少 Media Foundation（N/KN 版请到 设置-应用-可选功能 安装媒体功能包）' + #13#10;
     Critical := True;
   end;
-  { 诗歌素材为外置加密数据文件，必须与本安装包放在同一目录 }
-  D := AddBackslash(ExpandConstant('{src}')) + '{#DataFileName}';
-  if FileExists(D) then
-    L := L + '✔  诗歌素材数据文件已就绪（与安装包同目录，' + CustomMessage('EHDataGB') + '）' + #13#10
+  { 诗歌数据包（5 个 zip）必须与本安装包放在同一目录 }
+  D := EhMissingPacks;
+  if D = '' then
+    L := L + '✔  5 个诗歌数据包已就绪（与安装包同目录，' + CustomMessage('EHDataGB') + '）' + #13#10
   else
   begin
-    L := L + '✘  未找到诗歌素材数据文件「{#DataFileName}」——请向分发者索取，并将其与本安装包放入同一目录后点「重新检测」' + #13#10;
+    L := L + '✘  缺少诗歌数据包：' + D + '——请向分发者索取，并与本安装包放入同一目录后点「重新检测」' + #13#10;
     Critical := True;
   end;
   { 磁盘需求（编译期由构建脚本注入真实字节数）：
-    系统盘 = 2GB 缓冲（主载荷仅数十 MB，素材不经临时目录）；
-    目标盘 = 素材释放 + 主程序释放 + 5GB 缓冲 }
+    系统盘 = 2GB 缓冲（主载荷仅数十 MB，数据包不经临时目录）；
+    用户盘（%LOCALAPPDATA%） = 数据包副本 + 解压素材 + 主程序释放 + 5GB 缓冲
+    —— DataBytes 由构建脚本按「5 包合计 × 2」注入（副本 + 解压）。 }
   if GetSpaceOnDisk64(AddBackslash(ExpandConstant('{sd}')), F, T) and (F >= 2147483648) and
-     GetSpaceOnDisk64(ExtractFileDrive(GetDefaultRoot('')), F, T) and (F >= {#DataBytes} + {#PayloadBytes} + 5368709120) then
+     GetSpaceOnDisk64(ExtractFileDrive(ExpandConstant('{localappdata}\EchoHymn')), F, T) and (F >= {#DataBytes} + {#PayloadBytes} + 5368709120) then
     L := L + '✔  磁盘空间充足（系统盘剩 ' + EnvFreeGBText(AddBackslash(ExpandConstant('{sd}'))) + ' GB，'
-        + '安装盘剩 ' + EnvFreeGBText(ExtractFileDrive(GetDefaultRoot(''))) + ' GB，约需 ' + CustomMessage('EHDataGB') + ' 素材 + ' + CustomMessage('EHPayloadMB') + ' 程序 + 5GB 缓冲）' + #13#10
+        + '用户目录所在盘剩 ' + EnvFreeGBText(ExtractFileDrive(ExpandConstant('{localappdata}\EchoHymn'))) + ' GB，约需 ' + CustomMessage('EHDataGB') + ' 数据包副本 + 解压 + ' + CustomMessage('EHPayloadMB') + ' 程序 + 5GB 缓冲）' + #13#10
   else
   begin
-    L := L + '✘  磁盘空间不足（安装盘约需 ' + CustomMessage('EHDataGB') + ' 素材 + 5GB 缓冲，系统盘需 2GB 缓冲）' + #13#10;
+    L := L + '✘  磁盘空间不足（用户目录所在盘约需 ' + CustomMessage('EHDataGB') + ' 数据包副本 + 解压 + 5GB 缓冲，系统盘需 2GB 缓冲）' + #13#10;
     Critical := True;
   end;
   L := L + '✔  VC++ 运行库随包内置，系统无需另装' + #13#10;
@@ -472,7 +561,9 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  DbPath, BakPath, DataArc: string;
+  DbPath, BakPath, SrcDir, DataDir, PackDir, PackZip, Mani: string;
+  ManiText: AnsiString;
+  I: Integer;
 begin
   if CurStep = ssInstall then
   begin
@@ -483,35 +574,69 @@ begin
   end
   else if CurStep = ssPostInstall then
   begin
-    { 第一段：释放内嵌主程序载荷（数十 MB，来自临时目录） }
-    ExtractPhase := '正在解密并释放程序文件';
+    { 第一段：释放内嵌主程序载荷（数十 MB，来自临时目录；2026-12-11 起不再加密） }
+    ExtractPhase := '正在释放程序文件';
     WizardForm.StatusLabel.Caption := ExtractPhase + '，请稍候…';
     try
-      ExtractArchive(ExpandConstant('{tmp}\payload.7z'), ExpandConstant('{app}'), DecodeKey(), True, @EHProgress);
+      ExtractArchive(ExpandConstant('{tmp}\payload.7z'), ExpandConstant('{app}'), '', True, @EHProgress);
     except
       MsgBox('程序文件解包失败，安装中止。请确认磁盘空间充足后重试；若仍失败，请核对安装包 SHA256 是否完整。', mbCriticalError, MB_OK);
       WizardForm.Close;
       Exit;
     end;
-    { 第二段：从安装包同级目录直接解密释放外置诗歌素材（约 3 GB，不经临时目录；
-        归档内路径为 data/Hymn_Downloads/...，FullPaths 解包天然落到安装目录的 data 子目录下） }
-    DataArc := AddBackslash(ExpandConstant('{src}')) + '{#DataFileName}';
-    if not FileExists(DataArc) then
+
+    { 第二段（2026-12-11 改造）：5 个数据包随安装包同级分发 →
+        ① 复制到 %LOCALAPPDATA%\EchoHymn\packs（留给软件「数据导入」再次导入）；
+        ② 解压到 %LOCALAPPDATA%\EchoHymn\data（包内已是 Hymn_Downloads/... 前缀，
+           FullPaths 解包天然落到 data\Hymn_Downloads\...）；
+        ③ 包内清单归档为 data\pack_manifests\<包名>.json（供「素材自检」）。 }
+    SrcDir := ExpandConstant('{src}');
+    DataDir := EhUserData;
+    PackDir := EhUserPacks;
+    if (not ForceDirectories(DataDir)) or (not ForceDirectories(PackDir)) then
     begin
-      MsgBox('诗歌素材数据文件「{#DataFileName}」不在安装包同级目录，无法完成安装。' + #13#10 +
-        '请将其与安装包放入同一目录后重新运行安装程序（程序文件已释放，素材补齐后重装即可）。', mbCriticalError, MB_OK);
+      MsgBox('无法创建素材目录：' + DataDir + #13#10 +
+        '请确认该目录可写（受控文件夹访问 / 杀毒软件可能拦截），然后重新安装。', mbCriticalError, MB_OK);
       WizardForm.Close;
       Exit;
     end;
-    ExtractPhase := '正在解密并释放诗歌素材（约 {#DataGBStr} GB，视磁盘速度需数分钟）';
-    WizardForm.StatusLabel.Caption := ExtractPhase + '…';
-    try
-      ExtractArchive(DataArc, ExpandConstant('{app}'), DecodeKey(), True, @EHProgress);
-    except
-      MsgBox('诗歌素材解包失败，安装中止。请确认磁盘空间充足、数据文件完整（可核对 .sha256）后重试。', mbCriticalError, MB_OK);
-      WizardForm.Close;
-      Exit;
+    for I := 0 to EhPackCount - 1 do
+    begin
+      PackZip := EhPackPath(PackDir, I);
+      ExtractPhase := '正在复制数据包（' + IntToStr(I + 1) + '/' + IntToStr(EhPackCount) + '）：' + EhPackName(I);
+      WizardForm.StatusLabel.Caption := ExtractPhase + '…';
+      if not EhCopyFile(EhPackPath(SrcDir, I), PackZip) then
+      begin
+        MsgBox('数据包「' + EhPackName(I) + '.zip」复制失败，安装中止。' + #13#10 +
+          '请确认磁盘空间充足、安装包同级目录里的 5 个数据包完整后重试。', mbCriticalError, MB_OK);
+        WizardForm.Close;
+        Exit;
+      end;
+      ExtractPhase := '正在解压诗歌数据（' + IntToStr(I + 1) + '/' + IntToStr(EhPackCount) + '）：' + EhPackName(I);
+      WizardForm.StatusLabel.Caption := ExtractPhase + '…';
+      if not EhExtractZip(PackZip, DataDir) then
+      begin
+        MsgBox('数据包「' + EhPackName(I) + '.zip」解压失败。' + #13#10 + #13#10 +
+          '数据包已复制到：' + PackDir + #13#10 +
+          '可在安装完成后打开软件，用手册底部的「数据导入」重新导入该包（其余包已就绪）。',
+          mbCriticalError, MB_OK);
+        { 不中止安装：主程序与已解压的数据可用，缺的包由「数据导入」补 }
+        Break;
+      end;
+      { 清单归档：data\ECHOHYMN-MANIFEST.json → data\pack_manifests\<包名>.json }
+      Mani := AddBackslash(DataDir) + 'ECHOHYMN-MANIFEST.json';
+      if FileExists(Mani) then
+      begin
+        ManiText := '';
+        if LoadStringFromFile(Mani, ManiText) then
+        begin
+          ForceDirectories(AddBackslash(DataDir) + 'pack_manifests');
+          SaveStringToFile(AddBackslash(DataDir) + 'pack_manifests\' + EhPackName(I) + '.json', ManiText, False);
+        end;
+        DeleteFile(Mani);
+      end;
     end;
+
     { 升级安装：还原用户数据库（覆盖刚释放的出厂库） }
     BakPath := ExpandConstant('{tmp}\user_db_keep.bak');
     if FileExists(BakPath) then
@@ -535,7 +660,10 @@ begin
   if UninstallSilent then
     KeepUserData := True
   else
-    KeepUserData := (MsgBox('是否保留个人数据？' + #13#10 + '（个人歌单数据库与 state.json 使用设置；选「否」将彻底删除整个安装目录）', mbConfirmation, MB_YESNO) = IDYES);
+    KeepUserData := (MsgBox('是否保留个人数据？' + #13#10 +
+      '（个人歌单数据库、state.json 使用设置，以及素材数据包与已解压素材'
+      + ExpandConstant('{localappdata}\EchoHymn') + '；选「否」将彻底删除安装目录与上述用户目录）',
+      mbConfirmation, MB_YESNO) = IDYES);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -579,6 +707,19 @@ begin
           '残留位置：' + App + #13#10 + '残留内容：' + #13#10 + L + #13#10 +
           '请在关闭 EchoHymn（含任务栏托盘图标）后手动删除上述目录。',
           mbError, MB_OK);
+    end;
+    { 2026-12-11：素材与数据包在用户目录（%LOCALAPPDATA%\EchoHymn）——
+      用户选「不保留个人数据」时一并清理；选保留则原样留给下次安装。 }
+    if not KeepUserData then
+    begin
+      if not EHDeleteTree(EhUserBase) then
+      begin
+        L := EHResidueList(EhUserBase, 8);
+        if (L <> '') and (not UninstallSilent) then
+          MsgBox('素材数据包目录未能全部删除（仍被占用或受权限保护）。' + #13#10 + #13#10 +
+            '残留位置：' + EhUserBase + #13#10 + '残留内容：' + #13#10 + L + #13#10 +
+            '可在关闭 EchoHymn 后手动删除该目录。', mbError, MB_OK);
+      end;
     end;
   end
   else if (CurUninstallStep = usPostUninstall) and KeepUserData then

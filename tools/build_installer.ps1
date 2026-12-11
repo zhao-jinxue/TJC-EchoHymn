@@ -19,7 +19,6 @@ $Root    = "E:\EchoHymn"
 $InstDir = Join-Path $Root "installer"
 $OutDir  = Join-Path $InstDir "output\windows"
 $Stage   = Join-Path $InstDir "staging"
-$StageData = Join-Path $InstDir "staging_data"
 $Payload = Join-Path $InstDir "payload.7z"
 $IslFile = Join-Path $InstDir "ChineseSimplified.isl"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -76,38 +75,48 @@ $AppIco = Join-Path $Root "hymn_app\windows\runner\resources\app_icon.ico"
 if (-not (Test-Path $AppIco)) { throw "应用图标不存在: $AppIco" }
 Copy-Item $AppIco (Join-Path $InstDir "app_icon.ico") -Force
 
-# 数据文件名带版本号，与安装包同级分发（安装向导按此名在 {src} 目录检测）
-$DataName = "EchoHymn_Data_v$AppVersion.7z"
-$DataArc  = Join-Path $InstDir $DataName
+# 4) 数据包（2026-12-11：单「加密 EchoHymn_Data.7z」→ 5 个明文 zip）
+#    来源: installer\output\android（tools\build_android_media_packs.py 产出，Android / Windows 共用）
+#    分发: 5 个 zip 与安装包同目录；安装时 iss 复制到 {localappdata}\EchoHymn\packs 并解压到
+#          {localappdata}\EchoHymn\data（包内已含 Hymn_Downloads/ 前缀）
+#    ⚠ 包名必须与 installer\echohymn.iss 的 EhPackName() 一一对应
+$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2')
+$PackSrc   = Join-Path $Root "installer\output\android"
+$PackFiles = @()
+foreach ($pn in $PackNames) {
+    $src = Join-Path $PackSrc "$pn.zip"
+    if (-not (Test-Path $src)) {
+        throw "缺少数据包: $src（请先跑 python tools\build_android_media_packs.py）"
+    }
+    $PackFiles += $src
+}
+$PackBytes = ($PackFiles | ForEach-Object { (Get-Item $_).Length } | Measure-Object -Sum).Sum
+# 用户目录要同时容纳「数据包副本」与「解压后的素材」→ 磁盘检查按 2 倍计
+$DataBytes = [int64]($PackBytes * 2)
+$DataGBStr = "$([math]::Round($DataBytes / 1GB, 1))"
+Write-Host ("数据包: {0} 个，合计 {1} GB（副本 + 解压约需 {2} GB）" -f $PackNames.Count, [math]::Round($PackBytes / 1GB, 2), [math]::Round($DataBytes / 1GB, 1))
 
-# 4) staging 组装（主程序区 + 素材区双拆分；-SkipStaging 复用现有暂存区）
+# 5) staging 组装（**仅主程序**：素材由 5 个数据包提供；-SkipStaging 复用现有暂存区）
 if ($IssOnly) {
-    # 增量模式：不重打载荷，直接复用既有主载荷 + output 中的外置素材载荷
+    # 增量模式：不重打载荷，复用既有主载荷；数据包在第 8 步就位
     if (-not (Test-Path $Payload)) { throw "-IssOnly 需要已存在的 $Payload（请先完整构建一次）" }
-    $DataInOut = Join-Path $OutDir $DataName
-    if (Test-Path $DataArc) { }
-    elseif (Test-Path $DataInOut) { $DataArc = $DataInOut }
-    else { throw "-IssOnly 需要已存在的 $DataName（installer/ 或 installer\output\ 下）" }
-    Write-Host "增量模式：复用主载荷与素材载荷，仅重编译安装程序"
+    Write-Host "增量模式：复用主载荷，仅重编译安装程序"
 }
 elseif (-not $SkipStaging) {
-    python (Join-Path $InstDir "prepare_staging.py") $RelPath $Stage $StageData
+    python (Join-Path $InstDir "prepare_staging.py") $RelPath $Stage
     if ($LASTEXITCODE -ne 0) { throw "staging 组装失败" }
-} elseif (-not (Test-Path $Stage) -or -not (Test-Path $StageData)) {
-    throw "-SkipStaging 但 staging/staging_data 不存在"
+} elseif (-not (Test-Path $Stage)) {
+    throw "-SkipStaging 但 staging 不存在"
 }
 
-# 5) AES-256 加密 7z 双载荷（-SkipPayload 可跳过重打包；-IssOnly 必然跳过）
-#    主载荷内嵌安装包（数十 MB）；素材载荷外置单独分发（约 3 GB，不入包）
+# 6) 7z 主载荷（**不加密**，只含程序文件；-SkipPayload 跳过重打包；-IssOnly 必然跳过）
 if (-not $SkipPayload -and -not $IssOnly) {
     python (Join-Path $InstDir "make_payload.py") $Stage $Payload
     if ($LASTEXITCODE -ne 0) { throw "主载荷打包失败" }
-    python (Join-Path $InstDir "make_payload.py") $StageData $DataArc
-    if ($LASTEXITCODE -ne 0) { throw "素材载荷打包失败" }
-    Remove-Item $Stage,$StageData -Recurse -Force   # 载荷已生成，暂存区即删防污染
+    Remove-Item $Stage -Recurse -Force   # 载荷已生成，暂存区即删防污染
 }
 
-# 6) 编译安装程序（ISCC；iss 需 UTF-8 BOM 以正确显示中文）
+# 7) 编译安装程序（ISCC；iss 需 UTF-8 BOM 以正确显示中文）
 $Iscc = @(
     "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
     "C:\Program Files\Inno Setup 6\ISCC.exe"
@@ -118,33 +127,41 @@ $IssFile = Join-Path $InstDir "echohymn.iss"
 $issText = Get-Content $IssFile -Raw -Encoding UTF8
 [System.IO.File]::WriteAllText($IssFile, $issText, (New-Object System.Text.UTF8Encoding($true)))
 
-# 载荷为已加密的高压缩数据，Inno 再压缩无收益且巨慢——用 store（none）
+# 载荷为已压缩数据，Inno 再压缩无收益且巨慢——用 store（none）
 $PayloadInfo = Get-Item $Payload
-$DataInfo = Get-Item $DataArc
 & $Iscc "/DAppVersion=$AppVersion" "/DComp=none" `
     "/DPayloadBytes=$($PayloadInfo.Length)" "/DPayloadMBStr=$([math]::Round($PayloadInfo.Length/1MB))" `
-    "/DDataBytes=$($DataInfo.Length)" "/DDataGBStr=$([math]::Round($DataInfo.Length/1GB,1))" `
-    "/DDataFileName=$DataName" $IssFile
+    "/DDataBytes=$DataBytes" "/DDataGBStr=$DataGBStr" $IssFile
 if ($LASTEXITCODE -ne 0) { throw "ISCC 编译失败" }
 
-# 素材载荷移入输出目录与安装包并置（分发时成对交付；增量模式下它本就在 output 中）
-if (-not $IssOnly) { Move-Item $DataArc (Join-Path $OutDir $DataName) -Force }
-
-# 7) 产出 SHA256 校验文件（安装包与素材数据文件都要）
-$SetupExe = Join-Path $OutDir "EchoHymn_Setup_v$AppVersion.exe"
-if (-not (Test-Path $SetupExe)) { throw "编译成功但未找到产物: $SetupExe" }
-foreach ($f in @($SetupExe, (Join-Path $OutDir $DataName))) {
-    $h = (Get-FileHash $f -Algorithm SHA256).Hash
-    "$h  $(Split-Path $f -Leaf)" | Set-Content "$f.sha256" -Encoding ASCII
-    Write-Host "SHA256 $(Split-Path $f -Leaf): $h"
+# 8) 数据包就位到输出目录（与安装包同目录分发；同卷用硬链接，避免多占 2.8 GB）
+foreach ($pn in $PackNames) {
+    $srcPath = Join-Path $PackSrc "$pn.zip"
+    $dstPath = Join-Path $OutDir "$pn.zip"
+    Remove-Item $dstPath -Force -ErrorAction SilentlyContinue
+    try {
+        New-Item -ItemType HardLink -Path $dstPath -Target $srcPath -ErrorAction Stop | Out-Null
+    } catch {
+        Copy-Item $srcPath $dstPath -Force
+    }
 }
 
+# 9) 产出 SHA256（安装包 + 5 个数据包 → 单个 SHA256SUMS.txt）
+$SetupExe = Join-Path $OutDir "EchoHymn_Setup_v$AppVersion.exe"
+if (-not (Test-Path $SetupExe)) { throw "编译成功但未找到产物: $SetupExe" }
+$sums = @()
+foreach ($f in (@($SetupExe) + ($PackNames | ForEach-Object { Join-Path $OutDir "$_.zip" }))) {
+    $h = (Get-FileHash $f -Algorithm SHA256).Hash
+    $sums += "$h  $(Split-Path $f -Leaf)"
+    Write-Host "SHA256 $(Split-Path $f -Leaf): $h"
+}
+$sums | Set-Content (Join-Path $OutDir "SHA256SUMS.txt") -Encoding ASCII
+
 $sizeMB = [math]::Round((Get-Item $SetupExe).Length / 1MB, 1)
-$sizeGB = [math]::Round((Get-Item (Join-Path $OutDir $DataName)).Length / 1GB, 2)
 Write-Host ""
 Write-Host "══════════════════════════════════════════"
-Write-Host " 安装包构建完成（主体/素材拆分双产物）"
+Write-Host " 安装包构建完成（主体 + 5 个数据包）"
 Write-Host "  安装包: $SetupExe（$sizeMB MB）"
-Write-Host "  素材包: $(Join-Path $OutDir $DataName)（$sizeGB GB）"
-Write-Host "  分发时两文件须置于同一目录"
+Write-Host "  数据包: $($PackNames.Count) 个，合计 $([math]::Round($PackBytes/1GB,2)) GB（同目录分发的 zip）"
+Write-Host "  分发时 6 个文件须置于同一目录（另附 SHA256SUMS.txt）"
 Write-Host "══════════════════════════════════════════"

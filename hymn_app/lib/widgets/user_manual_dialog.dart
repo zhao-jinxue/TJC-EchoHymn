@@ -7,6 +7,7 @@ import '../app.dart';
 import '../services/app_state_service.dart';
 import '../services/log_service.dart';
 import 'android_manual_sections.dart';
+import 'desktop_data_tools.dart';
 
 /// 用户手册显示偏好（全局单例，与 ThemeController/FontScaleController 同模式）
 ///
@@ -222,6 +223,24 @@ const List<({String title, List<GuideLine> lines})> _guideSections = [
       GuideLine('重选：本手册底部「重选关闭行为」按钮可重新选择并立即生效。'),
     ],
   ),
+  (
+    title: '数据导入与素材自检',
+    lines: [
+      GuideLine('入口：本手册底部的「数据导入」「素材自检」两个按钮（与「启动时显示本手册」同一区域）。'),
+      GuideLine('数据导入：', [
+        '安装程序把 5 个数据包（扫描图 1 个、钢琴音频 2 个、人声音频 2 个）放在本机 packs 目录；',
+        '点「数据导入」勾选要导入的包（已导入过的包默认不勾选）→ 点「开始导入」；',
+        '只导入符合既有目录与文件名规则的文件，同名文件直接覆盖；',
+        '导入完成后界面自动更新（形态、播放条、显示模式即时生效），无需重启。',
+      ]),
+      GuideLine('素材自检：', [
+        '按导入清单逐条核对文件是否在位、大小是否与清单一致；',
+        '结果按类型分条列出「完整版应有 / 现有 / 缺失 / 损坏」与状态结论；',
+        '提示缺失或损坏时，重新导入对应的数据包即可。',
+      ]),
+      GuideLine('存放位置：数据包在 %LOCALAPPDATA%\\EchoHymn\\packs，素材解压到 %LOCALAPPDATA%\\EchoHymn\\data。'),
+    ],
+  ),
 ];
 
 /// 用户手册弹窗（标题栏「？」按钮 / F1 / 启动自动弹出）
@@ -392,6 +411,8 @@ class UserManualDialog extends StatelessWidget {
               ),
               // ---- 底部固定区：重选关闭行为（仅桌面） + 启动时显示本手册开关 ----
               Divider(height: 1, color: AppColors.divider),
+              // 桌面：数据导入 / 素材自检（手机在「设置 → 数据」里做，全屏手册不显示）
+              if (!fullscreen) _buildDataTools(context),
               // §3.1.8：Android 全屏手册**移除**「重选关闭行为」（无关闭到托盘概念）
               if (!fullscreen) _buildCloseActionOption(),
               _buildStartupOption(),
@@ -509,6 +530,54 @@ class UserManualDialog extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  /// 弹窗底部固定区（桌面）：「数据导入」「素材自检」两个按钮
+  ///
+  /// 与手机设置页「数据」分组同一功能，桌面入口放在手册底部（2026-12-11 用户指定）。
+  Widget _buildDataTools(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => DesktopDataTools.importFlow(context),
+            icon: const Icon(Icons.folder_open, size: 15),
+            label: const Text('数据导入'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              side: BorderSide(color: AppColors.controlBorder),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              textStyle: const TextStyle(fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: () => DesktopDataTools.verifyFlow(context),
+            icon: const Icon(Icons.fact_check_outlined, size: 15),
+            label: const Text('素材自检'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.textPrimary,
+              side: BorderSide(color: AppColors.controlBorder),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              textStyle: const TextStyle(fontSize: 12),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '导入扫描图 / 钢琴 / 人声数据包，并核对已导入素材是否完整',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: AppColors.textTertiary,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

@@ -171,7 +171,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// 导入完成回调：重新检测能力 → `setState`（模式按钮 / 播放条 / 语义即时更新）
   Future<void> _onImportTick() async {
     if (_repo == null) return;
-    await MediaCapabilityProbe.detectAndApply(_allHymns);
+    // force: true —— 桌面也参与探测（导入的素材要立刻反映到界面）
+    await MediaCapabilityProbe.detectAndApply(_allHymns, force: true);
     if (!mounted) return;
     setState(() {});
     LogService.instance.info(

@@ -4,6 +4,24 @@
 
 ## 当前
 
+- **2026-12-11 Windows「数据导入 / 素材自检」+ installer 多数据包（③-2~③-4，v1.9.19 待发布）**：
+  ① 新增 `lib/platform/desktop_pack_import.dart`（纯 Dart）：扫 `%LOCALAPPDATA%\EchoHymn\packs\*.zip`
+  → 系统 `C:\Windows\System32\tar.exe`（`-tf` 先整包校验路径规则、`-xf -C <素材根>` 解压）→
+  清单写 `data\pack_manifests\<包名>.json`；自检按清单核对**存在性 + 字节数**（用户定：不做 SHA-256），
+  三行分类口径与 Android 完全一致（扫描图 948 / 钢琴 474 / 人声 658、其中可播 474）。
+  ② 入口 = **用户手册弹窗底部**「数据导入」「素材自检」两个按钮（`lib/widgets/desktop_data_tools.dart`）；
+  结果弹窗抽成公用 `PackVerifyResultDialog`（Android 设置页同步改用，文案不变）；导入完成
+  `importTick++` → 桌面也重新探测形态（`detectAndApply(force: true)`；探测不到素材时保留构建期形态，
+  不把播放条误删）。手册新增「数据导入与素材自检」小节（只写当前实态）。
+  ③ installer：单加密 `EchoHymn_Data.7z` → **5 个明文 zip**（与 Android 共用同一套产物）：安装时复制到
+  `%LOCALAPPDATA%\EchoHymn\packs`、`tar.exe -xf` 解到 `%LOCALAPPDATA%\EchoHymn\data`、清单归档到
+  `pack_manifests`；卸载「不保留个人数据」时连用户目录一并清理。**Inno `ExtractArchive` 解不了 zip**
+  （实测 `The archive format is unsupported`，is7zxa 只认 7z）→ 解压统一走 `tar.exe`；主载荷改不加密。
+  验证：`flutter analyze` 0 / `flutter test` **145/145**（新增 `desktop_pack_import_test.dart` 10 条 +
+  `desktop_pack_import_smoke_test.dart` 1 条端到端）；**真实包实测**：`scores-all` 948 个、
+  `vocal-part1` 402 个全量导入（丢弃 0 / 失败 0，自检 948/948、402/402）；`tar -tf` 输出是 GBK →
+  改用 latin1「字节保真视图」判定（否则中文名尾字节 `0x5C` 会被当分隔符，真实包 8 条被误拒）；
+  Inno 临时脚本实测 COPY / EXTRACT(tar) / MANIFEST 三步 OK；`echohymn.iss` ISCC 编译通过（2.9 s）。
 - **2026-12-11 Windows 素材双根解析（③-1，v1.9.19 待发布）**：Windows 装到 `Program Files` 时安装目录
   **只读**，而「数据导入/素材自检」必须能写盘 → 素材根改为「**用户目录优先、安装目录兜底**」：
   `AppPaths.userAssetRoot` = `%LOCALAPPDATA%\EchoHymn\data`（可写，导入写这里、安装包也解包到这里）、
@@ -11,8 +29,7 @@
   `resolveAsset` 抽出纯函数 `resolveInRoots(roots, relative, exists)`（桌面按上述顺序查找，移动端不变）。
   验证：`flutter analyze` 0 / `flutter test` **134/134**（新增 `test/app_paths_test.dart` 4 条：
   用户目录命中 / 安装目录兜底 / 都不存在 / 空根跳过）。
-  后续（③-2~③-4）：Windows「数据导入 / 素材自检」界面（入口在用户手册弹窗底部）、
-  installer 由单 `EchoHymn_Data` 改**多包解包到用户目录**。
+  后续（③-2~③-4）：见上条（已完成——界面入口、installer 多包）。
 - **2026-12-11 素材数据包统一口径（Android 与 Windows 共用）（v1.9.19，待发布）**：用户要求三端统一打包：
   ① 扫描图**单包不拆**；② 钢琴保持现状（按编号两半）；③ 人声两包改为**全量人声、按体积约对半**
   （不按编号切）；④ 去重口径：保留 `四部合唱-N部版`、丢弃与它同字节的 `合唱-N部版`。

@@ -27,9 +27,18 @@ class MediaCapabilityProbe {
   static final ValueNotifier<int> importTick = ValueNotifier<int>(0);
 
   /// 检测并应用到 [AudioCapability]，返回生效变体
-  static Future<AudioVariant> detectAndApply(List<Hymn> hymns) async {
-    if (!Platform.isAndroid && !Platform.isIOS) {
-      return kAudioVariant; // 桌面：保持构建期变体（Windows 零改动）
+  ///
+  /// [force] = `true` 时**桌面也参与检测**——「数据导入」完成后要把导入的素材立刻
+  /// 反映到界面（形态 / 播放条 / 模式按钮），与 Android 行为一致。
+  /// 桌面探测不到任何素材时**保留构建期变体**（否则会把 `full` 误降级成 `lite`、
+  /// 播放条直接消失）。
+  static Future<AudioVariant> detectAndApply(
+    List<Hymn> hymns, {
+    bool force = false,
+  }) async {
+    final desktop = !Platform.isAndroid && !Platform.isIOS;
+    if (desktop && !force) {
+      return kAudioVariant; // 桌面启动：保持构建期变体（Windows 零改动）
     }
 
     final sample = hymns.take(sampleSize).toList();
@@ -69,6 +78,16 @@ class MediaCapabilityProbe {
             : hasVocal
                 ? AudioVariant.vocal
                 : AudioVariant.lite;
+    if (desktop && variant == AudioVariant.lite) {
+      // 桌面：一个素材都没探测到 → 保留构建期形态（不把播放能力删掉）
+      AudioCapability.apply(kBuildAudioVariant, hasScores: hasScores);
+      LogService.instance.info(
+        LogTag.lib,
+        '素材能力检测完成（桌面未探测到素材，保持构建期形态）',
+        detail: '抽样 ${sample.length} 首：扫描图=$hasScores / 构建期 ${kBuildAudioVariant.id}',
+      );
+      return kBuildAudioVariant;
+    }
     AudioCapability.apply(variant, hasScores: hasScores);
     LogService.instance.info(
       LogTag.lib,
