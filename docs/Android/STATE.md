@@ -4,7 +4,15 @@
 
 ## 当前
 
-- **2026-12-11 Windows「数据导入 / 素材自检」+ installer 多数据包（③-2~③-4，v1.9.19 待发布）**：
+- **2026-12-11 v1.9.18→v1.9.19 发布后代码审查（静态 + 动态）**：逐文件复核 33 个改动文件，静态
+  `flutter analyze` 0 / `py_compile` OK / PowerShell AST OK / `ISCC` 编译 OK；动态 `flutter test` **146/146** +
+  真实包端到端（948 / 402）+ **不加密 `payload.7z` 的 Inno 解包**实测 OK。查出并修掉 3 处缺陷：
+  ①【中】自检「现有」跨素材根**重复计数**（升级后同时存在安装目录旧素材与用户目录新素材 → 曾显示
+  现有 1896/948）→ 按相对路径去重（`tallyPresentByCategory`；新增单测 + 端到端断言）；
+  ②【低】Android 自检弹窗因多传 `note` 多出一行 → 去掉，Android UI 回到 v1.9.18 原样；
+  ③【低】installer 解压失败提示「其余包已就绪」不准确（后续包其实未复制）→ 改文案。修复提交 `6e117b2`，
+  tag `v1.9.19` / `android-v1.9.19-phone` 已指到该提交，双平台 release 与 installer 全部按新代码重出。
+- **2026-12-11 Windows「数据导入 / 素材自检」+ installer 多数据包（③-2~③-4，v1.9.19）**：
   ① 新增 `lib/platform/desktop_pack_import.dart`（纯 Dart）：扫 `%LOCALAPPDATA%\EchoHymn\packs\*.zip`
   → 系统 `C:\Windows\System32\tar.exe`（`-tf` 先整包校验路径规则、`-xf -C <素材根>` 解压）→
   清单写 `data\pack_manifests\<包名>.json`；自检按清单核对**存在性 + 字节数**（用户定：不做 SHA-256），
@@ -172,22 +180,20 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.19+20`（2026-12-11 封板）；tag **`v1.9.19`** + **`android-v1.9.19-phone`**（指向功能提交 `c379477`——
-  Windows 数据导入 / 素材自检 + installer 改 5 个明文数据包；`build_android_release.ps1` 体积下限按「主体无素材」重算为 52 MB）
-- **release 主体（2026-12-11 v1.9.19）**：`release/android/echohymn_android_20261211-225533_c379477/EchoHymn-full-v1.9.19-c379477.apk`
+- **版本**：`pubspec 1.9.19+20`（2026-12-11 封板）；tag **`v1.9.19`** + **`android-v1.9.19-phone`**（指向 `6e117b2`——
+  功能提交 `c379477` + **发布后代码审查修复**：自检「现有」跨素材根去重、installer 提示文案、
+  `build_android_release.ps1` 体积下限按「主体无素材」重算为 52 MB）
+- **release 主体（2026-12-11 v1.9.19，修复后）**：`release/android/echohymn_android_20261211-232815_6e117b2/EchoHymn-full-v1.9.19-6e117b2.apk`
   —— **54.2 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物
-  `release/windows/echohymn_win_20261211-225520_c379477/`（3705 文件 / **3478.3 MB**，含 `data/Hymn_Downloads`）
-- **installer（Android，2026-12-11 v1.9.19）**：`installer/output/android/` —— `EchoHymn-v1.9.19.apk`（**54.2 MB**，取自 `c379477`，
-  SHA256 `8ad4677b27bcf806abd7da513d9877cd447001894472f030205f9a27c255f63f`；release 签名 `CN=EchoHymn`；
-  ABI arm64-v8a / armeabi-v7a / x86_64）+ **5 个数据包**（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`；
-  旧 `EchoHymn-v1.9.18.apk` 已按流程删除
+  `release/windows/echohymn_win_20261211-232803_6e117b2/`（3705 文件，含 `data/Hymn_Downloads`）
+- **installer（Android，2026-12-11 v1.9.19）**：`installer/output/android/` —— `EchoHymn-v1.9.19.apk`（**54.2 MB**，取自 `6e117b2`，
+  SHA256 `8de634e9ac7fdb4c268c25dc370b7b5da28be68cf66c7ed5a1ac1c7a189a99e1`；release 签名 `CN=EchoHymn`；
+  ABI arm64-v8a / armeabi-v7a / x86_64）+ **5 个数据包**（`-SkipPacks` 复用，素材未变）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`
 - **Windows installer（2026-12-11 v1.9.19，多数据包）**：`installer/output/windows/` —— `EchoHymn_Setup_v1.9.19.exe`（**68.7 MB**，
-  SHA256 `0A485024A07EE8F76D98A9F1A09ADD8A3A237C0BE319BCF2AD654CC0B244B82D`）+ 5 个数据包 zip（同卷硬链接，字节与 Android 侧一致：
-  `scores-all` `16814D39…` / `piano-0-237` `EFD00F8B…` / `piano-238-474` `DB03557E…` / `vocal-part1` `52D11889…` / `vocal-part2` `BA790D04…`）
-  + 单个 `SHA256SUMS.txt`；主载荷按 `c379477` 的 Windows release 重打（75 条目、无 `Hymn_Downloads`、**不加密**）；
-  旧 `EchoHymn_Data_v1.9.18.7z`（3.0 GB）已删除；
-  **`verify_installer.ps1` 未跑**（需管理员 PowerShell）；Inno 侧「复制包 → `tar.exe` 解压 → 清单归档」已用临时 iss + 真实
-  `scores-all.zip` 实测通过（949 个文件落盘、`pack_manifests/scores-all.json` 正确）
+  SHA256 `5212B5E40F52ADDB621674D769F6050D019AAC58E5986489033D321722AAD113`，按 `6e117b2` 的 release 重打）+ 5 个数据包 zip
+  （同卷硬链接，字节与 Android 侧一致：`scores-all` `16814D39…` / `piano-0-237` `EFD00F8B…` / `piano-238-474` `DB03557E…` /
+  `vocal-part1` `52D11889…` / `vocal-part2` `BA790D04…`）+ 单个 `SHA256SUMS.txt`；主载荷 75 条目、无 `Hymn_Downloads`、**不加密**；
+  旧 `EchoHymn_Data_v1.9.18.7z`（3.0 GB）已删除；**`verify_installer.ps1` 未跑**（需管理员 PowerShell）
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
   基线 commit `b6b76d3`；**E05 当日已修（方案 A）** → 复测 `-Cases E05,E01,E04,F02,M01,O01` **6/6 OK** ⇒ **等效全量 OK 49 / NG 0 / N/A 3**；
