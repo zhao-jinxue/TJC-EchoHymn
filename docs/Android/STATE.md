@@ -4,6 +4,15 @@
 
 ## 当前
 
+- **2026-12-11 Windows 素材双根解析（③-1，v1.9.19 待发布）**：Windows 装到 `Program Files` 时安装目录
+  **只读**，而「数据导入/素材自检」必须能写盘 → 素材根改为「**用户目录优先、安装目录兜底**」：
+  `AppPaths.userAssetRoot` = `%LOCALAPPDATA%\EchoHymn\data`（可写，导入写这里、安装包也解包到这里）、
+  `AppPaths.installAssetRoot` = exe 同级 `data`（只读兜底，老用户已装素材行为零变化）；
+  `resolveAsset` 抽出纯函数 `resolveInRoots(roots, relative, exists)`（桌面按上述顺序查找，移动端不变）。
+  验证：`flutter analyze` 0 / `flutter test` **134/134**（新增 `test/app_paths_test.dart` 4 条：
+  用户目录命中 / 安装目录兜底 / 都不存在 / 空根跳过）。
+  后续（③-2~③-4）：Windows「数据导入 / 素材自检」界面（入口在用户手册弹窗底部）、
+  installer 由单 `EchoHymn_Data` 改**多包解包到用户目录**。
 - **2026-12-11 素材数据包统一口径（Android 与 Windows 共用）（v1.9.19，待发布）**：用户要求三端统一打包：
   ① 扫描图**单包不拆**；② 钢琴保持现状（按编号两半）；③ 人声两包改为**全量人声、按体积约对半**
   （不按编号切）；④ 去重口径：保留 `四部合唱-N部版`、丢弃与它同字节的 `合唱-N部版`。
