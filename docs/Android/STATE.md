@@ -193,7 +193,11 @@
   SHA256 `5212B5E40F52ADDB621674D769F6050D019AAC58E5986489033D321722AAD113`，按 `6e117b2` 的 release 重打）+ 5 个数据包 zip
   （同卷硬链接，字节与 Android 侧一致：`scores-all` `16814D39…` / `piano-0-237` `EFD00F8B…` / `piano-238-474` `DB03557E…` /
   `vocal-part1` `52D11889…` / `vocal-part2` `BA790D04…`）+ 单个 `SHA256SUMS.txt`；主载荷 75 条目、无 `Hymn_Downloads`、**不加密**；
-  旧 `EchoHymn_Data_v1.9.18.7z`（3.0 GB）已删除；**`verify_installer.ps1` 未跑**（需管理员 PowerShell）
+  旧 `EchoHymn_Data_v1.9.18.7z`（3.0 GB）已删除；
+  **`verify_installer.ps1` 已跑 PASS**（2026-12-12，管理员 PowerShell 经 `tools\run_verify_installer_elevated.ps1`
+  提权执行）：安装退出码 0 / `packs` 副本 5/5 / 解压素材 **2070 = 清单按 path 去重后 2070** / 导入清单 5/5 /
+  安装目录**无** `data\Hymn_Downloads`（素材只在用户目录）/ 启动中静默卸载退出码 0、进程结束、
+  程序文件**零残留**、用户目录按设计保留（5.6 GB）→ **PASS**
 - **M5**：F-1 ✅ · F-2 ✅ · F-3 ✅（§7.4 仅「真机走查」待用户；替代音频已逐首核对 474/474）
 - **UI 动作测试（lite 轮全量，2026-11-28）**：脚本 `tools/android_ui_action_test.ps1`；首跑 **OK 48 / NG 1 / N/A 3**（52 条，1414 s，49 张截图）；
   基线 commit `b6b76d3`；**E05 当日已修（方案 A）** → 复测 `-Cases E05,E01,E04,F02,M01,O01` **6/6 OK** ⇒ **等效全量 OK 49 / NG 0 / N/A 3**；

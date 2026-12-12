@@ -15,7 +15,10 @@ param(
     [string]$SetupDir = "E:\EchoHymn\installer\output\windows",
     [string]$TargetDir = "D:\EchoHymn_SmokeTest\EchoHymn",
     [string]$Baseline = "",
-    [int]$WaitAfterLaunchSec = 12
+    [int]$WaitAfterLaunchSec = 12,
+    # 2026-12-11：素材改落到 %LOCALAPPDATA%\EchoHymn（用户目录），静默卸载按设计**保留** →
+    # 冒烟验证默认不删（避免误删本机真实素材）；显式加 -PurgeUserData 才在收尾时清掉。
+    [switch]$PurgeUserData
 )
 $ErrorActionPreference = "Stop"
 . "C:\Users\小蔡爱金雪\.cline\scripts\Fix-Path.ps1"
@@ -27,7 +30,13 @@ if (-not $IsAdmin) { throw "本脚本需管理员权限：请从管理员 PowerS
 $Version = ((Get-Content (Join-Path $Root "hymn_app\pubspec.yaml") -Encoding UTF8 |
         Select-String -Pattern '^version:\s*([\d\.]+)').Matches[0].Groups[1].Value)
 $SetupExe = Join-Path $SetupDir "EchoHymn_Setup_v$Version.exe"
-$DataFile = Join-Path $SetupDir "EchoHymn_Data_v$Version.7z"
+
+# ── 2026-12-11：素材由「单个加密 EchoHymn_Data_v<版本>.7z」改为 **5 个明文 zip 数据包** ──
+# 与 installer\echohymn.iss 的 EhPackName() / tools\build_installer.ps1 的 $PackNames 保持一致。
+$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2')
+$PackFiles = @($PackNames | ForEach-Object { Join-Path $SetupDir "$_.zip" })
+$UserBase = Join-Path $env:LOCALAPPDATA 'EchoHymn'
+
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $LogFile = Join-Path $Root "installer\verify_$Stamp.log"
 
@@ -42,12 +51,54 @@ function Residue([string]$dir) {
         Select-Object -First 40 | ForEach-Object { $_.FullName.Substring($dir.Length) })
 }
 
+# 目录内文件计数（不存在 → -1，便于区分「0 个」与「目录不存在」）
+function Count-Files([string]$dir, [string]$filter = '*') {
+    if (-not (Test-Path $dir)) { return -1 }
+    return @(Get-ChildItem $dir -Recurse -File -Force -Filter $filter -ErrorAction SilentlyContinue).Count
+}
+
+# 5 个包**清单按 path 去重**后的应有文件数（缺 zip / tar 时返回 -1 → 只打印实测值、不做断言）
+#
+# 为什么要去重：人声两包是「全量人声」，其中 10 个文件与钢琴包**同名**
+# （`249_人聲版` + 9 首鋼琴替代），解压后是覆盖而非新增 →
+# 清单条目合计 2080，磁盘实体 2070。断言必须用去重后的数，否则永远 FAIL。
+function Expected-PackFiles([string]$dir) {
+    $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    if (-not (Test-Path $tar)) { return -1 }
+    $tmp = Join-Path $env:TEMP ("eh_manifest_" + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    $paths = New-Object 'System.Collections.Generic.HashSet[string]'
+    try {
+        foreach ($pn in $PackNames) {
+            $zip = Join-Path $dir "$pn.zip"
+            if (-not (Test-Path $zip)) { return -1 }
+            # 只解出清单这一个成员（tar 直接写字节，避免控制台编码把中文路径弄乱）
+            & $tar -xf $zip -C $tmp 'ECHOHYMN-MANIFEST.json' 2>$null | Out-Null
+            $file = Join-Path $tmp 'ECHOHYMN-MANIFEST.json'
+            if (-not (Test-Path $file)) { return -1 }
+            $obj = Get-Content $file -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($f in $obj.files) { [void]$paths.Add(([string]$f.path).ToLowerInvariant()) }
+            Remove-Item $file -Force
+        }
+        return $paths.Count
+    } catch {
+        return -1
+    } finally {
+        Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Run-Phase([string]$name, [string]$setup, [string]$expect) {
     Say ""
     Say "================ $name（期望：$expect）================"
     $sw = [Diagnostics.Stopwatch]::StartNew()
     if (-not (Test-Path $setup)) { Say "[FAIL] 安装包不存在：$setup"; return $false }
-    if (-not (Test-Path $DataFile)) { Say "[FAIL] 素材包不存在：$DataFile"; return $false }
+    $missing = @($PackFiles | Where-Object { -not (Test-Path $_) })
+    if ($missing.Count -gt 0) {
+        Say "[FAIL] 缺少数据包 $($missing.Count) 个（须与安装包同目录）："
+        foreach ($m in $missing) { Say "    $m" }
+        return $false
+    }
 
     # 1) 静默安装（目标目录先清干净）
     if (Test-Path $TargetDir) { Remove-Item $TargetDir -Recurse -Force }
@@ -59,6 +110,20 @@ function Run-Phase([string]$name, [string]$setup, [string]$expect) {
     $ins = (Test-Path $exe)
     Say "  安装退出码 = $($p.ExitCode)；echo_hymn.exe 存在 = $ins"
     if (-not $ins) { Say "[FAIL] 安装未完成"; return $false }
+
+    # 1b) 数据包落点校验（2026-12-11 模型：packs 复制 → tar 解压 → 清单归档，全部在用户目录）
+    $mediaRoot = Join-Path $UserBase "data\Hymn_Downloads"
+    $packsCopied = Count-Files (Join-Path $UserBase "packs") "*.zip"
+    $mediaCount = Count-Files $mediaRoot
+    $manifestCount = Count-Files (Join-Path $UserBase "data\pack_manifests") "*.json"
+    $appMedia = Test-Path (Join-Path $TargetDir "data\Hymn_Downloads")
+    $expectMedia = Expected-PackFiles (Join-Path $Root "installer\output\android")
+    Say "  用户素材根: $UserBase"
+    Say "    packs 副本 = $packsCopied / 5 ；解压素材 = $mediaCount 个（清单按 path 去重后应有 $expectMedia）；导入清单 = $manifestCount / 5"
+    Say "    安装目录含 data\Hymn_Downloads = $appMedia（期望 False：素材不进安装目录）"
+    $layoutOk = ($packsCopied -eq 5) -and ($manifestCount -eq 5) -and (-not $appMedia) -and
+        (($expectMedia -lt 0) -or ($mediaCount -eq $expectMedia))
+    if (-not $layoutOk) { Say "  [FAIL] 数据包落点不符合预期（见上三行）" } else { Say "  [OK] 数据包落点符合预期" }
 
     # 2) 启动程序并保持运行（模拟用户正在使用 / 已最小化到托盘）
     $app = Start-Process -FilePath $exe -WorkingDirectory $TargetDir -PassThru
@@ -90,7 +155,9 @@ function Run-Phase([string]$name, [string]$setup, [string]$expect) {
     }
     $sw.Stop()
     $res = @(Residue $TargetDir)
+    $userStill = Test-Path $UserBase
     Say "  卸载后实例数 = $leftProcess；安装目录存在 = $(Test-Path $TargetDir)"
+    Say "  卸载后用户目录（素材/数据包）存在 = $userStill（静默卸载按设计保留）"
     Say "  程序文件残留 = $(if ($still.Count -eq 0) { '无' } else { $still -join ', ' })"
     Say "  目录残留条目 = $($res.Count)（含按设计保留的个人数据 db/state.json/logs）"
     foreach ($r in $res) { Say "    残留: $r" }
@@ -98,10 +165,19 @@ function Run-Phase([string]$name, [string]$setup, [string]$expect) {
 
     $clean = ($leftProcess -eq 0) -and ($still.Count -eq 0)
     $ok = if ($expect -eq 'CLEAN') { $clean } else { -not $clean }
+    $ok = $ok -and $layoutOk
 
     # 5) 收尾：结束残留进程 / 清理残留目录 / 删除测试产生的快捷方式
     if ($leftProcess -gt 0) { Stop-Process -Name echo_hymn -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2 }
     if (Test-Path $TargetDir) { Remove-Item $TargetDir -Recurse -Force }
+    if ($PurgeUserData -and (Test-Path $UserBase)) {
+        Remove-Item $UserBase -Recurse -Force -ErrorAction SilentlyContinue
+        Say "  用户目录已按 -PurgeUserData 清理：$UserBase"
+    } elseif (Test-Path $UserBase) {
+        $mb = [math]::Round((((Get-ChildItem $UserBase -Recurse -File -Force -ErrorAction SilentlyContinue) |
+            Measure-Object Length -Sum).Sum) / 1MB, 0)
+        Say "  用户目录按设计保留：$UserBase（约 $mb MB）；如需清理请加 -PurgeUserData"
+    }
     $grp = Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\EchoHymn · 聆听赞美诗"
     if (Test-Path $grp) { Remove-Item $grp -Recurse -Force -ErrorAction SilentlyContinue }
     $lnk = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) "EchoHymn · 聆听赞美诗.lnk"
@@ -112,7 +188,8 @@ function Run-Phase([string]$name, [string]$setup, [string]$expect) {
 
 Say "EchoHymn 安装包冒烟验证  $Stamp"
 Say "  安装包: $SetupExe"
-Say "  素材包: $DataFile（$([math]::Round((Get-Item $DataFile).Length / 1GB, 2)) GB）"
+Say "  数据包: $($PackNames.Count) 个（$($PackNames -join ' / ')）合计 $([math]::Round((($PackFiles | ForEach-Object { (Get-Item $_).Length } | Measure-Object -Sum).Sum) / 1GB, 2)) GB"
+Say "  用户素材根: $UserBase"
 Say "  目标目录: $TargetDir"
 
 $results = @()
