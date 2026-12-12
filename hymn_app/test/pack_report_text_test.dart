@@ -1,13 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:echo_hymn/platform/pack_import.dart';
 
-/// 素材自检「按类型」文案（2026-12-09 用户要求：无序列表 + 解释「完整」含义）
+/// 素材自检「按类型」文案（2026-12-12 用户定稿格式）
+///
+/// 每条固定四行：
+/// ```
+/// • 扫描图(简谱/五线谱图片)
+///     完整版应有948个·现有948个(100%)
+///     缺失0个·损坏0个
+///     状态:数据齐全
+/// ```
 ///
 /// 守卫点：
-/// 1. 明细行**四项齐全**（完整版应有 / 现有（含覆盖%）/ 缺失 / 损坏）；
-/// 2. 未导入时不虚报「现有 0 个」，而是明确写「本机未导入」；
-/// 3. 状态行能区分「数据齐全 / 部分导入（还差 N）/ 需处理（缺失·损坏）/ 未导入」；
-/// 4. 首行标题写清该类型到底是什么文件（无序列表的可读性来源）。
+/// 1. `coverageLine` / `integrityLine` 分两行（不再四项挤一行）；
+/// 2. 数字与括号用**半角、无空格**（紧凑）；
+/// 3. 状态行**不再出现**「导入另一半数据包可补齐」这类推测性建议；
+/// 4. 未导入时不虚报「现有 0 个」。
 void main() {
   const full = PackCategoryReport(
     kind: 'scores',
@@ -25,59 +33,58 @@ void main() {
   );
   const broken = PackCategoryReport(
     kind: 'vocal',
-    expected: 474,
-    present: 470,
+    expected: 658,
+    present: 654,
     missing: 3,
     corrupt: 1,
   );
   const empty = PackCategoryReport(
     kind: 'vocal',
-    expected: 474,
+    expected: 658,
     present: 0,
     missing: 0,
     corrupt: 0,
   );
 
-  test('标题写清各类型是什么文件', () {
-    expect(full.title, contains('扫描图'));
-    expect(full.title, contains('简谱'));
-    expect(partial.title, contains('鋼琴'));
-    expect(broken.title, contains('人声'));
-    // 三类都必须带括号说明，避免"不知道是哪堆文件"
+  test('标题写清各类型是什么文件（半角括号）', () {
+    expect(full.title, '扫描图(简谱/五线谱图片)');
+    expect(partial.title, '钢琴音频(每首一段鋼琴伴奏)');
+    expect(broken.title, '人声音频(每首一段人声演唱)');
     for (final c in [full, partial, broken]) {
-      expect(c.title, contains('（'));
+      expect(c.title, contains('('));
+      expect(c.title, contains(')'));
     }
   });
 
-  test('齐全：四项齐全 + 覆盖 100% + 状态「数据齐全」', () {
-    expect(full.detailLine, contains('完整版应有 948 个'));
-    expect(full.detailLine, contains('现有 948 个（100%）'));
-    expect(full.detailLine, contains('缺失 0 个'));
-    expect(full.detailLine, contains('损坏 0 个'));
+  test('齐全：两行明细 + 状态「数据齐全」（与用户给的样例逐字一致）', () {
+    expect(full.coverageLine, '完整版应有948个·现有948个(100%)');
+    expect(full.integrityLine, '缺失0个·损坏0个');
     expect(full.statusLine, '数据齐全');
     expect(full.healthy, isTrue);
     expect(full.notImported, isFalse);
   });
 
-  test('部分导入：给出覆盖比例与还差多少', () {
+  test('部分导入：给出覆盖比例与还差多少，且不再提示「导入另一半数据包」', () {
     expect(partial.coveragePercent, 50);
-    expect(partial.detailLine, contains('现有 237 个（50%）'));
-    expect(partial.statusLine, contains('还差 237 个'));
+    expect(partial.coverageLine, '完整版应有474个·现有237个(50%)');
+    expect(partial.statusLine, '部分导入:还差237个');
+    expect(partial.statusLine, isNot(contains('另一半')));
     expect(partial.healthy, isTrue); // 没有缺失/损坏 → 不算异常
   });
 
-  test('缺失 / 损坏：状态行明确列出待处理项', () {
-    expect(broken.statusLine, contains('需处理'));
-    expect(broken.statusLine, contains('缺失 3 个'));
-    expect(broken.statusLine, contains('损坏 1 个'));
+  test('缺失 / 损坏：状态行只列事实，不给推测性建议', () {
+    expect(broken.statusLine, '需处理:缺失3个、损坏1个');
+    expect(broken.statusLine, isNot(contains('另一半')));
+    expect(broken.statusLine, isNot(contains('可重新导入')));
     expect(broken.healthy, isFalse);
+    expect(broken.integrityLine, '缺失3个·损坏1个');
   });
 
-  test('未导入：不虚报「现有 0 个」，状态为未导入', () {
+  test('未导入：不虚报「现有 0 个」', () {
     expect(empty.notImported, isTrue);
-    expect(empty.detailLine, contains('本机未导入'));
-    expect(empty.detailLine, isNot(contains('现有')));
-    expect(empty.statusLine, contains('未导入'));
+    expect(empty.coverageLine, '完整版应有658个·本机未导入');
+    expect(empty.coverageLine, isNot(contains('现有')));
+    expect(empty.statusLine, '未导入(该类型一个文件都没有)');
     expect(empty.healthy, isFalse);
     expect(empty.coveragePercent, 0);
   });

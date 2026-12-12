@@ -439,53 +439,77 @@ class MainActivity : AudioServiceActivity() {
         var missing = 0
         var corrupt = 0
         val details = ArrayList<String>()
-        // 每个类别：[missing, corrupt]（present 单独扫目录，见下）
         val missByCat = HashMap<String, Int>()
         val badByCat = HashMap<String, Int>()
 
-        // 1) 清单去重（path → 期望 sha256；同名条目取最后一次，与覆盖写一致）
-        val expected = LinkedHashMap<String, String>()
+        // 1) 读清单：**保留所属包的 kind**（2026-12-12）
+        //
+        // 不能按文件名归类：缺口互补的替代音源会让口径错位——`249_人聲版` 打进钢琴包、
+        // 9 首 `鋼琴版` 打进人声包；按文件名算会虚报「钢琴缺 1、人声缺 9」，
+        // 而实际一个文件都不缺（用户实机截图：已校验 2070 / 正常 2070 / 缺失 0）。
+        val entries = ArrayList<ManifestEntry>()
+        val kindsByPath = HashMap<String, MutableSet<String>>()
         val dir = File(root, "pack_manifests")
         dir.listFiles()?.forEach { file ->
             try {
-                val array = JSONObject(file.readText()).optJSONArray("files") ?: return@forEach
+                val obj = JSONObject(file.readText())
+                val array = obj.optJSONArray("files") ?: return@forEach
+                val packKind = obj.optString("kind")
                 for (i in 0 until array.length()) {
                     val item = array.getJSONObject(i)
-                    val rel = item.getString("path")
-                    val sha = item.getString("sha256")
-                    if (rel.isNotEmpty() && sha.isNotEmpty()) expected[rel] = sha
+                    val rel = item.optString("path")
+                    val sha = item.optString("sha256")
+                    if (rel.isEmpty() || sha.isEmpty()) continue
+                    // 包类别优先；老清单没有 kind 时退回文件名规则
+                    val kind = if (CATEGORY_META.containsKey(packKind)) packKind
+                    else (categoryOf(rel) ?: continue)
+                    entries.add(ManifestEntry(rel, sha, kind))
+                    kindsByPath.getOrPut(rel.lowercase()) { HashSet() }.add(kind)
                 }
             } catch (_: Exception) {
             }
         }
 
-        // 2) 逐条核对（已去重）
-        expected.forEach { (rel, expect) ->
+        // 2) 逐条核对：同一路径只核一次（互补音源被两个包登记）；
+        //    缺失/损坏按「该路径属于哪几个类别」各记一次。
+        val seenPaths = HashSet<String>()
+        entries.forEach { e ->
+            val key = e.rel.lowercase()
+            if (!seenPaths.add(key)) return@forEach
+            val kinds = kindsByPath[key] ?: setOf(e.kind)
             checked++
-            val cat = categoryOf(rel)
-            val target = File(root, rel)
+            val target = File(root, e.rel)
             if (!target.exists()) {
                 missing++
-                if (cat != null) missByCat[cat] = (missByCat[cat] ?: 0) + 1
-                if (details.size < 20) details.add("缺失：$rel")
+                kinds.forEach { c -> missByCat[c] = (missByCat[c] ?: 0) + 1 }
+                if (details.size < 20) details.add("缺失：${e.rel}")
                 return@forEach
             }
-            if (sha256File(target).equals(expect, ignoreCase = true)) {
+            if (sha256File(target).equals(e.sha, ignoreCase = true)) {
                 ok++
             } else {
                 corrupt++
-                if (cat != null) badByCat[cat] = (badByCat[cat] ?: 0) + 1
-                if (details.size < 20) details.add("损坏：$rel")
+                kinds.forEach { c -> badByCat[c] = (badByCat[c] ?: 0) + 1 }
+                if (details.size < 20) details.add("损坏：${e.rel}")
             }
         }
 
-        // 3) 实体文件计数（按类别）——「现有多少」用真实文件数，不用导入记录条数
-        val presentByCat = HashMap<String, Int>()
+        // 3) 实体文件计数：先按**清单 kind** 归属，不在任何清单里的才退回文件名规则；
+        //    「类别|相对路径」去重 → 互补音源在两个类别里各算一次（与「完整版应有」同口径）。
+        val counted = HashSet<String>()
         val mediaRoot = File(root, "Hymn_Downloads")
         mediaRoot.walkTopDown().forEach { f ->
             if (!f.isFile) return@forEach
             if (f.name.endsWith(".tmp")) return@forEach
-            val cat = categoryOf(f.name) ?: return@forEach
+            // 注意：清单里的 path 带 `Hymn_Downloads/` 前缀，而 walking 起点是 mediaRoot
+            // → 必须补回前缀，否则 kindsByPath 永远命中不到（会静默退回文件名归类）。
+            val rel = "Hymn_Downloads/" + f.relativeTo(mediaRoot).invariantSeparatorsPath
+            val kinds = kindsByPath[rel.lowercase()] ?: setOfNotNull(categoryOf(f.name))
+            kinds.forEach { k -> counted.add("$k|${rel.lowercase()}") }
+        }
+        val presentByCat = HashMap<String, Int>()
+        counted.forEach { key ->
+            val cat = key.substringBefore('|')
             presentByCat[cat] = (presentByCat[cat] ?: 0) + 1
         }
 
@@ -509,6 +533,9 @@ class MainActivity : AudioServiceActivity() {
             "categories" to categories
         )
     }
+
+    /** 清单条目：相对路径 + 期望 SHA-256 + 所属数据包类别 */
+    private data class ManifestEntry(val rel: String, val sha: String, val kind: String)
 
     /**
      * 文件 → 类别（`scores` / `piano` / `vocal`；不认识返回 null）

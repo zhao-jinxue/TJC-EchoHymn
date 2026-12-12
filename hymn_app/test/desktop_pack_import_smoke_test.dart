@@ -99,6 +99,46 @@ void main() {
       expect(dual.ok, 1);
       expect(dual.categories.first.present, 1,
           reason: '同一相对路径在两个素材根各存一份 → 只能算 1 个');
+
+      // 6) 缺口互补：同一文件被两个包登记（`kind` 不同）→ 两个类别各算一次，
+      //    「已校验」仍按唯一路径只算一次（这就是用户实机「钢琴缺 1、人声缺 9」的根因）
+      final sharedSrc = Directory(p([root.path, 'src2', 'Hymn_Downloads', '簡譜']))
+        ..createSync(recursive: true);
+      File(p([sharedSrc.path, '1_简谱.png'])).writeAsBytesSync(List.filled(64, 7));
+      File(p([root.path, 'src2', DesktopPackImport.manifestName]))
+          .writeAsStringSync(jsonEncode({
+        'name': 'piano-shared',
+        'kind': 'piano',
+        'files': [
+          {'path': relPath, 'sha256': 'a' * 64, 'bytes': 64},
+        ],
+      }));
+      final sharedZip = p([root.path, 'piano-shared.zip']);
+      final packed2 = await Process.run(
+        tar,
+        ['-a', '-cf', sharedZip, '-C', p([root.path, 'src2']), '.'],
+      );
+      expect(packed2.exitCode, 0, reason: 'tar 打包失败：${packed2.stderr}');
+      final sharedResult = await DesktopPackImport.importPacks(
+        packs: [
+          DesktopPack(
+            path: sharedZip,
+            name: 'piano-shared',
+            sizeBytes: File(sharedZip).lengthSync(),
+            imported: false,
+          ),
+        ],
+        targetRoot: target.path,
+      );
+      expect(sharedResult.error, isNull);
+      final shared =
+          await DesktopPackImport.verifyInstalled(roots: [target.path]);
+      expect(shared.checked, 1, reason: '同一路径被两个包登记 → 只核一次');
+      final byKind = {for (final c in shared.categories) c.kind: c};
+      expect(byKind['scores']!.present, 1);
+      expect(byKind['piano']!.present, 1, reason: '互补音源按包 kind 归到钢琴');
+      expect(shared.missing, 0);
+      expect(shared.corrupt, 0);
     } finally {
       try {
         root.deleteSync(recursive: true);

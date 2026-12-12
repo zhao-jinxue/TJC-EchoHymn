@@ -95,11 +95,11 @@ void main() {
 
     test('缺失 / 大小不符 / 正常 分别计数，并按类型归集', () {
       final entries = <DesktopPackEntry>[
-        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_简谱.png', bytes: 100),
-        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_五线谱.png', bytes: 200),
-        const DesktopPackEntry(path: 'Hymn_Downloads/B/2_鋼琴版.m4a', bytes: 300),
+        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_简谱.png', kind: 'scores', bytes: 100),
+        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_五线谱.png', kind: 'scores', bytes: 200),
+        const DesktopPackEntry(path: 'Hymn_Downloads/B/2_鋼琴版.m4a', kind: 'piano', bytes: 300),
         // 清单没记字节数（老口径清单）→ 只核存在性
-        const DesktopPackEntry(path: 'Hymn_Downloads/C/3_人聲版.m4a'),
+        const DesktopPackEntry(path: 'Hymn_Downloads/C/3_人聲版.m4a', kind: 'vocal'),
       ];
       // 实际存在：1_简谱.png（大小对） / 2_鋼琴版.m4a（大小不符） / 3_人聲版.m4a
       final present = <String, int>{
@@ -139,7 +139,7 @@ void main() {
 
     test('用户目录没有、安装目录有 → 兜底命中（老用户零变化）', () {
       final entries = <DesktopPackEntry>[
-        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_简谱.png', bytes: 100),
+        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_简谱.png', kind: 'scores', bytes: 100),
       ];
       final present = <String, int>{
         abs(installRoot, 'Hymn_Downloads/A/1_简谱.png'): 100,
@@ -177,18 +177,78 @@ void main() {
     expect(kDesktopPackExpectedCounts['vocal'], 658);
   });
 
-  test('tallyPresentByCategory：按相对路径去重，跨素材根不重复计数', () {
-    // 升级安装场景：同一文件同时存在于「用户目录」和「安装目录」→ 键相同 → 只算一次
-    final byRel = <String, String>{
-      'hymn_downloads/a/1_简谱.png': 'scores',
-      'hymn_downloads/a/1_五线谱.png': 'scores',
-      'hymn_downloads/b/2_鋼琴版.m4a': 'piano',
-      'hymn_downloads/c/3_人聲版.m4a': 'vocal',
+  test('tallyPresentByKind：同文件属两个包 → 两类别各算一次；跨根不重复', () {
+    final keys = <String>{
+      'scores|hymn_downloads/a/1_简谱.png',
+      'scores|hymn_downloads/a/1_五线谱.png',
+      'piano|hymn_downloads/b/249_人聲版.m4a',
+      // 互补音源：同一文件同时属于钢琴包与人声包 → 两个类别各算一次
+      'vocal|hymn_downloads/b/249_人聲版.m4a',
+      'vocal|hymn_downloads/c/3_四部合唱版.m4a',
     };
-    final tally = tallyPresentByCategory(byRel);
+    final tally = tallyPresentByKind(keys);
     expect(tally['scores'], 2);
     expect(tally['piano'], 1);
-    expect(tally['vocal'], 1);
-    expect(tallyPresentByCategory(const {}), isEmpty);
+    expect(tally['vocal'], 2);
+    expect(tallyPresentByKind(const <String>[]), isEmpty);
+  });
+
+  group('缺口互补的类别归属（2026-12-12 用户实机截图反馈）', () {
+    final sep = Platform.pathSeparator;
+    final root = '${Directory.systemTemp.path}${sep}attr${sep}data';
+    String absPath(String rel) => '$root$sep${rel.replaceAll('/', sep)}';
+
+    test('钢琴包的 249_人聲版 / 人声包的 9 首鋼琴版 都在 → 不报缺失', () {
+      final entries = <DesktopPackEntry>[
+        const DesktopPackEntry(
+            path: 'Hymn_Downloads/p/249_人聲版.m4a', kind: 'piano', bytes: 10),
+        for (var i = 0; i < 9; i++)
+          DesktopPackEntry(
+              path: 'Hymn_Downloads/v/${i}_鋼琴版.m4a', kind: 'vocal', bytes: 10),
+      ];
+      final present = <String, int>{
+        for (final e in entries) absPath(e.path): 10,
+      };
+      final counted = <String>{
+        for (final e in entries) '${e.kind}|${e.path.toLowerCase()}',
+      };
+      final report = buildPackVerifyReport(
+        entries: entries,
+        presentByCat: tallyPresentByKind(counted),
+        roots: [root],
+        exists: present.containsKey,
+        sizeOf: (p) => present[p] ?? -1,
+      );
+      // 关键结论：文件全在时**不允许**再报「钢琴缺 1 / 人声缺 9」
+      expect(report.checked, 10);
+      expect(report.missing, 0);
+      expect(report.corrupt, 0);
+      final byKind = {for (final c in report.categories) c.kind: c};
+      expect(byKind['piano']!.present, 1); // 249_人聲版 归钢琴
+      expect(byKind['vocal']!.present, 9); // 9 首鋼琴版 归人声
+      expect(byKind['piano']!.missing, 0);
+      expect(byKind['vocal']!.missing, 0);
+    });
+
+    test('互补音源缺失 → 两个类别各记缺失，但 checked 只算一次', () {
+      final entries = <DesktopPackEntry>[
+        const DesktopPackEntry(
+            path: 'Hymn_Downloads/p/249_人聲版.m4a', kind: 'piano', bytes: 10),
+        const DesktopPackEntry(
+            path: 'Hymn_Downloads/p/249_人聲版.m4a', kind: 'vocal', bytes: 10),
+      ];
+      final report = buildPackVerifyReport(
+        entries: entries,
+        presentByCat: const {'piano': 0, 'vocal': 0},
+        roots: [root],
+        exists: (_) => false,
+        sizeOf: (_) => -1,
+      );
+      expect(report.checked, 1);
+      expect(report.missing, 1);
+      final byKind = {for (final c in report.categories) c.kind: c};
+      expect(byKind['piano']!.missing, 1);
+      expect(byKind['vocal']!.missing, 1);
+    });
   });
 }

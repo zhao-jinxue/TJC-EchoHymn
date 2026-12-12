@@ -59,7 +59,7 @@ class PackVerifyResultDialog extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '「完整」= 完整版数据包中该类型应有的文件总数；'
+                '「完整」= 该类型数据包里的文件总数（含缺口互补的替代音源）；'
                 '「现有」= 本机实际存在的文件数（括号内为覆盖比例）。',
                 style: TextStyle(
                   fontSize: 11,
@@ -126,6 +126,7 @@ class PackVerifyResultDialog extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // 首行：类型（短横线括号，紧凑）
                 Text(
                   c.title,
                   style: TextStyle(
@@ -134,23 +135,41 @@ class PackVerifyResultDialog extends StatelessWidget {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  c.detailLine,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: AppColors.textSecondary,
+                // 以下三行统一缩进，形成「标题 + 明细」的层级
+                const SizedBox(height: 3),
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text(
+                    c.coverageLine,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '状态：${c.statusLine}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    fontWeight: FontWeight.w600,
-                    color: statusColor,
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text(
+                    c.integrityLine,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Text(
+                    '状态:${c.statusLine}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.5,
+                      fontWeight: FontWeight.w600,
+                      color: statusColor,
+                    ),
                   ),
                 ),
               ],

@@ -296,13 +296,18 @@ class DesktopPackImport {
 
   // ---------------------------------------------------------------- 素材自检
 
-  /// 读 `pack_manifests/*.json` → 存在性 + 字节数核对 → 按类型分类
+  /// 读 `pack_manifests/*.json` → 存在性 + 字节数核对 → 按**数据包类别**分类
   ///
   /// 核对范围覆盖**两个素材根**（用户目录 + 安装目录兜底），因此老用户把素材装在
   /// 安装目录时也能自检通过。
+  ///
+  /// **类别归属按清单 `kind`（2026-12-12）**：不能按文件名归类 —— 缺口互补的替代音源
+  /// 会让口径错位（`249_人聲版` 打进钢琴包、9 首 `鋼琴版` 打进人声包，按文件名算
+  /// 会虚报「钢琴缺 1、人声缺 9」，而实际一个文件都不缺）。
   static Future<PackVerifyReport> verifyInstalled({List<String>? roots}) async {
     final useRoots = roots ?? assetRoots();
-    final entries = <String, DesktopPackEntry>{};
+    // 不按路径去重：同一文件可以同时属于两个包（互补音源），两个类别的「应有」都要算它
+    final entries = <DesktopPackEntry>[];
     for (final root in useRoots) {
       final dir = Directory('$root${Platform.pathSeparator}$manifestsDirName');
       if (!dir.existsSync()) continue;
@@ -320,17 +325,23 @@ class DesktopPackImport {
           if (map is! Map<String, dynamic>) continue;
           final list = map['files'];
           if (list is! List) continue;
+          // 该包整体一个类别（`scores` / `piano` / `vocal`）；缺失时回退按文件名
+          final packKind = (map['kind'] as String?)?.trim() ?? '';
           for (final item in list) {
             if (item is! Map) continue;
             final path = (item['path'] as String?)?.trim() ?? '';
             if (path.isEmpty) continue;
             final bytes = item['bytes'];
-            // 同名条目取最后一次（与覆盖写一致）
-            entries[path] = DesktopPackEntry(
-              path: path,
+            final kind = DesktopPackImport.knownKinds.contains(packKind)
+                ? packKind
+                : (desktopPackCategoryOf(path) ?? '');
+            if (kind.isEmpty) continue;
+            entries.add(DesktopPackEntry(
+              path: path.replaceAll('\\', '/'),
+              kind: kind,
               bytes: bytes is int ? bytes : null,
               sha256: (item['sha256'] as String?)?.trim(),
-            );
+            ));
           }
         } catch (e) {
           LogService.instance.warning(LogTag.action, '自检：清单解析失败',
@@ -339,10 +350,17 @@ class DesktopPackImport {
       }
     }
 
-    // 「现有」统计：同一**相对路径**在多个素材根里都可能存在
-    // （升级安装：安装目录的旧素材 + 用户目录新解压的素材）→ 必须按相对路径去重，
-    // 否则自检会报「现有 1896 个（948 的两倍）」。Windows 路径大小写不敏感 → 用小写键。
-    final catByRel = <String, String>{};
+    // 清单：路径 → 该路径所属的类别集合（互补音源会同时属于两类）
+    final kindsByPath = <String, Set<String>>{};
+    for (final e in entries) {
+      kindsByPath
+          .putIfAbsent(e.path.toLowerCase(), () => <String>{})
+          .add(e.kind);
+    }
+
+    // 「现有」统计：磁盘上的文件先按**清单 kind** 归属；不在任何清单里的文件
+    // 才退回按文件名规则。跨素材根按「类别 + 相对路径」去重（升级安装会两边各存一份）。
+    final counted = <String>{};
     for (final root in useRoots) {
       final media = Directory('$root${Platform.pathSeparator}$mediaDirName');
       if (!media.existsSync()) continue;
@@ -351,19 +369,25 @@ class DesktopPackImport {
           if (f is! File) continue;
           final base = _baseName(f.path);
           if (base.endsWith('.tmp')) continue;
-          final cat = desktopPackCategoryOf(base);
-          if (cat == null) continue;
-          catByRel[_relativeTo(root, f.path).toLowerCase()] = cat;
+          final rel = _relativeTo(root, f.path).replaceAll('\\', '/');
+          final key = rel.toLowerCase();
+          final kinds = kindsByPath[key] ??
+              <String>{
+                if (desktopPackCategoryOf(base) case final fallback?) fallback,
+              };
+          for (final kind in kinds) {
+            counted.add('$kind|$key');
+          }
         }
       } catch (e) {
         LogService.instance.warning(LogTag.action, '自检：统计实体文件失败',
             detail: '$root\n原因: $e');
       }
     }
-    final presentByCat = tallyPresentByCategory(catByRel);
+    final presentByCat = tallyPresentByKind(counted);
 
     return buildPackVerifyReport(
-      entries: entries.values.toList(growable: false),
+      entries: entries,
       presentByCat: presentByCat,
       roots: useRoots,
       exists: (p) {
@@ -486,12 +510,24 @@ class DesktopPack {
   String get sizeLabel => formatPackSize(sizeBytes);
 }
 
-/// 清单里的一条记录（`path` / `bytes` / `sha256`）
+/// 清单里的一条记录（`path` / `kind` / `bytes` / `sha256`）
 class DesktopPackEntry {
-  const DesktopPackEntry({required this.path, this.bytes, this.sha256});
+  const DesktopPackEntry({
+    required this.path,
+    required this.kind,
+    this.bytes,
+    this.sha256,
+  });
 
   /// 包内（= 素材根下）相对路径，`/` 分隔
   final String path;
+
+  /// 所属**数据包类别**（清单 `kind`：`scores` / `piano` / `vocal`）
+  ///
+  /// 同一路径可能同时出现在两个包（缺口互补的替代音源）→ 会出现两条 kind 不同的条目，
+  /// 自检的「应有 / 现有」都按这个字段归类，而不是文件名。
+  final String kind;
+
   final int? bytes;
   final String? sha256;
 }
@@ -573,14 +609,18 @@ String? desktopPackCategoryOf(String pathOrName) {
 }
 
 
-/// 纯函数：「相对路径（小写）→ 类别」归并成「类别 → 文件数」
+/// 纯函数：`类别|相对路径` 集合 → 「类别 → 现有文件数」
 ///
-/// 入参的 Map **键就是相对路径** —— 同一文件在用户目录与安装目录各存一份时，
-/// 两次登记会落到同一个键上，因此「现有」不会被重复计数（升级安装场景）。
-Map<String, int> tallyPresentByCategory(Map<String, String> categoryByRel) {
+/// 键里带类别，因此同一文件同时属于两个包时（互补音源）**两个类别各算一次** ——
+/// 这正是「完整版应有」的口径（钢琴 474 含 `249_人聲版`、人声 658 含 9 首 `鋼琴版`）。
+/// 键里带相对路径，因此跨素材根（用户目录 + 安装目录）不会重复计数。
+Map<String, int> tallyPresentByKind(Iterable<String> kindPathKeys) {
   final out = <String, int>{};
-  for (final cat in categoryByRel.values) {
-    out[cat] = (out[cat] ?? 0) + 1;
+  for (final key in kindPathKeys) {
+    final sep = key.indexOf('|');
+    if (sep <= 0 || sep == key.length - 1) continue;
+    final kind = key.substring(0, sep);
+    out[kind] = (out[kind] ?? 0) + 1;
   }
   return out;
 }
@@ -602,7 +642,12 @@ const Map<String, int> kDesktopPackExpectedCounts = {
 /// 纯函数：清单条目 + 各根目录的存在性/大小 → 分类自检报告（便于单测）
 ///
 /// 判定顺序：**不存在 → 缺失**；**字节数不符 → 损坏**；否则算正常。
-/// [presentByCat] 由调用方扫真实目录得到（「现有多少」用实体文件数，不用清单条数）。
+///
+/// - `checked/ok/missing/corrupt` 按**唯一路径**计数（同一文件被两个包登记只核一次，
+///   与「已校验 N 个文件」一致；实测全量 2080 条目去重后 2070）；
+/// - `missing/corrupt` 归类时，该路径**属于哪几个类别就各记一次**
+///   （替代音源缺失 → 钢琴和人声都缺）；
+/// - [presentByCat] 由调用方按清单 `kind` 扫真实目录得到（见 `tallyPresentByKind`）。
 PackVerifyReport buildPackVerifyReport({
   required List<DesktopPackEntry> entries,
   required Map<String, int> presentByCat,
@@ -619,23 +664,37 @@ PackVerifyReport buildPackVerifyReport({
   final missByCat = <String, int>{};
   final badByCat = <String, int>{};
 
+  // 路径（小写） → 该路径所属的类别集合
+  final kindsByPath = <String, Set<String>>{};
+  for (final e in entries) {
+    final rel = e.path.replaceAll('\\', '/');
+    kindsByPath.putIfAbsent(rel.toLowerCase(), () => <String>{}).add(e.kind);
+  }
+
+  final seenPaths = <String>{};
   for (final entry in entries) {
     final rel = entry.path.replaceAll('\\', '/');
+    final key = rel.toLowerCase();
+    if (!seenPaths.add(key)) continue; // 同一文件被两个包登记 → 只核一次
     // 桌面统一 `\` 分隔（清单里是 `/`）
     final candidate = rel.replaceAll('/', Platform.pathSeparator);
     final abs = AppPaths.resolveInRoots(roots, candidate, exists);
+    final kinds = kindsByPath[key] ?? <String>{entry.kind};
     checked++;
-    final cat = desktopPackCategoryOf(rel);
     if (!exists(abs)) {
       missing++;
-      if (cat != null) missByCat[cat] = (missByCat[cat] ?? 0) + 1;
+      for (final kind in kinds) {
+        missByCat[kind] = (missByCat[kind] ?? 0) + 1;
+      }
       if (details.length < detailLimit) details.add('缺失：$rel');
       continue;
     }
     final expect = entry.bytes;
     if (expect != null && expect >= 0 && sizeOf(abs) != expect) {
       corrupt++;
-      if (cat != null) badByCat[cat] = (badByCat[cat] ?? 0) + 1;
+      for (final kind in kinds) {
+        badByCat[kind] = (badByCat[kind] ?? 0) + 1;
+      }
       if (details.length < detailLimit) details.add('大小不符：$rel');
       continue;
     }

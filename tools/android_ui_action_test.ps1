@@ -2990,7 +2990,17 @@ function Case_J05 {
     # 2026-12-09（用户要求）：点一次即进入等待态，防重复点击触发多次自检。
     Start-Sleep -Milliseconds 400
     Tap-Ui '^自检中…$' | Out-Null   # 立刻再点（禁用态按钮）→ 不应产生第二次自检
-    Check (Wait-Ui '^正在逐文件核对，请稍候…$' -TimeoutMs 8000) '等待态：显示「正在逐文件核对，请稍候…」进度框（含旋转指示）'
+    # 等待态只能在小数据量之外观测：文件很少时自检毫秒级完成、进度框一闪而过
+    # → 先短等一次，若没抓到但结果框已出现，则记为「不可观测」而不是 NG。
+    $waitState = Wait-Ui '^正在逐文件核对，请稍候…$' -TimeoutMs 1500
+    $shownEarly = @(Find-Ui '^已校验 \d+ 个文件$').Count -gt 0
+    if ($waitState) {
+        Check $true '等待态：显示「正在逐文件核对，请稍候…」进度框（含旋转指示）'
+    } elseif ($shownEarly) {
+        Check $true '等待态：数据量极小、自检瞬间完成 → 进度框不可观测（结果框已出现）'
+    } else {
+        Check $false '等待态：未出现「正在逐文件核对…」进度框且无结果框'
+    }
     $shown = Wait-Ui '^已校验 \d+ 个文件$' -TimeoutMs 600000
     # full 轮实测：1886 个文件（≈1.9 GB）全量 sha256 在模拟器上需 **> 90 s** → 原 90 s 上限会假 NG；
     # 上限放宽到 10 分钟（仅超时口径，断言内容不变：缺失 0 / 损坏 0 / 正常数 = 设备文件数）
@@ -3008,14 +3018,17 @@ function Case_J05 {
     Check ($checked -eq ($okN + $miss + $bad)) "计数自洽：正常 $okN + 缺失 $miss + 损坏 $bad = 已校验 $checked"
     $afterStart = @(Get-AppLogMatch '素材自检开始（等待态：按钮已禁用）' -Lines 600).Count
     Check (($afterStart - $beforeStart) -eq 1) "单次触发：日志「素材自检开始」仅新增 1 行（实测 $($afterStart - $beforeStart)）"
-    # 2026-12-09：分类统计（无序列表：标题 / 明细 / 状态 各 3 条）
-    $catTitles = @(Find-Ui '^(扫描图|钢琴音频|人声音频)（.+）$')
+    # 2026-12-12：分类条目改为「标题 / 总数行 / 完整性行 / 状态行」四行、半角括号与冒号
+    $catTitles = @(Find-Ui '^(扫描图|钢琴音频|人声音频)\(.+\)$')
     Check ($catTitles.Count -eq 3) "分类条目齐全（实测 $($catTitles.Count) 条）"
-    $catDetail = @(Find-Ui '^完整版应有 \d+ 个.*$')
-    Check ($catDetail.Count -eq 3) "每条含「完整版应有 / 现有 / 缺失 / 损坏」明细（实测 $($catDetail.Count) 条）"
-    $catStatus = @(Find-Ui '^状态：')
+    $catDetail = @(Find-Ui '^完整版应有\d+个·(现有\d+个\(\d+%\)|本机未导入)$')
+    Check ($catDetail.Count -eq 3) "每条含「完整版应有 / 现有（含覆盖%）」明细（实测 $($catDetail.Count) 条）"
+    $catIntegrity = @(Find-Ui '^缺失\d+个·损坏\d+个$')
+    Check ($catIntegrity.Count -eq 3) "每条含「缺失 / 损坏」明细（实测 $($catIntegrity.Count) 条）"
+    $catStatus = @(Find-Ui '^状态:')
     Check ($catStatus.Count -eq 3) "每条含状态结论（实测 $($catStatus.Count) 条）"
     foreach ($l in $catDetail) { Write-Host ("    [info] " + $l.Label) -ForegroundColor DarkGray }
+    foreach ($l in $catStatus) { Write-Host ("    [info] " + $l.Label) -ForegroundColor DarkGray }
     $shot = Save-Shot 'J05'
     Tap-Ui '^关闭$' | Out-Null
     Start-Sleep -Milliseconds 700

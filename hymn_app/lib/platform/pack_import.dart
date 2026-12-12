@@ -123,8 +123,16 @@ String importSummaryText(PackImportResult r, {int packCount = 1}) {
 /// 2026-12-06（用户要求）：自检不再只给一个总数，而是按类型分别显示
 /// 「完整版应有 / 现有 / 缺失 / 损坏」——用户可以一眼看出缺的是哪一类数据包。
 ///
-/// **2026-12-09（用户要求）**：改为**无序列表**呈现（每类型一条，可多行），
-/// 并把「完整」的含义写清楚 —— 见 [title] / [detailLine] / [statusLine]。
+/// **2026-12-09（用户要求）**：改为**无序列表**呈现（每类型一条，可多行）。
+///
+/// **2026-12-12（用户要求，实机截图反馈）**：
+/// 1. 呈现格式固定为「标题 / 总数行 / 完整性行 / 状态行」四行，
+///    例：`完整版应有948个·现有948个(100%)` + `缺失0个·损坏0个` + `状态:数据齐全`；
+/// 2. **状态不再提示「导入另一半数据包可补齐」** —— 数据包本身可能有问题，
+///    这种推测性建议会误导用户；
+/// 3. `expected` / `present` 一律按**数据包类别**（清单 `kind`）归属，**不按文件名**：
+///    电脑/手机上都存在「缺口互补」的替代音源（`249` 的 `人聲版` 打进钢琴包、
+///    9 首 `鋼琴版` 打进人声包），按文件名归类会虚报「钢琴缺 1、人声缺 9」。
 class PackCategoryReport {
   const PackCategoryReport({
     required this.kind,
@@ -146,16 +154,16 @@ class PackCategoryReport {
   /// 清单登记但设备上不存在
   final int missing;
 
-  /// 清单登记但 SHA-256 不符
+  /// 清单登记但 SHA-256 / 字节数不符
   final int corrupt;
 
   String get label => packKindLabel(kind);
 
   /// 无序列表**首行**：类型 + 该类型到底是什么文件（帮用户对号入座）
   String get title => switch (kind) {
-        'scores' => '扫描图（简谱 / 五线谱图片）',
-        'piano' => '钢琴音频（每首一段鋼琴伴奏）',
-        'vocal' => '人声音频（每首一段人声演唱）',
+        'scores' => '扫描图(简谱/五线谱图片)',
+        'piano' => '钢琴音频(每首一段鋼琴伴奏)',
+        'vocal' => '人声音频(每首一段人声演唱)',
         _ => label,
       };
 
@@ -166,25 +174,28 @@ class PackCategoryReport {
   int get coveragePercent =>
       expected <= 0 ? 0 : ((present * 100) / expected).round().clamp(0, 100);
 
-  /// 明细行：完整 / 现有 / 缺失 / 损坏（**四项都给全**，未导入时不虚报 0）
-  String get detailLine => notImported
-      ? '完整版应有 $expected 个 · 本机未导入'
-      : '完整版应有 $expected 个 · 现有 $present 个'
-          '（$coveragePercent%）· 缺失 $missing 个 · 损坏 $corrupt 个';
+  /// 明细行一：完整 / 现有（+覆盖比例）；未导入时不虚报 0
+  String get coverageLine => notImported
+      ? '完整版应有$expected个·本机未导入'
+      : '完整版应有$expected个·现有$present个($coveragePercent%)';
+
+  /// 明细行二：缺失 / 损坏
+  String get integrityLine => '缺失$missing个·损坏$corrupt个';
 
   /// 状态行：一眼看出「齐了 / 差多少 / 要修哪些 / 没导入」
+  ///
+  /// **不再给「导入另一半数据包可补齐」这类推测**（数据包可能本身有问题）。
   String get statusLine {
-    if (notImported) return '未导入（该类型一个文件都没有）';
+    if (notImported) return '未导入(该类型一个文件都没有)';
     if (missing > 0 || corrupt > 0) {
       final parts = <String>[
-        if (missing > 0) '缺失 $missing 个',
-        if (corrupt > 0) '损坏 $corrupt 个',
+        if (missing > 0) '缺失$missing个',
+        if (corrupt > 0) '损坏$corrupt个',
       ];
-      return '需处理：${parts.join('、')}（可重新导入对应数据包）';
+      return '需处理:${parts.join('、')}';
     }
     if (expected > 0 && present >= expected) return '数据齐全';
-    final remain = expected - present;
-    return '部分导入：还差 $remain 个（导入另一半数据包可补齐）';
+    return '部分导入:还差${expected - present}个';
   }
 
   /// 状态是否「一切正常」（齐全且无缺失/损坏）
