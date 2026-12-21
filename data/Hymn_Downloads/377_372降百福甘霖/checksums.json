@@ -9,7 +9,11 @@
   },
   {
     "file": "372_人聲版.mp3",
-    "sha256": "521727b423201b613f432f65b30ac096b9a15f43dafaa3b65f1459b3f6a2d2a0"
+    "sha256": "09bcdf2470798dd1427832431470d918dfc9524eec98589675e449266c2c94e1"
+  },
+  {
+    "file": "372_和弦.png",
+    "sha256": "81fece300f810c72e253d14a1db1335e0080aa6657ea93adba9dc4b3f0d0abf7"
   },
   {
     "file": "372_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "372_鋼琴版.m4a",
-    "sha256": "e6a35dd05e3f19fed508efbc6cabba8f64472856904f02da6052907cacba6cbd"
+    "sha256": "a235a824c33c155aa38a3b25fcef3180853d865b95de084456769b2484a32e44"
   }
 ]

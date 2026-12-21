@@ -9,7 +9,11 @@
   },
   {
     "file": "130_人聲版.mp3",
-    "sha256": "692f31e2653ec95f7ef4b7717d1d34829349c9f3ef011cfe8bd652a87cab8b0f"
+    "sha256": "2bf7a1781bcb4b3f2b273e4c6a567c842a932925f1a1c6dfa06ed1cfdcffaa53"
+  },
+  {
+    "file": "130_和弦.png",
+    "sha256": "8ba9589c9c6e1d1c8fc5a03b19d815a82605ed84e522ad6f766243340e064f43"
   },
   {
     "file": "130_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "130_鋼琴版.m4a",
-    "sha256": "a0d8c197e8547765263da78071344194e114e8f1a44d22f8cb8e0b25336457b0"
+    "sha256": "ce8fbd81698e4ccf064f7d77004f084d1b640b6bc402917791e49ad1420ff720"
   }
 ]

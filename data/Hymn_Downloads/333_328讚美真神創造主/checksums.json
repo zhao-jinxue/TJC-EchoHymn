@@ -9,7 +9,11 @@
   },
   {
     "file": "328_人聲版.mp3",
-    "sha256": "8a2a97b79dd4a75154e774c2d8f40f30b73fdcb7c3e75b4668ad94c8b7f336dc"
+    "sha256": "9ac2e058b71ce2ab7dd84d61f6ad06a05bf1ddaf6f25b72656c1d3b437818ab7"
+  },
+  {
+    "file": "328_和弦.png",
+    "sha256": "0ad1c6cabc37dd6393df1b26dc4b438d1ff8f11c6194ce78bd82921a1ba82555"
   },
   {
     "file": "328_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "328_鋼琴版.m4a",
-    "sha256": "f91fbce9f3fe7634c77bc9096c3e8492c0b8fab9e94da1aacd5309a188818ad3"
+    "sha256": "fa0168ef5e6d586e9d3aaaa26875e43624d27344d45ec124c708d01fbb30d8fe"
   }
 ]

@@ -8,6 +8,10 @@
     "sha256": "0564c72a8ca9c738a38952f2871239ef98d27f00b390119df3890486ffbfacfe"
   },
   {
+    "file": "255_和弦.png",
+    "sha256": "9d25782609e41bbdb08dbfff2961da3799d40022ce3542ef55f10d7c691902c9"
+  },
+  {
     "file": "255_简谱.pdf",
     "sha256": "c7b280009d2a913dfe1c9e87cdb4eb2d62181471f9a0c2cf20eba9a64ee3d60f"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "255_鋼琴版.m4a",
-    "sha256": "106e2a0f9e328102dd78950132fb87fa03f5789d917cab06b91afc554787164d"
+    "sha256": "6e9873ed21af67b27f85937712dd077d04363b9876bb73b795bc9673ff9fe936"
   }
 ]

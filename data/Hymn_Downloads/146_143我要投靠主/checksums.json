@@ -9,7 +9,11 @@
   },
   {
     "file": "143_人聲版.mp3",
-    "sha256": "66ff1c5c487e0050207ec0cf2bccdefe22bc82663b4cfcda2922e60787092e5f"
+    "sha256": "39fc37324b6bf5aba53ed8fe633b76b5b964dac8b6a3dbc0549a50dc1e8a2ba7"
+  },
+  {
+    "file": "143_和弦.png",
+    "sha256": "4a03f5c7e44a5b075530e2174a465a4b03a01266ed2faac15286b516eb387618"
   },
   {
     "file": "143_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "143_鋼琴版.m4a",
-    "sha256": "e25a9100415e9e0a8542d1c870de53831713216ca00da6150f87a01c5eb05425"
+    "sha256": "961e63552cd0a8b3bc30f7e3346d9f6ffe747f96f7e1d55560a74d414d3c0685"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "456_人聲版.mp3",
-    "sha256": "8f5d6c58f93970b223b66cc2a8754a77aa1f80a60a31525e9b53c615126e94ef"
+    "sha256": "48507cd8fb4f818ea419ce822da3aedc7482c74a61fab6eebe3137aabcaa9698"
+  },
+  {
+    "file": "456_和弦.png",
+    "sha256": "c599b3b4e06e7872fb66fecabadf1cb5f68b529a606d1ce24007dc4057603a7f"
   },
   {
     "file": "456_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "456_鋼琴版.m4a",
-    "sha256": "00aa17cf8630deef910d2b3fcb841b12998c64dac876b44835656e37b0d98bd6"
+    "sha256": "0194c8179bf688a94b551e7b8690a89bd62d024e5f71e6acad2fcace316396df"
   }
 ]

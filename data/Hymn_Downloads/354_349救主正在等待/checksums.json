@@ -9,11 +9,15 @@
   },
   {
     "file": "349_人聲版.mp3",
-    "sha256": "65bc90255ecddcfa6ba47b162a92cc12a0bff3118848f5447b8d8193bf36554b"
+    "sha256": "1b7763f5f86df130a9467bfa232362e4789765beaf343fdd80b47868fd9b6037"
+  },
+  {
+    "file": "349_和弦.png",
+    "sha256": "0a9aae7b850e474c8cc715d492fb8f6a45ee12e93be09c3c56465406c8200c6d"
   },
   {
     "file": "349_四部合唱版.m4a",
-    "sha256": "13fecd75aef651006e0c3b8d7106133ca9c8ba52a1128dd8ca3e617e5777aaad"
+    "sha256": "dffaab5a241de07c2bb4f865e14c44caf03d8b8a8af79c24f51b05b01f63b866"
   },
   {
     "file": "349_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "349_鋼琴版.m4a",
-    "sha256": "cb8ca70cbc07ce0dd35020b34f96fdeef9829e26cbea5c01d2b8a81fb2d0e6c3"
+    "sha256": "f24657fc010480ef3f55dedc2070017f4628b6cf3e88bd27afda57969d6ac489"
   }
 ]

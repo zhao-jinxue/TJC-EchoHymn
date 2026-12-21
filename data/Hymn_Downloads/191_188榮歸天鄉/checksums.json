@@ -9,7 +9,11 @@
   },
   {
     "file": "188_人聲版.mp3",
-    "sha256": "2f5acb65b1aaae2fb932ebfad8683425d00eb168ce7191f2660f99d7fa264ded"
+    "sha256": "dd82d494e5a2b1031d46989d79670c0bcd950ac64a1c56106730a7be9c190be3"
+  },
+  {
+    "file": "188_和弦.png",
+    "sha256": "d95e08ad7405cd28801b91a06d8a8971cfd280f9ddf0cb8a1348dcfe755118e0"
   },
   {
     "file": "188_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "188_鋼琴版.m4a",
-    "sha256": "f1a4cfa52fcefa72183f5b0ef8dda1e71761293024584cfb7f7a7cc13607a991"
+    "sha256": "eb28693e75d237da5051973df272970aab21b509681f0e1f0bee7d01eb49cb17"
   }
 ]

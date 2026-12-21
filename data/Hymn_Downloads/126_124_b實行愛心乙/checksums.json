@@ -9,7 +9,11 @@
   },
   {
     "file": "124_b_人聲版.mp3",
-    "sha256": "b17a1788f3fa8d407d0393282d4059314173b6b89514fcf8be0bdaeb6cd43d57"
+    "sha256": "b582fdca6e4cc4366280703da5ba9d6877d4726729bbf016df5a0d6f543adf4b"
+  },
+  {
+    "file": "124_b_和弦.png",
+    "sha256": "cd53c276b89c647d79b53f186b78db6c0b56aa486bfba876cadefb888ad50fa3"
   },
   {
     "file": "124_b_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "124_b_鋼琴版.m4a",
-    "sha256": "25308582c23635f5076a2778316b396e5ec75b03c6593c746bf2f612c401cf4e"
+    "sha256": "151cb4fc3c16f1faf4c0173af249d3b70e9d2bb4f703652c29c607b321b773b8"
   }
 ]

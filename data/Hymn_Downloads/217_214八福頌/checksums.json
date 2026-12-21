@@ -9,7 +9,11 @@
   },
   {
     "file": "214_人聲版.mp3",
-    "sha256": "48931cfce04f427110c35fe88bb2be3943d615dec3bec4ea994a424baabbdaa6"
+    "sha256": "6cda4c80cb04f85f84e21e87581a12bbcc9bd325391184686d5a08de35cfa9c2"
+  },
+  {
+    "file": "214_和弦.png",
+    "sha256": "b65e9af8df5cec48a0ca8fc07ae5cf194bc302d4849437bec1cec93ba8582f37"
   },
   {
     "file": "214_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "214_鋼琴版.m4a",
-    "sha256": "b8ebc98653a18a43fbf82f002dccd46ba1f85219bf6e4b7f15bf213d2c00a93c"
+    "sha256": "e2d34a6c1389d2340b80de65a94a5d2508eada47f4bf0c01d14fcde83abfefae"
   }
 ]

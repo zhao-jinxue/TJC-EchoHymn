@@ -9,7 +9,11 @@
   },
   {
     "file": "398_人聲版.mp3",
-    "sha256": "fe7fb92ded71b637beed933bc87b50f5abf823d36eddae98442242109bbb521e"
+    "sha256": "88aa93a8f4327febd8ddf52322fc6f7fe3b9410a012d29e7f59ad45d63902728"
+  },
+  {
+    "file": "398_和弦.png",
+    "sha256": "c123d869006a0160e1c779c0370026b47f36fb5d78510b361ab3ee116243f2a6"
   },
   {
     "file": "398_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "398_鋼琴版.m4a",
-    "sha256": "07f70274c0dc1738f7ec83e84119eaa8a92a049471259b669622e34b7f7756e1"
+    "sha256": "1d60e819890a609948c5d719d8e8bd19dfbeef1b1240da317c0d8302fa45928b"
   }
 ]

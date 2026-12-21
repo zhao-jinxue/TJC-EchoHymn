@@ -8,6 +8,10 @@
     "sha256": "a8a6d99fd08671fa4042d5ed6f4e8c0731f97367fb1b7def92ae7cca04ac3bd7"
   },
   {
+    "file": "274_b_和弦.png",
+    "sha256": "cb24a61028326187fdf900b52271d82ce4ad51a35a4e092e556a804a427a41d6"
+  },
+  {
     "file": "274_b_简谱.pdf",
     "sha256": "21f574a573c485edeb199d56f564a9d71892b69bc31ad16fed89bed05a7a2e08"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "274_b_鋼琴版.m4a",
-    "sha256": "772991aebc57790d6d0dd92690f3f87fbdb544060b99a7abc100cbc9702aea5e"
+    "sha256": "cb922960e97a6306ace16c928691cf2b5e2bfd03b4917641fd0aa11b76427c5d"
   }
 ]

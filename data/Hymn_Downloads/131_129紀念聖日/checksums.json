@@ -9,7 +9,11 @@
   },
   {
     "file": "129_人聲版.mp3",
-    "sha256": "c72fb6a3566b3d740f02a811705bca24dd8f1a236f684c85364380f6ed76942b"
+    "sha256": "620f65dc9572bf72f4493c825fe8c723444159188d658b57287de3427307dded"
+  },
+  {
+    "file": "129_和弦.png",
+    "sha256": "3e8176ce9fa1422bd9411d1fc06d1fb33cdd0621b56b6b98fb2b775fb3b4a7bf"
   },
   {
     "file": "129_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "129_鋼琴版.m4a",
-    "sha256": "d53854635b268ede3bfd8a0bff624ad55603d71eb709fd5624a130b087b30716"
+    "sha256": "7f042d8392b7f0b93baba3d1deb016a8b67505f0580e4a04513ac07e154ba6bb"
   }
 ]

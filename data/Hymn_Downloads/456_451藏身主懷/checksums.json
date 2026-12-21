@@ -9,7 +9,11 @@
   },
   {
     "file": "451_人聲版.mp3",
-    "sha256": "d6a25f7d78c455eee64d6271b605092c2c639b245dc56a39d7904ddf63fb8e55"
+    "sha256": "68955a119c447e0461ed9d2586cabe963bd1b70b582c3a050a71fcda7fd5bdef"
+  },
+  {
+    "file": "451_和弦.png",
+    "sha256": "04e8e196862b213f9ee83df4ecbf05fca080b571d89360cdfa464cddca59f62e"
   },
   {
     "file": "451_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "451_鋼琴版.m4a",
-    "sha256": "27a92ebe0b1d45bda770347f8850934901173b4b2871693d8b824896145e92c1"
+    "sha256": "c40bd2079a72abb49600aae4345386e52a136b1db826fd8808bfeb49e95e8fbe"
   }
 ]

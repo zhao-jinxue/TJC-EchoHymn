@@ -9,7 +9,11 @@
   },
   {
     "file": "100_人聲版.mp3",
-    "sha256": "a58979ffcc264e19aaedd1976288baf08502fad33179388be063d1289a1d3dab"
+    "sha256": "9009cb8238b13c7680da69d4ed796ffb5faeddc38d9c3197cdd42ab2336fa731"
+  },
+  {
+    "file": "100_和弦.png",
+    "sha256": "442da4b296423427ea6ae5362b2a49f12b088a475c92d14552ba19788f69e71a"
   },
   {
     "file": "100_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "100_鋼琴版.m4a",
-    "sha256": "d0f394867d93cb7f4c93fa64e17704fbce6c88da2f1c18861269c6ec6690fc56"
+    "sha256": "642baeeff05e4c9f06a9cf569e7a51bd861157525e34d90f00faa7b4ddf3937a"
   }
 ]

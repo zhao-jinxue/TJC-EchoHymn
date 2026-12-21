@@ -80,7 +80,7 @@ Copy-Item $AppIco (Join-Path $InstDir "app_icon.ico") -Force
 #    分发: 5 个 zip 与安装包同目录；安装时 iss 复制到 {localappdata}\EchoHymn\packs 并解压到
 #          {localappdata}\EchoHymn\data（包内已含 Hymn_Downloads/ 前缀）
 #    ⚠ 包名必须与 installer\echohymn.iss 的 EhPackName() 一一对应
-$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2')
+$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2', 'chords-all')
 $PackSrc   = Join-Path $Root "installer\output\android"
 $PackFiles = @()
 foreach ($pn in $PackNames) {

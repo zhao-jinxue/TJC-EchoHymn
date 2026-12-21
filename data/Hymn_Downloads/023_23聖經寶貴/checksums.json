@@ -9,11 +9,15 @@
   },
   {
     "file": "23_人聲版.mp3",
-    "sha256": "03ccf4355381a7b073e5d7606cac7952a9dded6c67c8eade3567196149af0960"
+    "sha256": "d9d0c67f0f96ace04aaef4546e60ce3e540aa7cef3204c13bf1c9a487aced5be"
+  },
+  {
+    "file": "23_和弦.png",
+    "sha256": "16c5ef572457bf4006c8ccd652b26019cd88a44022e560eb24ebfaf8b1ce45ca"
   },
   {
     "file": "23_四部合唱版.m4a",
-    "sha256": "4737c0adc4e664783c3c8a390c2412d4fc75b4d77a3b2c12f2c0333b24f2a3ca"
+    "sha256": "43ae37457c3e06152508b865e942fb42a6d2056ad297046b929943801edd5a26"
   },
   {
     "file": "23_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "23_鋼琴版.m4a",
-    "sha256": "52f3facb5453b4cf33e4d2eaa4cfe0e183734ff249ab8d4568121486fa7e62d9"
+    "sha256": "ba6af47a6860650568eb110e3377a731fd90285a7058a8d61dda41af885a7932"
   }
 ]

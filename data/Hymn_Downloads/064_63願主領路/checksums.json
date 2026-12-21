@@ -9,7 +9,11 @@
   },
   {
     "file": "63_人聲版.mp3",
-    "sha256": "17a3045c2015f0ef07b3d558b0c44276e0994310ee836bc6a274ab85896777d6"
+    "sha256": "fba307d5437d2b477d04b5d4990492700f6eacd08debdda2b28ee4cc8f80ebcb"
+  },
+  {
+    "file": "63_和弦.png",
+    "sha256": "cac11a54836d2626757b081d42ec381e3cc031e0dee98676bf6060681f400d6a"
   },
   {
     "file": "63_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "63_鋼琴版.m4a",
-    "sha256": "da5f1bd02760625934a2b76efca4bbcf3c4c865b69a60441b1a5e4c4bf182c3a"
+    "sha256": "97d4f84bdeb91449a30fdc0dbef06966a682b20454a2b9264cc4a538ff8a5921"
   }
 ]

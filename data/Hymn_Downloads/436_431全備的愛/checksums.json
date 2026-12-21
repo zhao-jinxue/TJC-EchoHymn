@@ -9,7 +9,11 @@
   },
   {
     "file": "431_人聲版.mp3",
-    "sha256": "69146d6a01dfecfdab885d416e1dd79623c64808d89ed4320f01316f02e146df"
+    "sha256": "9f8895c9ea0c5ab9929290390788e9cfa1342851d3e0a468f6fd41e4075da4a6"
+  },
+  {
+    "file": "431_和弦.png",
+    "sha256": "e5440bbe2e8d38b5e841728f323b5e241de3265a249e206da1b701dd962a18c3"
   },
   {
     "file": "431_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "431_鋼琴版.m4a",
-    "sha256": "5a97568a0d6720c5de58b7e81c00bafc6c70405564cdddbf3be39778a9302e91"
+    "sha256": "b510eb0dceee4e2e8340f3f421b99f910ef6b78d0e1a37b38e4d26115bdb9674"
   }
 ]

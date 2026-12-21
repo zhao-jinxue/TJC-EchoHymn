@@ -9,7 +9,11 @@
   },
   {
     "file": "434_人聲版.mp3",
-    "sha256": "e15661df3c3fa061dfa1cf595d0a155443560aff300be8a1897cd4316147398c"
+    "sha256": "9fa985822b31b3dcfe2b63a84d3b8401f87e4adf90971b08f95c3f42fcaa3a89"
+  },
+  {
+    "file": "434_和弦.png",
+    "sha256": "808ed885b170cafb7c143a8dcbfea6d635feaf080fa66f198c836baace64df0b"
   },
   {
     "file": "434_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "434_鋼琴版.m4a",
-    "sha256": "a370cf89b7ec50a71582e3ce2b3f46e617693d68048d2292c23dc5526516babc"
+    "sha256": "a1d3ce6dc5d441f4b9c3b310e818199c4c0f50f3dc693ddbb9b7fc4925c97064"
   }
 ]

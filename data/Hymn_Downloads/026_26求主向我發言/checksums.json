@@ -9,7 +9,11 @@
   },
   {
     "file": "26_人聲版.mp3",
-    "sha256": "88c1ef261d2e5fb2a1800b26322d387f4d568ed60664c37d9e28732ce6a68087"
+    "sha256": "f80ba0c650cd33fe0b5ea2f328ae67eeea518216cdc4f08593eb104992b0057d"
+  },
+  {
+    "file": "26_和弦.png",
+    "sha256": "8c3fa7c7062938cb4c34af7a663848fca37b9bf94b3e3acfd689b631d539d229"
   },
   {
     "file": "26_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "26_鋼琴版.m4a",
-    "sha256": "0b156299b0437e573ea59138beea7cf13a84f9299716acfff73579176bfc86ba"
+    "sha256": "cdb610229af36c292712fa797db13702aa57ad14f55d319493f83b60f7de1e80"
   }
 ]

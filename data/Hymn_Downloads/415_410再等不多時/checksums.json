@@ -9,7 +9,11 @@
   },
   {
     "file": "410_人聲版.mp3",
-    "sha256": "5b9a113fb4068129596b39af0c3b84c0fa686661399384b5846b11adea450e12"
+    "sha256": "eabf85bd35f415d74780b0859c351c0d6c7bfaddf65789b090901e07342d66cf"
+  },
+  {
+    "file": "410_和弦.png",
+    "sha256": "a522a5208ed1190f77611ef2df849fdcd7c55c03f161f5a8498c620bd03ee011"
   },
   {
     "file": "410_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "410_鋼琴版.m4a",
-    "sha256": "cb05318ec19e77b0f0732b744dff13ec6509d0e8b16fe8cece3c4889f7068817"
+    "sha256": "e51cab7488d42ed8a1d09bcfea6f55e11903a9eb00ef05901c7838e6d8adfa1f"
   }
 ]

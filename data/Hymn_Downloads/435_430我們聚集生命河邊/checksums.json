@@ -9,7 +9,11 @@
   },
   {
     "file": "430_人聲版.mp3",
-    "sha256": "04c5210557bcef90cf5a044b6d57ee56a1569a3378384b9c0e5a7be6e9862256"
+    "sha256": "718977e52f81e498e80a455f0baae1436e1c959c0bf6ab9efb57bceb5adde107"
+  },
+  {
+    "file": "430_和弦.png",
+    "sha256": "5e6e583731c086ad1c89bfaba881d8a483dfacb35d6eeb642b8bb0107a183a1c"
   },
   {
     "file": "430_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "430_鋼琴版.m4a",
-    "sha256": "628e6942fddba6c3d9ebce81450c75b03386da0734a00c9776325a55d6c27880"
+    "sha256": "e3ecb3119c45ac133aeb64959c52ba820906a98fc8cf173ca370ae9dc04074e9"
   }
 ]

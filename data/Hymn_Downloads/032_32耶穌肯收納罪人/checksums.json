@@ -9,11 +9,15 @@
   },
   {
     "file": "32_人聲版.mp3",
-    "sha256": "fa5124f3418767e977c92fb833abcc378518fb520704bc3446663baf9f2ae0d1"
+    "sha256": "32c545ffbb3499dd3e3e8e670a814c0e27328930517113e8b1265efcb8785fd4"
+  },
+  {
+    "file": "32_和弦.png",
+    "sha256": "741548ff395fbd4975c5f7cc76ee2e6d133a17f7dd9ecc1c3c9680c6c23634f7"
   },
   {
     "file": "32_四部合唱版.m4a",
-    "sha256": "b807ee09c5521f4c0c13dc2b039229dcb361c83e4d587951192e92c917548d6b"
+    "sha256": "6b12d985056c4d9bbb71e53441c47c3cd62b65fb46019b04a407c34dcefd88b6"
   },
   {
     "file": "32_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "32_鋼琴版.m4a",
-    "sha256": "59a6e8715a74c9fe545d0636e18abdb44244e41c6ae626c4f832841c611deabb"
+    "sha256": "51025d281a9b1180471d04deed2a4abeef9622b74355add1277862db3be5f166"
   }
 ]

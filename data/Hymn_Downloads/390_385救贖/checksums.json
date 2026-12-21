@@ -9,27 +9,47 @@
   },
   {
     "file": "385_人聲版.mp3",
-    "sha256": "43f6b00db00db7073e21244d3a7569bdf2218a0f9f65ba31c6587e8024ab6a98"
+    "sha256": "d929c3e3ea4d9a3194421e77e0963a0cb8233c5664a4ab549b2329fd56bce30b"
+  },
+  {
+    "file": "385_合唱-1部版.m4a",
+    "sha256": "ff992d1656fa653d1a40c517fc9848849f8fbefebbfb0c4a29dc372ac4e0c5b9"
+  },
+  {
+    "file": "385_合唱-2部版.m4a",
+    "sha256": "b069f445b3283d5778b44c39663dbd6ba799866bb8734a378b1d47b932435fc6"
+  },
+  {
+    "file": "385_合唱-3部版.m4a",
+    "sha256": "09d401c850c13fa05dbfe3aa85ca6bffcb290575b0c3a5bfda5ae638090288c8"
+  },
+  {
+    "file": "385_合唱-4部版.m4a",
+    "sha256": "a17676ff3faaa094d0c0edc7b306ff8fec21cbee90f8134b2e21af1dd1fd4c23"
+  },
+  {
+    "file": "385_和弦.png",
+    "sha256": "9a902e6401cca41525e4075a3bedb6f22f8f7f164ebe6d0b729141496dec8d36"
   },
   {
     "file": "385_四部合唱-1部版.m4a",
-    "sha256": "1342b1801539e56d591ab57610273d9c2872653c841bca4d87e66425ffe61baf"
+    "sha256": "ff992d1656fa653d1a40c517fc9848849f8fbefebbfb0c4a29dc372ac4e0c5b9"
   },
   {
     "file": "385_四部合唱-2部版.m4a",
-    "sha256": "31d7e69861643c1a693e2eb62305cab69e1240aa4486cfd5e4af8f28774d5bad"
+    "sha256": "b069f445b3283d5778b44c39663dbd6ba799866bb8734a378b1d47b932435fc6"
   },
   {
     "file": "385_四部合唱-3部版.m4a",
-    "sha256": "80a5b5c019eb3a99ed221c10a30329059be9d88c0a3419fd0be2b2198fc3b5a2"
+    "sha256": "09d401c850c13fa05dbfe3aa85ca6bffcb290575b0c3a5bfda5ae638090288c8"
   },
   {
     "file": "385_四部合唱-4部版.m4a",
-    "sha256": "c72573abf2ffb4292a1b491656fa63e4192d4beab82eb51b118d2e25e8c99449"
+    "sha256": "a17676ff3faaa094d0c0edc7b306ff8fec21cbee90f8134b2e21af1dd1fd4c23"
   },
   {
     "file": "385_四部合唱版.m4a",
-    "sha256": "ddee2fee7a087e97c69a3d4e0642791bc5c9ca2f59189a89495bdd381c98ce06"
+    "sha256": "902eddee3a31dc7e7ea7aed8c50c80100b965c356ce0fe6304a36290de53439e"
   },
   {
     "file": "385_简谱.pdf",

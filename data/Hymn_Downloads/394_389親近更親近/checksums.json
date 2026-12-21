@@ -8,24 +8,44 @@
     "sha256": "44ccd1566946aae924fb67a4d8e05f5087bacfdcdb4f8c9ed0e490887365f47e"
   },
   {
+    "file": "389_合唱-1部版.m4a",
+    "sha256": "d184da44102018bdb743c268d6fdc9ea0d0a86c396e1df656652a50a790f471e"
+  },
+  {
+    "file": "389_合唱-2部版.m4a",
+    "sha256": "39eb3be4a8bc86e6567933563053e31f80f190339e4c1b5ebe77b5527dfb9a96"
+  },
+  {
+    "file": "389_合唱-3部版.m4a",
+    "sha256": "a34fd87c91c319b78f896aef77fe4c9d4d3cc719274d0c185b49f647ccc43f5b"
+  },
+  {
+    "file": "389_合唱-4部版.m4a",
+    "sha256": "c3530a4dcf78daab511cede9ac10fde6caad1a26ee89ced0fc44d1842d404afc"
+  },
+  {
+    "file": "389_和弦.png",
+    "sha256": "80fa36c39318b31e85c732107b7721764aaa9c8168a2333f4b3b392551a0b8f8"
+  },
+  {
     "file": "389_四部合唱-1部版.m4a",
-    "sha256": "8ee6219a382d39f21f882a8695542b041152611d25cfda94e6aa66a2464119dd"
+    "sha256": "d184da44102018bdb743c268d6fdc9ea0d0a86c396e1df656652a50a790f471e"
   },
   {
     "file": "389_四部合唱-2部版.m4a",
-    "sha256": "5e32f5275a5a79df59eafb30091cbd6d942b0ec2abd8b0a586de4b8357b375d7"
+    "sha256": "39eb3be4a8bc86e6567933563053e31f80f190339e4c1b5ebe77b5527dfb9a96"
   },
   {
     "file": "389_四部合唱-3部版.m4a",
-    "sha256": "693df609e6facd902d80fd474ebf6074e9d9be559c43ce1f1ab73c6cad4b4f30"
+    "sha256": "a34fd87c91c319b78f896aef77fe4c9d4d3cc719274d0c185b49f647ccc43f5b"
   },
   {
     "file": "389_四部合唱-4部版.m4a",
-    "sha256": "1306c2123e00ab944b1dae864c6bfbf7e9eb0029539f731a9777bf600a884a7a"
+    "sha256": "c3530a4dcf78daab511cede9ac10fde6caad1a26ee89ced0fc44d1842d404afc"
   },
   {
     "file": "389_四部合唱版.m4a",
-    "sha256": "062bbeefd2e1a99f6a25ebc5ab34320ae94bc5cceecccf8196fe27612c3d4ce5"
+    "sha256": "ae32ec086ca2cc5ed2b7fc3f75861b4495a624ffa99ce3fdb67092caa2ca57ff"
   },
   {
     "file": "389_简谱.pdf",
@@ -37,6 +57,6 @@
   },
   {
     "file": "389_鋼琴版.mp3",
-    "sha256": "ae0bbdf14086c9eedcaa84120e59a74c174c7da59599c9b1854b01bf129c14c5"
+    "sha256": "b9836cffed961caff1a98b10941ef8ee97697645f6fa858036efc769956f71fe"
   }
 ]

@@ -9,27 +9,51 @@
   },
   {
     "file": "408_人聲版.mp3",
-    "sha256": "db91f3b5c249b4aa64625e3bea78e41a6295de8d5e08722ee5b58b6599466149"
+    "sha256": "2ae85fd700995ddfb7c52ebf3e3479bb7a23cb8a0fb8f3ff7377e796f9f4a573"
+  },
+  {
+    "file": "408_合唱-1部版.m4a",
+    "sha256": "80f29367645576b30e8e4a63a1e7be2b1a0e83c645711b5f76cbb2df9e9fb8aa"
+  },
+  {
+    "file": "408_合唱-2部版.m4a",
+    "sha256": "18a3dadab9df135aa18793ed186c262a519fe015c112f020d1e14b05bb2594f7"
+  },
+  {
+    "file": "408_合唱-3部版.m4a",
+    "sha256": "f3d4e342b79e27f013b95f2f58441372dd7a2827e75fa757b1c9410cfdf24b40"
+  },
+  {
+    "file": "408_合唱-4部版.m4a",
+    "sha256": "ae0b4ddd209e5e0bc8dc592f7f2091ce97c3363b5488ab90a3aa06651c0ca265"
+  },
+  {
+    "file": "408_和弦.png",
+    "sha256": "efb27e24c7c0341f23306e8eab84ee66fe8fa2df977a92e3610a02f3a739d53e"
+  },
+  {
+    "file": "408_和弦_2.png",
+    "sha256": "55f3f0054f7ee46513e6bf5d6875e342b9f001fc5a91a5715865d0828dced326"
   },
   {
     "file": "408_四部合唱-1部版.m4a",
-    "sha256": "cd0bf37d1dbead4a076cd369aaed02d02825c20d869c081493b17dceae56defc"
+    "sha256": "80f29367645576b30e8e4a63a1e7be2b1a0e83c645711b5f76cbb2df9e9fb8aa"
   },
   {
     "file": "408_四部合唱-2部版.m4a",
-    "sha256": "74b02e31a8125254c6604c0103e81ac72885f788ccdd153aaff2daaa63191557"
+    "sha256": "18a3dadab9df135aa18793ed186c262a519fe015c112f020d1e14b05bb2594f7"
   },
   {
     "file": "408_四部合唱-3部版.m4a",
-    "sha256": "3a66e946245af5d2f8aefdcf2b96b1471664ef3a9b2000b7fe60e0baad71f31a"
+    "sha256": "f3d4e342b79e27f013b95f2f58441372dd7a2827e75fa757b1c9410cfdf24b40"
   },
   {
     "file": "408_四部合唱-4部版.m4a",
-    "sha256": "35eae9629efcfd7c98990836faa4cb5f4bc6780b0844c4e3b9797c58789457c6"
+    "sha256": "ae0b4ddd209e5e0bc8dc592f7f2091ce97c3363b5488ab90a3aa06651c0ca265"
   },
   {
     "file": "408_四部合唱版.m4a",
-    "sha256": "d7859cd17adcbd286cac5af6416408839d5a7f918f748c760409687768dc05a2"
+    "sha256": "b21fde004e9f1cfd87e0d501fe519f907e92d0ee502e4c2b0d2e7bc4403d2582"
   },
   {
     "file": "408_简谱.pdf",
@@ -41,6 +65,6 @@
   },
   {
     "file": "408_鋼琴版.m4a",
-    "sha256": "039c6ba9cdff398ae32493947daafd05eb91cdd2a78031a6d5842bca1c0cd254"
+    "sha256": "fb6b8821b7fdd3fa8ec93547afb35a47a09783df7c3a6fe5a06e1398c8494b1a"
   }
 ]

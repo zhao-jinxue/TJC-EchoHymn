@@ -9,7 +9,11 @@
   },
   {
     "file": "454_人聲版.mp3",
-    "sha256": "cc25b34abf5c3f47b85060b3ced3c132e3d362bc67773bd4f10b9f53c4cac386"
+    "sha256": "47cd3d43fa4561dceaaf89004653e4795a81673e5b71a557529ab4ceb480dc30"
+  },
+  {
+    "file": "454_和弦.png",
+    "sha256": "d07cbf13d968a4b648d2602af8fe84bcdbe918961ec9af947f714e80c1d38ecf"
   },
   {
     "file": "454_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "454_鋼琴版.m4a",
-    "sha256": "6a7965c7ec4f190b751bf49d933679473d7913db223b3a74ed9f3874b2e28d18"
+    "sha256": "7b7d89eed96c3d4928704da8f4f43e9d3569180c1dc120022a8a8a040f050b60"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "218_人聲版.mp3",
-    "sha256": "fe3edac4586d83951d0d366546434bae289bbc4aed8ec1a7e38dad05d02451a0"
+    "sha256": "0aad6119ef2248a545642c68f739ae716333ca631328f8219e0e7b6b940ba467"
+  },
+  {
+    "file": "218_和弦.png",
+    "sha256": "74d5e539030d92e3cd053a59362d390ed86f59db1c3bf9fefbb740f4b059ac5f"
   },
   {
     "file": "218_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "218_鋼琴版.m4a",
-    "sha256": "38e69904f4b975c6705b1d6e1e80a922adefa50543f5b5e9a27c8d532edc1e2c"
+    "sha256": "8232c0bcc2d455c9791eb052abbfdfaa87a51eeb42e2fd7e57b8c8e8292a9b83"
   }
 ]

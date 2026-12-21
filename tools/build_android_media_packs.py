@@ -6,6 +6,7 @@
   scores-all.zip                     扫描图（简谱 + 五线谱 PNG，948 个，单包不拆）
   piano-0-237.zip  piano-238-474.zip    钢琴音频（237 + 237 条，保持原口径）
   vocal-part1.zip  vocal-part2.zip      人声「全量」（按**体积**约对半，不按编号切）
+  chords-all.zip                     和弦谱图片（2026-12-21：每首 1 张、少数 2 页；已去水印 + 裁白边）
 
 人声全量 = 人聲版 ∪ 四部合唱版 ∪ 四部合唱-1~4部版 ∪（无对应四部合唱-N部版时的）合唱-N部版
            ∪ 9 首「云端无演唱录音」的鋼琴音源替代，并做**同曲内容去重**：
@@ -47,7 +48,8 @@ def load_rows(db_path):
     con.row_factory = sqlite3.Row
     rows = con.execute(
         'SELECT id, hymn_number, title, audio_versions, '
-        'numbered_png_path, staff_png_path FROM tjc_hymn ORDER BY id'
+        'numbered_png_path, staff_png_path, chord_png_path, chord_png2_path '
+        'FROM tjc_hymn ORDER BY id'
     ).fetchall()
     con.close()
     return rows
@@ -118,6 +120,9 @@ def pick_files(row, kind, src_root, cache):
     versions = parse_versions(row['audio_versions'])
     if kind == 'scores':
         return [p for p in (row['numbered_png_path'], row['staff_png_path']) if p]
+    if kind == 'chords':
+        # 2026-12-21：和弦谱图片（每首 1 张；少数诗歌 2 页）—— 来自「1-469和弦.pdf」
+        return [p for p in (row['chord_png_path'], row['chord_png2_path']) if p]
 
     num = row['hymn_number']
     if kind == 'piano':
@@ -241,7 +246,7 @@ def main():
                         help='钢琴包的前半首数（默认 237 → 0-237 / 238-474，保持原口径）')
     parser.add_argument('--vocal-parts', type=int, default=2,
                         help='人声全量按体积拆几个包（默认 2）')
-    parser.add_argument('--kind', choices=('scores', 'piano', 'vocal', 'all'),
+    parser.add_argument('--kind', choices=('scores', 'piano', 'vocal', 'chords', 'all'),
                         default='all',
                         help='只重建某一类数据包（默认 all）。'
                              '单类重建时 **不** 覆盖 SHA256SUMS.txt（其余包未重建，行会缺失）')
@@ -280,6 +285,12 @@ def main():
         for i, bucket in enumerate(buckets, 1):
             packs.append(write_pack('vocal-part%d' % i, 'vocal', bucket, args.out,
                                     {'split': 'by-size', 'part': i, 'parts': parts}))
+
+    if args.kind in ('chords', 'all'):
+        # 2026-12-21：和弦谱（单包；去水印 + 裁白边后的 1-bit PNG，体积很小）
+        entries = collect_entries(rows, 'chords', args.src_root)
+        packs.append(write_pack('chords-all', 'chords', entries, args.out,
+                                {'split': 'single'}))
 
     if args.kind == 'all':
         remove_legacy_packs(args.out)

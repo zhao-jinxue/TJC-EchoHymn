@@ -9,7 +9,11 @@
   },
   {
     "file": "240_人聲版.mp3",
-    "sha256": "6f26761d7b562f55cd0e554a05ab3c01f38e02f8d86ff5588cd12d62f2ae9139"
+    "sha256": "c8074ab2d10475c03ac2e1f3c3b2bbdb0db4fbefa5b210592847f0bb35d31250"
+  },
+  {
+    "file": "240_和弦.png",
+    "sha256": "1a20adefdb3ebbe46affaaeb88be82b00e9e4f25402e4ec88f87f53470e8d324"
   },
   {
     "file": "240_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "240_鋼琴版.m4a",
-    "sha256": "b0e670e62f580a6f8d2cfaa573234e8e9b033882d309ba38569f9022b315f9a0"
+    "sha256": "e478338f1b27bb5edc7cfac1d507697eca8f1ef5627a396261b3c05d6ace1b3f"
   }
 ]

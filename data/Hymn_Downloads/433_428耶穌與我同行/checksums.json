@@ -9,7 +9,11 @@
   },
   {
     "file": "428_人聲版.mp3",
-    "sha256": "5fcd147cdfd04c7db516f5031853a4a4f1ae08c7b0d671aae1357f0662cc917e"
+    "sha256": "00d45a831e0c9e03de592265d811d6cdf639c83982b1dde3c8507b436ebad8df"
+  },
+  {
+    "file": "428_和弦.png",
+    "sha256": "e47910e55d4df1ef71d4f6656e58f79309adf2e4e275ea1489333a4e4965f038"
   },
   {
     "file": "428_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "428_鋼琴版.m4a",
-    "sha256": "760907723b476e49ce752880212868a7c889136185460103aa9df700b970d2b9"
+    "sha256": "8562c396271b0efbde968ec01aaee9ca653849af6205250b1bcfa08b3fd41ed9"
   }
 ]

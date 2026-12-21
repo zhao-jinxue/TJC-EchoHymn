@@ -9,7 +9,11 @@
   },
   {
     "file": "438_人聲版.mp3",
-    "sha256": "3d4830f025bf58402d44c2f5b7577f55fc838feac5bda2b4775afa0fc546791e"
+    "sha256": "4765e05b8c7f54a1ee7550fe57b81d220ca9e01a53bb98db699a1b0b780cbd9d"
+  },
+  {
+    "file": "438_和弦.png",
+    "sha256": "b49775d6b3b04526ab80496f827eead8c35b233b33ffab8d0905fa881ba0ba70"
   },
   {
     "file": "438_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "438_鋼琴版.m4a",
-    "sha256": "3ce77cfbf2feb65af86a2bef589eebebe1af19ceb772800be6c07ba192150674"
+    "sha256": "47882602fb42ba55786d760e406291525e52ce8a0775077d36fb76d7305f4575"
   }
 ]

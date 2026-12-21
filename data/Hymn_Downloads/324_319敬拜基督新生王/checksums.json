@@ -9,7 +9,11 @@
   },
   {
     "file": "319_人聲版.mp3",
-    "sha256": "24f3725cfab198884626b1659c79d54f30d44d2b9bb76ffac049b7cadb2d70cc"
+    "sha256": "ac9819dc9e7d4e3aa56a664b536e7943d7025c860ebe685378656d334ee3bf6d"
+  },
+  {
+    "file": "319_和弦.png",
+    "sha256": "752ac4965fdc76cdd3c71af0ad591c1427f1d17bbff047d33e5b26ecbf128492"
   },
   {
     "file": "319_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "319_鋼琴版.m4a",
-    "sha256": "841223181c7ca0dd1b91137eaf84d22e8d3b3a7ae8942e5a92fba22036e2db81"
+    "sha256": "68261557e48109fa3ab56af550e0c5dd3a0184f191993954857031a8b65ee5e4"
   }
 ]

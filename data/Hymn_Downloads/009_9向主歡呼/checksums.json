@@ -9,7 +9,11 @@
   },
   {
     "file": "9_人聲版.mp3",
-    "sha256": "678bbe8d2e20db1ffcdb3e546bd3af16143d0c0528a9fdfd8e0c57a38f32b73d"
+    "sha256": "30d244c0bfa49bb816f96d9b7b7c3085813a4e2c3414a96fb5d44f6ea238bf38"
+  },
+  {
+    "file": "9_和弦.png",
+    "sha256": "f59bcef17f98819701841dcbebf8f8fee53c5abf236f69e622c7f443bb7f630b"
   },
   {
     "file": "9_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "9_鋼琴版.m4a",
-    "sha256": "37c75cb71542eeaf04249e5a20b6b948a545b1e56f6af94bcc43a7dc308409cd"
+    "sha256": "192dd8271feb7cefed8e851f646a9ddc77c8e8329ebbe97cd03a8a30df51e476"
   }
 ]

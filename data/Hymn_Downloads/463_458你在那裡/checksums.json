@@ -9,7 +9,11 @@
   },
   {
     "file": "458_人聲版.mp3",
-    "sha256": "2af2db3ab2dbdab1730feeafe19d1e8360fb2619a6989e27ddd48554dfc83d38"
+    "sha256": "ab61c517f2983e45e8732218f2fa4aa84ac254f70e61a6aff7df924af863072f"
+  },
+  {
+    "file": "458_和弦.png",
+    "sha256": "ac286bf0121bec4362c179d43647e5ad151a6e4275b98033ed323670e2f72b7d"
   },
   {
     "file": "458_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "458_鋼琴版.m4a",
-    "sha256": "5c28ffc4de581a45b6701ca36cfc3224d82bc8b329ee31deda0cf409071f2671"
+    "sha256": "3d168c1d5fcb0b829ab857c61dea1487b44396c6efd4b703e47eeefd49ee47fd"
   }
 ]

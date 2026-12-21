@@ -9,7 +9,11 @@
   },
   {
     "file": "200_人聲版.mp3",
-    "sha256": "9878ff602651c117dd49f5672f1af767e93d183e01a3dbad0bc4e23c154d0c8c"
+    "sha256": "270b8ffda78df0f627cd4dfe2952375cf7f00d393adcb91fc382979b4638103b"
+  },
+  {
+    "file": "200_和弦.png",
+    "sha256": "1bfcb5ee271f249a68cdb72358dcfa33034601bba95c761e763bd092c576ac22"
   },
   {
     "file": "200_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "200_鋼琴版.m4a",
-    "sha256": "a25c5ad9041fa9cdd2be73efcccfdda89a27090c2477c5a9662c659e21d9f54d"
+    "sha256": "08c0630b6c158d3a8926051b7083ba24eea956dcd5e0cc0c60b799c796b9607d"
   }
 ]

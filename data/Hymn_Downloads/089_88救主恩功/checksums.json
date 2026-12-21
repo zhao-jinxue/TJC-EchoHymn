@@ -9,7 +9,11 @@
   },
   {
     "file": "88_人聲版.mp3",
-    "sha256": "0a888486da86820b0f8d6f1ae73e86459a01331185a4f28e58866a2efc9fb0bb"
+    "sha256": "523ba00a9067363771388ced111226b77a98296dcc1a6eb94189ca8bd465af97"
+  },
+  {
+    "file": "88_和弦.png",
+    "sha256": "f641b0e0e525738042ae73d0f8d642f9f6246d882b0e837203e9a1a32c1ac8b3"
   },
   {
     "file": "88_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "88_鋼琴版.m4a",
-    "sha256": "70ee97287b7dfac7347e62247dec8cd857b74ee43e25dd1233bbbcad90c07d60"
+    "sha256": "1e311e14dc3a9375b12afbf58fdebfabcaca60bb25fdf07ec1fab09da7e749b4"
   }
 ]

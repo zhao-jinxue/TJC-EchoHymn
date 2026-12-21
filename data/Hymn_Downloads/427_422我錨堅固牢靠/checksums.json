@@ -9,27 +9,47 @@
   },
   {
     "file": "422_人聲版.mp3",
-    "sha256": "1bb7797693ba38689a8e4ad2b9990bd7cc8cb65c1a31c87da6f0a7ce2b4b2e17"
+    "sha256": "fb52122a1af73c3186e83c0fec3ffec1631b14c914670b3538689679342a2d99"
+  },
+  {
+    "file": "422_合唱-1部版.m4a",
+    "sha256": "fea3455b762def2aab6e7fa0e9d7c508bf29b6adc1dfb013b29ce72a59fc838d"
+  },
+  {
+    "file": "422_合唱-2部版.m4a",
+    "sha256": "244e296b1afc964d4078f3283ecae35a05970b15771869b6c86640fe410224bf"
+  },
+  {
+    "file": "422_合唱-3部版.m4a",
+    "sha256": "22485fc3b3d65450cf4ced209cd597c7ea4228e7501f0c111c763487ddc8e3c1"
+  },
+  {
+    "file": "422_合唱-4部版.m4a",
+    "sha256": "b76565add8bc6712ec222e548399768719f020b2dc2d0d2d44480b19e1255c30"
+  },
+  {
+    "file": "422_和弦.png",
+    "sha256": "30ebde09d5df671e902c67b42ee5bba6c41bad4978550778427c95113e815d79"
   },
   {
     "file": "422_四部合唱-1部版.m4a",
-    "sha256": "9bc0eeeb02abbfdbd7f636a14fb5d679b22cc5e19b3526f190d696e51b293ffd"
+    "sha256": "fea3455b762def2aab6e7fa0e9d7c508bf29b6adc1dfb013b29ce72a59fc838d"
   },
   {
     "file": "422_四部合唱-2部版.m4a",
-    "sha256": "70d93fb07968bab4c15a72febc104fef7a03261317ecdd911525f4d019824ad6"
+    "sha256": "244e296b1afc964d4078f3283ecae35a05970b15771869b6c86640fe410224bf"
   },
   {
     "file": "422_四部合唱-3部版.m4a",
-    "sha256": "8a6f93bd31ad491c150477a9a4b6691ccf4609cdb674b8fe35c7ccaeb0fd52f9"
+    "sha256": "22485fc3b3d65450cf4ced209cd597c7ea4228e7501f0c111c763487ddc8e3c1"
   },
   {
     "file": "422_四部合唱-4部版.m4a",
-    "sha256": "62ad1c08e1b98352b170d1b40aa9334c9b63ecdd4ec3dac5e394adcabb266316"
+    "sha256": "b76565add8bc6712ec222e548399768719f020b2dc2d0d2d44480b19e1255c30"
   },
   {
     "file": "422_四部合唱版.m4a",
-    "sha256": "68a9acafcf847393288641fd556b4db2aa450b7b454fed84890ef3dc2ef58083"
+    "sha256": "2afe7d5de1586b9d09bdb813df6fe1f2d49ea8939be81a9f12d3c4857b250396"
   },
   {
     "file": "422_简谱.pdf",

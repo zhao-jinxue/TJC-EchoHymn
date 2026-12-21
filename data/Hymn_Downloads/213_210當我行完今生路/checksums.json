@@ -9,7 +9,11 @@
   },
   {
     "file": "210_人聲版.mp3",
-    "sha256": "adb35802d033d25ca9c50a9607c62d5976d4777fe37cce438e501f47f2f182ff"
+    "sha256": "1ddbe6e03973d18985b01f54341c2428008dd2f0de28c3084067198a3b934cd1"
+  },
+  {
+    "file": "210_和弦.png",
+    "sha256": "9ef205576b47664eb071c19b7705c2fa82b6ddd3ecd05c09b3f1a32ed7c16788"
   },
   {
     "file": "210_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "210_鋼琴版.m4a",
-    "sha256": "f7a894accfe6eb4df03eaef8b5908a122cb020c84586237effa0affbb8aebd4e"
+    "sha256": "9d19f94d93f91e99054001707c542e8aff5e0d9f003b1a246fb3d3df112dbf5b"
   }
 ]

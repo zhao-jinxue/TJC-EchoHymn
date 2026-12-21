@@ -9,7 +9,11 @@
   },
   {
     "file": "105_人聲版.mp3",
-    "sha256": "6c48cbe3a6ae76911bd231c5b614a03b8aefd2614e7aecd906d51517579e35c7"
+    "sha256": "47a2f9cf80afd516b774188f111cedbed31959c691a865dc6d3e17189c6126a3"
+  },
+  {
+    "file": "105_和弦.png",
+    "sha256": "6bf42ee5e42cac721c92c87028969ab7cee4fcf255ec24f216e4ad7fa8510db2"
   },
   {
     "file": "105_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "105_鋼琴版.m4a",
-    "sha256": "d6cdc0b880391008671b054cf1647dc9173527c854aa33cf78fde470416574cb"
+    "sha256": "11f37bf60baa8374ef32ad0c7b05436e15f44cb279c82a117b2a2672405734ac"
   }
 ]

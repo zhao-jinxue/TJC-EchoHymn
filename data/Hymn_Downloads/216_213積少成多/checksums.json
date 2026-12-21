@@ -12,6 +12,10 @@
     "sha256": "21ba52f2780599a7b9d6ac04bc8b9c06579c21a38fb005abde38fac3f1dc3349"
   },
   {
+    "file": "213_和弦.png",
+    "sha256": "3cd83edb01afbd33c8930eb30afebfe1840c1e1558b8c9db54e03cc6d6a0d62d"
+  },
+  {
     "file": "213_简谱.pdf",
     "sha256": "8764a28960c0062bdb6a47e936b441e683e1a03e8825d969f652fd0b94109f71"
   },
@@ -21,6 +25,6 @@
   },
   {
     "file": "213_鋼琴版.m4a",
-    "sha256": "391f1b4d03879eb94bc509ced3af7e32b758b5856eb46994979cd4f33fb88fcc"
+    "sha256": "2b0031a67210b979d068f9f7622119734ee017f05b1d25045e459c7af46c6b85"
   }
 ]

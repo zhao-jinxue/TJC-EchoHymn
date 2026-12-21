@@ -9,7 +9,11 @@
   },
   {
     "file": "370_人聲版.mp3",
-    "sha256": "f6c2609476ffc56bb81c3e8f5f24b7a3ae3fc2fbfedf45a84c1dcbc9bb2bd8b6"
+    "sha256": "8e403b007abe7e0cbca363a49f7a4055dc06f35429a1518e60ab83a3342bbff9"
+  },
+  {
+    "file": "370_和弦.png",
+    "sha256": "c26158e4f0924b0e71ed0836ae0ab9135bb5fcafe73a83465a0c6a36f1816b6c"
   },
   {
     "file": "370_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "370_鋼琴版.m4a",
-    "sha256": "6a4cfe745ad5960ee22b25057c8ff9da1384c9c161c21c38f07a5714ff5eab76"
+    "sha256": "68964871d10e734214dd6efc57ce17354b4f78379ef09277872d1f560598058a"
   }
 ]

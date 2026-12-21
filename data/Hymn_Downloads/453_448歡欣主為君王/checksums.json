@@ -9,7 +9,11 @@
   },
   {
     "file": "448_人聲版.mp3",
-    "sha256": "5d031bbbf6d75264c1cfa9f1237c61a6ee7988f0e39827e96449c2dda9ab91e4"
+    "sha256": "790684d7e34f1dc41902c83a5d768918b0e343c93d388d49d6adfafe10f26ca6"
+  },
+  {
+    "file": "448_和弦.png",
+    "sha256": "7ed591bd144506f2d0239a1ffe10fb0ada4686ff183acf17f6f8f29de5667f0d"
   },
   {
     "file": "448_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "448_鋼琴版.m4a",
-    "sha256": "51d72562009ff945fa776cca250cb48e8be57a01080eda1d98eda6a8bc2f694f"
+    "sha256": "8390fab48f2d5d72d95f5802fcdc87e7a9b19c22f8c642b69bd255fe75b5b5c1"
   }
 ]

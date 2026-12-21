@@ -9,7 +9,11 @@
   },
   {
     "file": "390_人聲版.mp3",
-    "sha256": "6a94c09dd0f0297d759092036e69e464fdd26da2ef10dcabe286b231058257fc"
+    "sha256": "e98ba1aab1abfd0068edab77e6b8a4ae18d8c82401709a37b843457586b96e61"
+  },
+  {
+    "file": "390_和弦.png",
+    "sha256": "462eec7c47ab70cba1e5eb49982c8ca29d6451a601f258db7d81e95fb9242195"
   },
   {
     "file": "390_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "390_鋼琴版.m4a",
-    "sha256": "18b2f80f6c6afd5c88c73bfabaefb1e5a82154f473dbd17256f72c7e26b8fc8c"
+    "sha256": "23f0d75402905d9a46238d29463554b94a7ed9a39e89eaa74da45d8f8b71945a"
   }
 ]

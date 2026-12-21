@@ -9,7 +9,11 @@
   },
   {
     "file": "180_人聲版.mp3",
-    "sha256": "958d14289aa468c4edc0004415e0d33d64b7f808ac8b2492fb9e3bb3efe7300c"
+    "sha256": "5e6ce3a2298d20902ac4047137dfbedcab2a947a34767d411c67110b106021d7"
+  },
+  {
+    "file": "180_和弦.png",
+    "sha256": "dfdec69a19f264df744b187cb593bbd445f9349249fb93ac07d5dab1098a4a00"
   },
   {
     "file": "180_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "180_鋼琴版.m4a",
-    "sha256": "87bd99415b0f2114063f071e0bb1f0e2de4fec1187c1094a5899a2a8d4f78790"
+    "sha256": "aafd29172bbde203d78563fd979b184a9828c3ce175888bb153ac0a26a065e07"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "35_人聲版.mp3",
-    "sha256": "74c06277706b7b4536a03fcf9b4164aed46cda1eefee01347b7da8e317b1565f"
+    "sha256": "ef536e3970b7678fc6ac14d02c854e83825b362d9984c5dcf0620fa53810abde"
+  },
+  {
+    "file": "35_和弦.png",
+    "sha256": "2b00d56149172dec13478d7232bbf49d729b1cf221121776aa96738a6f93a39a"
   },
   {
     "file": "35_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "35_鋼琴版.m4a",
-    "sha256": "eb305fc04970258b638d50db3ec65c93e9f498a7f3d3148a74d1f214d5e3b83b"
+    "sha256": "16034b492e4047dfec2fdd6a3f3c9f6222e8a6946cfd6de6620521a0caef87ea"
   }
 ]

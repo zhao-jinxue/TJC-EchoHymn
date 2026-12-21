@@ -9,7 +9,11 @@
   },
   {
     "file": "455_人聲版.mp3",
-    "sha256": "bc0f62b5c6be25796e031c2958b1df9fb2c1579b4f0ea7f14661c84a3ea519a5"
+    "sha256": "bcf32c4975cab70361ca0151c0e8807ac599a413d8ff33346c92995a7137d63f"
+  },
+  {
+    "file": "455_和弦.png",
+    "sha256": "411c70bf727e5a9c30347a1938b74cc32c34a8905ce5299d93f787ff6ed181c3"
   },
   {
     "file": "455_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "455_鋼琴版.m4a",
-    "sha256": "c27c30aa4f5219cb6d5b858cbe448857ca509b72cc57c272bc29371cffc7e23a"
+    "sha256": "77ec7a1df96a50128e62bde36f9d747d143ba10a75d671a09190d07f831c800f"
   }
 ]

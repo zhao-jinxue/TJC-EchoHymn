@@ -9,7 +9,11 @@
   },
   {
     "file": "346_人聲版.mp3",
-    "sha256": "1c53ce9f6a23615a6edde35c3c3eac61681c58313732134de29b371f7f43325e"
+    "sha256": "eb01d95315680ab026369af4ab17ae05ff146de09f9a04d5bb23d5b70c2d2108"
+  },
+  {
+    "file": "346_和弦.png",
+    "sha256": "73440033ca7c85bcb1138b96ce992daacaedb8a7840fc244c80e54523ca0c8fa"
   },
   {
     "file": "346_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "346_鋼琴版.m4a",
-    "sha256": "fe492086645506198caa08dec6d2ec64cc885fed09483a4f0011e317ac4cb125"
+    "sha256": "92427c20b210d6eb3e4dcdfecd004ed97b3eb9ad24f73cf0e26d0444d3df1620"
   }
 ]

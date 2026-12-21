@@ -9,7 +9,11 @@
   },
   {
     "file": "135_人聲版.mp3",
-    "sha256": "acd9b456de215d5ac78dc28c5f37b056a63258f4a27f614a3ff0eac0d2bb9e6a"
+    "sha256": "8aec21e463faf99b576a48f3a936c6a31a0d353062ea03183c743d2f0af656b8"
+  },
+  {
+    "file": "135_和弦.png",
+    "sha256": "a992e81e84852990a266ff3a733714148a5bd2150960bbce6cae382face4a067"
   },
   {
     "file": "135_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "135_鋼琴版.m4a",
-    "sha256": "a500794e6f72638d32d0d165b3813a0cf01d085a6fbee731d2c740ce6066ee85"
+    "sha256": "fb3dab0498a0e7178cb3e0eaacc0e180fc947e67ce0aefd73d5cb9ac63363041"
   }
 ]

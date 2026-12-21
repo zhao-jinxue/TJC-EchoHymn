@@ -9,7 +9,11 @@
   },
   {
     "file": "258_人聲版.mp3",
-    "sha256": "8e0357a99e1536ace4461a68e6a281ddcd79920e0d45f15b8cc83dd427bf5b45"
+    "sha256": "4cec62fc2488ce5031ad4f7dd08f135ab51099ca55e49aaa55cde9c808d8c80e"
+  },
+  {
+    "file": "258_和弦.png",
+    "sha256": "bcde379dd4dfc675449e9dd1f584f82ce80e37025fbe9dc3e5ad348efb97c7bf"
   },
   {
     "file": "258_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "258_鋼琴版.m4a",
-    "sha256": "611fc3daf6ca9e2f70dfc917412256db53b780c3f301a337b0797589fd5139a9"
+    "sha256": "defc745452c7058c8212974d35da603a8b1eb35bcb4939b654752aae909b88fa"
   }
 ]

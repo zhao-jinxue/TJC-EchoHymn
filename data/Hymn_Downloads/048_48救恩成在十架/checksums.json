@@ -9,7 +9,11 @@
   },
   {
     "file": "48_人聲版.mp3",
-    "sha256": "a87a48f99740a00ad2d844d3526b6e4e67c2f04b741ba9de0fd97832823e4a76"
+    "sha256": "01fdcbf77c3ed4e470c65ee51fc5253c26ee4c5017d99105af77677162f0eef6"
+  },
+  {
+    "file": "48_和弦.png",
+    "sha256": "848b620b80aee86f6da2489ab52626ca511213810c649b7bde4cc11141106dfd"
   },
   {
     "file": "48_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "48_鋼琴版.m4a",
-    "sha256": "ec19c822ab8c7bc1e19a66dbfc6fec507b23a1c15bc8d56caf23fa3a6d05c62a"
+    "sha256": "045b464dbdc6281bbd40b581e7ffb78ef769b37b90272bd9beb0ca729cb92b7c"
   }
 ]

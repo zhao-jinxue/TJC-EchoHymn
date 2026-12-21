@@ -8,6 +8,10 @@
     "sha256": "5bdf58e7c810afa9e35e5ff7ec5499433fbaed9b39c5d31f9726907b54f3e6c2"
   },
   {
+    "file": "308_和弦.png",
+    "sha256": "66cfd87c0ba3e013af0a773586a8efaaae57eb88f81aaa55316ece431da6da20"
+  },
+  {
     "file": "308_简谱.pdf",
     "sha256": "6d7912c9eb5fa794cc13c8987adaa278afe3fd803efe509ba57888b856e36001"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "308_鋼琴版.m4a",
-    "sha256": "d6cd8f5b7b3510be280108115de71cf206858d7e47facfea751360b734557387"
+    "sha256": "f7d17f3cbc2e5caad1d7fb92fb07907cc4b229f101cb583eb39d7d78104b09e4"
   }
 ]

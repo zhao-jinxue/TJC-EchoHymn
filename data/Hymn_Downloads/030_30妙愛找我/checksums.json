@@ -9,7 +9,11 @@
   },
   {
     "file": "30_人聲版.mp3",
-    "sha256": "49dcf3b54f359f8f4459d4a72af72b689e282596e26f8e1f9a3d790b72cfee65"
+    "sha256": "14657e089cea3073a5a6d30d85cbb2dcad29584b3aa887fecd99538d62c98a52"
+  },
+  {
+    "file": "30_和弦.png",
+    "sha256": "ff291439cc22ed7baacc479290c0419b84bcdae9c76b7c66c026ecd0f25f0dae"
   },
   {
     "file": "30_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "30_鋼琴版.m4a",
-    "sha256": "4ec6061a0ccb9b3c761b7e300299f4fd5c32d0ceb9569fa009b0e94c0daec00b"
+    "sha256": "2511bfebd7102130b608878c6f482f4fc6743fe975c77cb5fab9ce8547fe1be1"
   }
 ]

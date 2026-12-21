@@ -9,27 +9,47 @@
   },
   {
     "file": "8_人聲版.mp3",
-    "sha256": "703a8d8df4b7c15afe97506861e1c19e83f02b37e5f538cf31a061de70f6d082"
+    "sha256": "3aeedff2dfa2548397b885a7244141268d690314cece66fd77316a9b9f5523f4"
+  },
+  {
+    "file": "8_合唱-1部版.m4a",
+    "sha256": "48a6ce237951815e6c20e17ae3d9e53acbffd45a55c0001f08c5398e56e11ed3"
+  },
+  {
+    "file": "8_合唱-2部版.m4a",
+    "sha256": "d4983b901f3e877a269922e9d0903392f38ea08626cba58025972e20ae1b76d8"
+  },
+  {
+    "file": "8_合唱-3部版.m4a",
+    "sha256": "eac61e9017897ed568b00f2b00b7be6aca63fcee5f9ef3b5c3c15b89717c72cd"
+  },
+  {
+    "file": "8_合唱-4部版.m4a",
+    "sha256": "ad16548a796821bfbeed1bdfd0b22fe4a2b8717d59aca0208b684cccf791d075"
+  },
+  {
+    "file": "8_和弦.png",
+    "sha256": "218520532ff3ed6637245d825f4bebb7553434215efad14b14ccff4b540ba1ca"
   },
   {
     "file": "8_四部合唱-1部版.m4a",
-    "sha256": "79686ac860ca4a6348d7bbe7176345bbde5715bc5d7a48510fb447e755108103"
+    "sha256": "48a6ce237951815e6c20e17ae3d9e53acbffd45a55c0001f08c5398e56e11ed3"
   },
   {
     "file": "8_四部合唱-2部版.m4a",
-    "sha256": "59f84c99d2f49c4ba0eff5ad6b181d571cc36c7f9fa981484470ab425403287e"
+    "sha256": "d4983b901f3e877a269922e9d0903392f38ea08626cba58025972e20ae1b76d8"
   },
   {
     "file": "8_四部合唱-3部版.m4a",
-    "sha256": "e8b6ab816000e175a20ef9eff4832afc1e8394f602d21184eb90d28c86bd236e"
+    "sha256": "eac61e9017897ed568b00f2b00b7be6aca63fcee5f9ef3b5c3c15b89717c72cd"
   },
   {
     "file": "8_四部合唱-4部版.m4a",
-    "sha256": "e942823d2e355a1ca68d0eed716c5b05fcb6d819449fdbedba67bfdf9fe7b051"
+    "sha256": "ad16548a796821bfbeed1bdfd0b22fe4a2b8717d59aca0208b684cccf791d075"
   },
   {
     "file": "8_四部合唱版.m4a",
-    "sha256": "fb10dd7549165be1f68a328263dacff1c551b41c681e8ee73bba4e5cd20fcead"
+    "sha256": "301742345d407897649f4433cbc5829d18e90328c14203a14f1025df1d21e079"
   },
   {
     "file": "8_简谱.pdf",
@@ -41,6 +61,6 @@
   },
   {
     "file": "8_鋼琴版.m4a",
-    "sha256": "a5253a01f4bc9c54dab685532d55dfe2f58acfc0626020f0566d7e406355a502"
+    "sha256": "07b4fcea5e82eaecc2138dc2a891267d73a76f32a8977e3e235df4df2b59f82c"
   }
 ]

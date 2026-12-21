@@ -9,7 +9,11 @@
   },
   {
     "file": "352_人聲版.mp3",
-    "sha256": "2f6f5c6159642bd511a652ab25954a331e919850feff28c3dcfd82ce55dde563"
+    "sha256": "aff626dbb4492c82a3069eac72c63e2e18bcc3dd744b1f0f52af4f7fec06a5a0"
+  },
+  {
+    "file": "352_和弦.png",
+    "sha256": "78012cffb2f80655226caa09a4e7118dc02f42fa8d89f158261fd0a903848a6f"
   },
   {
     "file": "352_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "352_鋼琴版.m4a",
-    "sha256": "c15dc5f5a7e17284b40c1b75e23c65c32acb8a2ca1c0fa02804803917973086f"
+    "sha256": "ecbcc1ea144ce2d75a5504108e21dc812ef9bb9a3261cdb60df34f0e70dd2a49"
   }
 ]

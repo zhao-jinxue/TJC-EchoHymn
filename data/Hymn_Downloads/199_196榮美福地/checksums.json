@@ -9,7 +9,11 @@
   },
   {
     "file": "196_人聲版.mp3",
-    "sha256": "d36df602bb4346a764c9d92a2b3c64f127523daba10f3519341ba57a73fb0676"
+    "sha256": "278d76c0d52ba46779bfcda9aed5942ac839d31edab5e7d4fb2ee0db964b5dca"
+  },
+  {
+    "file": "196_和弦.png",
+    "sha256": "47291eb715296846d6910a983c565462fed3296c47f04007f52ca2a206dbc657"
   },
   {
     "file": "196_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "196_鋼琴版.m4a",
-    "sha256": "a6e6d7de2655afaa380c11016525863cd974772b1a339ec0a88fb8af4f3e13fe"
+    "sha256": "fd2b2446462e294d219af28e0db3677b476b535d5d54280346cf65250aa6234f"
   }
 ]

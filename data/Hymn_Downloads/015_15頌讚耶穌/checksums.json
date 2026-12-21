@@ -9,7 +9,11 @@
   },
   {
     "file": "15_人聲版.mp3",
-    "sha256": "b0fbd2d3d4cd16a7d777372d227029b451049515a76aea061cc1603d4bbdc59b"
+    "sha256": "975ae4dbdcae6813137c3d32950a07a869439912f8c92a1d5aea21eea45c4e8c"
+  },
+  {
+    "file": "15_和弦.png",
+    "sha256": "876bfef38d5b6ba90a76093d31459ec6525dcf50b153837d8a7863401b9a4b49"
   },
   {
     "file": "15_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "15_鋼琴版.m4a",
-    "sha256": "305661e59c6456a1e60665dd9db5367f8f01c8a78edc43499ffa4a85a5071df8"
+    "sha256": "2245f65f50635a9ae17edae67e821752a03ee86f5d4946703fc52f8fd37bc7a6"
   }
 ]

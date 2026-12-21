@@ -9,7 +9,11 @@
   },
   {
     "file": "365_人聲版.mp3",
-    "sha256": "bd029ac2c3bede061a7a97d8d0d0d6c50cd0de1314315d4916b430da3791a3e8"
+    "sha256": "59db269dd20d6af0ea364c9ddde5101df526a409d8d57f249418021d390c7ff5"
+  },
+  {
+    "file": "365_和弦.png",
+    "sha256": "e5cd0edc3fedb2adf6950b1cf252a456c750109d399f76cb412f48f285496400"
   },
   {
     "file": "365_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "365_鋼琴版.m4a",
-    "sha256": "05def2942bc4f546583031e3dc0c16da0a92e8c6f96c08f2cee44ce297da82c6"
+    "sha256": "907ad5dc3d83b983948f16b2d2861d57ecb88144433407204ccb0d7e515096db"
   }
 ]

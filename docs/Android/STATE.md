@@ -4,6 +4,24 @@
 
 ## 当前
 
+- **2026-12-21（第二轮）音频响度归一化 + 和弦歌词模式（8~11 / v1.9.22）**：
+  **8/9/10 同一根因**——`ffmpeg ebur128` 实测 1259 个音频 **−27.6 ~ −10.0 LUFS（中位 −16.3，跨度 17.6 dB）**
+  （`1_鋼琴版.m4a` −23.4 LUFS / 峰值 −7.3），播放器 `setVolume` 上限 1.0 无法在播放端放大 →
+  **在音频数据上归一化**：`tools/normalize_audio_loudness.py`（measure / apply，目标 **−15 LUFS**，
+  `alimiter` 削峰 −1 dBFS，单文件 ≤ +12 dB）→ 1199 文件重编码成功 0 失败；复测抽 24 个 **−15.8~−15.0 LUFS**；
+  `tools/refresh_checksums.py` 刷新 474 个 `checksums.json` → 重出 6 包（piano 787/854 MB、vocal 895/890 MB、
+  chords 22.6 MB），`installer/output/windows` 同步硬链接。
+  **11 和弦歌词模式**：`data/1-469和弦.pdf`（480 页，水印「試行本」是 PDF 文本层 → 取内嵌位图即无）
+  → `tools/build_chord_images.py`（Windows 自带 OCR 定页→诗歌 + 包围盒裁白边 24px）→ **472 首有和弦谱
+  （8 首 2 页 → 480 张；395/396 原 PDF 缺页）**；DB 新列 `chord_png_path` / `chord_png2_path`；
+  `DisplayMode.chord` + 模式栏「和弦」按钮（该首有和弦谱时才出现，右组改横向滚动兜底）+ 2 页翻页条；
+  新增数据包 `chords-all.zip`（kind=chords；Android `packAllowed`/`MANIFEST`/`CATEGORY_META`、Dart
+  `packKindLabel`/`PackCategoryReport.title`、Windows `knownKinds`/`desktopPackCategoryOf`、iss 6 包、
+  `build_installer.ps1`/`verify_installer.ps1`/`build_android_installer.ps1` 同步）；`DbBootstrap.assetVersion`
+  1 → **2**；手册两端同步（Android 章节名改「歌词、简谱、五线谱与和弦」，A04 脚本与用例同步改）。
+  验证：`flutter analyze` 0 / `flutter test` **166/166**；打包结构校验（chords-all 480 条、kind=chords）。
+  遗留：数据包 **2.80 → 3.94 GB**（192 kbps 重编码）；Android 模拟器「和弦」页与 chords 导入未实测。
+  **11 项任务验收清单**：`docs/sessions/2026-12/2026-12-21_11tasks-checklist.md`
 - **2026-12-21 七项缺陷修复（v1.9.21）**：用户一次提出 7 项（Android 6 项 + Windows 评估 1 项）。
   ① **数据导入不占满资源**：`MainActivity` 导入 / 自检线程改 `startBackgroundThread`（**线程内**
   `Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND)`）+ `paceWork` 节流（每个文件写完、自检每读满

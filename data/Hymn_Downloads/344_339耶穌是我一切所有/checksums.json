@@ -9,7 +9,11 @@
   },
   {
     "file": "339_人聲版.mp3",
-    "sha256": "07c67583f436926e0ba2b120a4533ead7bc904adb85328b954fada49792ea808"
+    "sha256": "8d88a5d88797278c21b14347b230a55666e75efcd46ea4cf9a6894c7194fe1d3"
+  },
+  {
+    "file": "339_和弦.png",
+    "sha256": "b0f8dc76a32fe39162bf7590b84c3c1346075da8b33b3ff21bf689d714100f58"
   },
   {
     "file": "339_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "339_鋼琴版.m4a",
-    "sha256": "0ff863a85419f26a9f7ec94c884dcee1b09a3ea2f6d686b1e41efa8652199cda"
+    "sha256": "13185b793cbe74d3f4932eaa53cc71856686b0114c904f094a11a0d7d4f7ebcf"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "40_人聲版.mp3",
-    "sha256": "c3a7abbd7ba8573b596a2aad1dd6cf8430dea0d800567265566e1e49851df106"
+    "sha256": "0177b542b8c56100186ef63006662e992b44ca7460eed8f31383aefef445c14b"
+  },
+  {
+    "file": "40_和弦.png",
+    "sha256": "d25b22b6ca7c45ccefb4dfef4415445c3eaa0c46c9df177da7a7f52ebd6a1f09"
   },
   {
     "file": "40_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "40_鋼琴版.m4a",
-    "sha256": "fec6047fa046e0da254b2a2e6dafd06080b23627513b68d0e8eae861b26a7b33"
+    "sha256": "029b55f84ddfc9eb3bd149d4965cb83fcb3e89fe56935287dce782ecf4153571"
   }
 ]

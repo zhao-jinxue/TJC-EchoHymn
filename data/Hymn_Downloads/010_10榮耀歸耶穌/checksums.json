@@ -9,7 +9,11 @@
   },
   {
     "file": "10_人聲版.mp3",
-    "sha256": "c57f984b4d83efce00c82b1e02c8ae0382ce72979d481282108817c8777ed6a7"
+    "sha256": "03de53a9d533e4033acf7572e2f1e542339b283b7802e9006c8716c354256873"
+  },
+  {
+    "file": "10_和弦.png",
+    "sha256": "36808fe62eed2c2eb3e3e7e13487b15ee8d6589fa225cdfc22732068fe3938bd"
   },
   {
     "file": "10_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "10_鋼琴版.m4a",
-    "sha256": "04aee2cf42771e88e2101c9faf43876adbbaebe94fe8e95c0e3fc8f9691a6c56"
+    "sha256": "f102442b26cb6b5673d18c7aee24baf210ed14813408c2a1af87b7f8ff2fb62e"
   }
 ]

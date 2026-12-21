@@ -9,7 +9,11 @@
   },
   {
     "file": "72_人聲版.mp3",
-    "sha256": "ba667e1bf1a3a9b3aa80f06d9f9cfa6e664c5a61af3dfc0e070294fc08350e00"
+    "sha256": "989a5a829796094f47320073702e39c4debeefc492480b7db538f21eee525c92"
+  },
+  {
+    "file": "72_和弦.png",
+    "sha256": "8f37d87de52a521301480a8ec01c9a941b807775b20ee4816b71d3c33cf65cb1"
   },
   {
     "file": "72_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "72_鋼琴版.m4a",
-    "sha256": "d64beed48a9e90d1e45fa142462f3f22f72083dea0823ff1707ffd6e081a51e0"
+    "sha256": "166ebfa5bf4494f8279cfe7af05108b1e71007940f62d781ad33fa35e6e7d821"
   }
 ]

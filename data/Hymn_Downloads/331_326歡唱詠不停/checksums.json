@@ -9,7 +9,11 @@
   },
   {
     "file": "326_人聲版.mp3",
-    "sha256": "c507d37b934e7117a508d9e0ae38902fabef58ae463d521c86bf534c20fb48b7"
+    "sha256": "f041889490ed7bb58eb188257c086f08cdf478f4e5f0bb4b00fac67b0bf508d8"
+  },
+  {
+    "file": "326_和弦.png",
+    "sha256": "8fee3e11397f656ece917d71b6843678ddb96b54749e7c208f0fcaeebaa7bf6b"
   },
   {
     "file": "326_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "326_鋼琴版.m4a",
-    "sha256": "05437b393c21751a9346f9e7531700cbbba788cb56e9baaaa6539eaea87cc5bd"
+    "sha256": "3025eba1b52ee9f6ba986c0d117b607ebaeb98d98743c60ceef5f09aa7e864d8"
   }
 ]

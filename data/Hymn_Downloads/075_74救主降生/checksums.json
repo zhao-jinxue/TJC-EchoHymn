@@ -9,7 +9,11 @@
   },
   {
     "file": "74_人聲版.mp3",
-    "sha256": "75cff2816a61317f2b206d8a01578a195f523b5e6dcb9776ba5cc89af8b77d1f"
+    "sha256": "346e1de5424152632c4a6e0ed85c5738efbce0e464bf8e4f040dd423eac889c3"
+  },
+  {
+    "file": "74_和弦.png",
+    "sha256": "90a807906b8cc0e25983fc5451e734264e53a4f354379c0f07df8e8bfc914e49"
   },
   {
     "file": "74_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "74_鋼琴版.m4a",
-    "sha256": "a07040a45cc8fc0163b3e52a3f688a96055a148730f3f0f65a08fba747d80c44"
+    "sha256": "67b9908069c2a1cc765a993f64e68ec540168a720450ca58ca66fdb72a0f9928"
   }
 ]

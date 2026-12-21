@@ -9,7 +9,11 @@
   },
   {
     "file": "283_人聲版.mp3",
-    "sha256": "bf24438d8673c15e6a246ae21bfdb744378ee2b74ede3006755054111c166091"
+    "sha256": "9b8b627f792fef224e5c7de97781a74e69e8e9850b36bbb3df2c12485e3a2724"
+  },
+  {
+    "file": "283_和弦.png",
+    "sha256": "bdaa8e1b0a6d6d36bdc863ad21aa947293d7cc5acd4535479cbef8a59ab49ff8"
   },
   {
     "file": "283_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "283_鋼琴版.m4a",
-    "sha256": "1078e2bbb09b49834dd0760feebba936b2254f182c72c3908aa005629e858f42"
+    "sha256": "123969f71f34b1b2fd49fb2004f9119042b733b7172aed26c815606be93bab75"
   }
 ]

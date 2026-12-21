@@ -9,7 +9,11 @@
   },
   {
     "file": "125_人聲版.mp3",
-    "sha256": "1c103849bdbf0b7ea891757160d9c8e2a83706b29f4003aacc1648b5f9c30770"
+    "sha256": "66bd3069eab8d8326b0651d3e2e2b70ce9abf1bcf07f077065d5037950a4e7b7"
+  },
+  {
+    "file": "125_和弦.png",
+    "sha256": "e1f5cc361637706d5a2c5403a95f9ebc7adc8d48945dadb31b0dd350979d30d1"
   },
   {
     "file": "125_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "125_鋼琴版.m4a",
-    "sha256": "e9e8c86f98159baf9600ac821879d3af053e7a06056eb4f388b5b19a2a88832e"
+    "sha256": "a46cf24aa4ec70cee7634fa31ecc64c3e8a6fe4778fcd5f28a179eb053780367"
   }
 ]

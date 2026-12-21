@@ -9,7 +9,11 @@
   },
   {
     "file": "58_人聲版.mp3",
-    "sha256": "61905cd9042beeb419d7e336486acdf53081bed9edfdb2f733f5506c43783bf5"
+    "sha256": "b092d217d2628254a67800404c072ef81859b6d702406e37a24c06227939a9d3"
+  },
+  {
+    "file": "58_和弦.png",
+    "sha256": "0bdc2c0e7312c9c90cd9e5a10dbd9ce1afdad6836f34afc69dc697e4a9fb2706"
   },
   {
     "file": "58_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "58_鋼琴版.m4a",
-    "sha256": "069a4be3dbe24f4d0e9b1e351259c0e30fe006a17dc41cc713654c4a581ef8f8"
+    "sha256": "cef2d853ea374f2bbbdc8c7046658ace2794e90dc33bad09881360122b21baf2"
   }
 ]

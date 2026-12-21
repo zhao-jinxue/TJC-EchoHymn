@@ -9,7 +9,11 @@
   },
   {
     "file": "155_人聲版.mp3",
-    "sha256": "87d215b9bcf3133af1d827e9d9cdb8f599c12917771df5f38a9a8d89d54dd909"
+    "sha256": "0ba7f96d329406cf4977552ce6456ab2a052fe6d8721cc499615e9dde70c3b64"
+  },
+  {
+    "file": "155_和弦.png",
+    "sha256": "0e5bda16417f9953f172e7048cbd32819933b45bd3f5e673484233321f3faef0"
   },
   {
     "file": "155_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "155_鋼琴版.m4a",
-    "sha256": "dbe7bcbdd11faa997f08f818815f5bcc6865d536cb2afadf80c7b79947a68857"
+    "sha256": "85e16dc09da2ad6f5b2593695e0d69a9e6f32db22ba9b87c36eb56ec5c5aa319"
   }
 ]

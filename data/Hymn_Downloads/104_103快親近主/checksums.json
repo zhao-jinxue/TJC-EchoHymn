@@ -8,6 +8,10 @@
     "sha256": "2bb94098992c3b7af11d6e497d5a5d19e1b84b4f3632a6b555d1f208cdd0ce93"
   },
   {
+    "file": "103_和弦.png",
+    "sha256": "42cf70edefa7d9c43d64d3635dd53b4f3b011decd4280d2925b7e0f0d7441a04"
+  },
+  {
     "file": "103_简谱.pdf",
     "sha256": "e9b29ab1a45eaa08472eb6425ea5beff00478e3c41b4269315594e64b2bc7565"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "103_鋼琴版.m4a",
-    "sha256": "a2378983a58ab652c54127f9162d52010e3bee441c51f056bbb499fa89af3f84"
+    "sha256": "e207191ac695ae520f4568ba3800550beba7a636af0b51e884c5bcc008268cfe"
   }
 ]

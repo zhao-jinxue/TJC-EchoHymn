@@ -9,7 +9,11 @@
   },
   {
     "file": "83_人聲版.mp3",
-    "sha256": "7449b9b6acc47cf9d4adad11dccca1f90bbcc75cfca98894123f8040a24ed7df"
+    "sha256": "12a73b4b802f449f66040c945df98ff86f184517ad930ff173c7293a5ed9625f"
+  },
+  {
+    "file": "83_和弦.png",
+    "sha256": "9fccd9ec576b2a4bff6e20bb40063b34fab4aac575323542f543c70dc6bccc66"
   },
   {
     "file": "83_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "83_鋼琴版.m4a",
-    "sha256": "151020ef236319dfcf8090af2aa863f7dc06db9505869e762b10de67be7f161a"
+    "sha256": "cd185b24a7b17a7e6ac306c464eedef31786f4658da294ea858f1bf1bca1f007"
   }
 ]

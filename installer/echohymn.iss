@@ -21,7 +21,7 @@
 #ifndef DataGBStr
   #define DataGBStr "3.0"
 #endif
-; 2026-12-11：素材由「单个加密 7z」改为「5 个明文 zip 数据包」（随安装包同级分发），
+; 2026-12-11：素材由「单个加密 7z」改为「6 个明文 zip 数据包」（随安装包同级分发），
 ; 数据包清单见 [Code] 的 EhPackName()；DataBytes/DataGBStr 由构建脚本按 5 包合计注入。
 #define AppGuid "B7F3E0D2-8C4A-4E5F-9A61-2D3C4B5A6970"
 #define HasIsl FileExists(AddBackslash(SourcePath) + "ChineseSimplified.isl")
@@ -87,16 +87,16 @@ Filename: "{app}\echo_hymn.exe"; Description: "立即运行 EchoHymn"; Flags: po
 const
   OATH_TEXT = '主啊，求你鉴察：愿我歌唱不是徒然的声音，乃有敬虔、有感恩；愿这诗歌本只滋养我的生命，不归于任何世俗的益处。';
 
-{ ── 数据包（2026-12-11：单 EchoHymn_Data 加密 7z → 5 个明文 zip 多包）──
+{ ── 数据包（2026-12-11：单 EchoHymn_Data 加密 7z → 6 个明文 zip 多包）──
   包名与 tools/build_android_media_packs.py 的产物一致（Windows / Android 共用同一套产物），
-  构建脚本 build_installer.ps1 会先校验 5 个文件都在 installer\output\android 下。
+  构建脚本 build_installer.ps1 会先校验 6 个文件都在 installer\output\android 下。
   安装时：
     ① 复制到 %LOCALAPPDATA%\EchoHymn\packs（留给软件「数据导入」再次导入）；
     ② 解压到 %LOCALAPPDATA%\EchoHymn\data（包内已含 Hymn_Downloads/ 前缀）；
     ③ 把包内 ECHOHYMN-MANIFEST.json 归档为 data\pack_manifests\<包名>.json（供「素材自检」）。 }
 function EhPackCount: Integer;
 begin
-  Result := 5;
+  Result := 6;
 end;
 
 function EhPackName(Index: Integer): String;
@@ -107,6 +107,7 @@ begin
     2: Result := 'piano-238-474';
     3: Result := 'vocal-part1';
     4: Result := 'vocal-part2';
+    5: Result := 'chords-all';
   else
     Result := '';
   end;
@@ -314,10 +315,10 @@ begin
     L := L + '✘  缺少 Media Foundation（N/KN 版请到 设置-应用-可选功能 安装媒体功能包）' + #13#10;
     Critical := True;
   end;
-  { 诗歌数据包（5 个 zip）必须与本安装包放在同一目录 }
+  { 诗歌数据包（6 个 zip）必须与本安装包放在同一目录 }
   D := EhMissingPacks;
   if D = '' then
-    L := L + '✔  5 个诗歌数据包已就绪（与安装包同目录，' + CustomMessage('EHDataGB') + '）' + #13#10
+    L := L + '✔  6 个诗歌数据包已就绪（与安装包同目录，' + CustomMessage('EHDataGB') + '）' + #13#10
   else
   begin
     L := L + '✘  缺少诗歌数据包：' + D + '——请向分发者索取，并与本安装包放入同一目录后点「重新检测」' + #13#10;
@@ -666,7 +667,7 @@ begin
       Exit;
     end;
 
-    { 第二段（2026-12-11 改造）：5 个数据包随安装包同级分发 →
+    { 第二段（2026-12-11 改造）：6 个数据包随安装包同级分发 →
         ① 复制到 %LOCALAPPDATA%\EchoHymn\packs（留给软件「数据导入」再次导入）；
         ② 解压到 %LOCALAPPDATA%\EchoHymn\data（包内已是 Hymn_Downloads/... 前缀，
            FullPaths 解包天然落到 data\Hymn_Downloads\...）；
@@ -689,7 +690,7 @@ begin
       if not EhCopyFile(EhPackPath(SrcDir, I), PackZip) then
       begin
         MsgBox('数据包「' + EhPackName(I) + '.zip」复制失败，安装中止。' + #13#10 +
-          '请确认磁盘空间充足、安装包同级目录里的 5 个数据包完整后重试。', mbCriticalError, MB_OK);
+          '请确认磁盘空间充足、安装包同级目录里的 6 个数据包完整后重试。', mbCriticalError, MB_OK);
         WizardForm.Close;
         Exit;
       end;

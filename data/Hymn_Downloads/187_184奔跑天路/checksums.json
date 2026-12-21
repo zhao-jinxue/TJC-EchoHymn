@@ -9,7 +9,11 @@
   },
   {
     "file": "184_人聲版.mp3",
-    "sha256": "9baf69a43464b9d9a452550c9a11275a36bf60d15d802cd42fbb05fef1a601c8"
+    "sha256": "1268caa4ad592c97c8515c90896f81546ded5b58a5ea91d2d2975f948d48d768"
+  },
+  {
+    "file": "184_和弦.png",
+    "sha256": "2b3b793697b8c3fb31b62be106a7f22dfed53208b4fe0db85a26ec46d5a058fc"
   },
   {
     "file": "184_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "184_鋼琴版.m4a",
-    "sha256": "734eec3ed7720d9954b492a3f521a2fc19d429ba8716c3db61640774f451d9a5"
+    "sha256": "7a1d97d2a4d23978f42e0dbaeb573ef31b6cc65ecba1a6650cb4f645a51e4672"
   }
 ]

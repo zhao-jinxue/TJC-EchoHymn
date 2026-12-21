@@ -9,7 +9,11 @@
   },
   {
     "file": "89_人聲版.mp3",
-    "sha256": "b40934a63081bf6d1cfe8bcc182f42dc38cf83aac919a0f622c803309f8042b0"
+    "sha256": "adae7ed22ec1903267317077a87a6f3d8e34ecf5cd3231944e2cbce58b6aca78"
+  },
+  {
+    "file": "89_和弦.png",
+    "sha256": "e75116303937a484f193fb598516b913a754529a3f4c49cea8c519f6929d7787"
   },
   {
     "file": "89_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "89_鋼琴版.m4a",
-    "sha256": "81db629f3bcb7c9708b662110d4e92ce982e81d4b7792e0c9433f711ead20bac"
+    "sha256": "2e3493c65635a7979bd1c36edbac4efa7ab5875b3416d96992e44ea77fa20aed"
   }
 ]

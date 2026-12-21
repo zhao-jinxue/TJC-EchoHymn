@@ -9,7 +9,11 @@
   },
   {
     "file": "57_人聲版.mp3",
-    "sha256": "8945b82820956056d775343b08f2324c8eae897bfb87971f60a47adcbebb8362"
+    "sha256": "1dbd0c1c70eac90eda1e5440599ed47983a02e6f6389fa0f6ea3a8577d491765"
+  },
+  {
+    "file": "57_和弦.png",
+    "sha256": "be8a2a5e564d8d36153a58f3326045721da8c478739071ccc8dbfad8eb5324ea"
   },
   {
     "file": "57_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "57_鋼琴版.m4a",
-    "sha256": "3e5a11289a2d61874322ef9296c76aac2cb928cca93035f6cf44abac1bb3f6a9"
+    "sha256": "a5623d9131b744c59ca0c04841a1600ee577a19cb0b248be7c6ca19ff1644c6b"
   }
 ]

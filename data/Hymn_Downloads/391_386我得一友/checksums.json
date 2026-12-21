@@ -8,6 +8,10 @@
     "sha256": "ce888f4b8a1a2f43c291afebfd5ff188f5315e7a784b60334f4e738dc971e131"
   },
   {
+    "file": "386_和弦.png",
+    "sha256": "07bc2adee5d11527a4fa7ce177415a4f6ac528c88b17838984cf055a4ff92d8d"
+  },
+  {
     "file": "386_简谱.pdf",
     "sha256": "688f8468408a010eda8bff3a38039f0ae44ccf1d2d65e77a4ecebf5359fbe7cd"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "386_鋼琴版.mp3",
-    "sha256": "55732fbe6e3a6d1e34743a00b4b7ca6e86ed58eb211a1d40ab3d543e5728dc89"
+    "sha256": "c13ccf3489814248fd74d719791cc5085ab1be349d4613466fa9d5d0d1a5ba33"
   }
 ]

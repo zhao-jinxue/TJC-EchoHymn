@@ -9,7 +9,11 @@
   },
   {
     "file": "141_人聲版.mp3",
-    "sha256": "b18c4e57383fb2b53c360f0b801eccbff05c8bab70ec9099107e4c065fb5c52f"
+    "sha256": "b49b87bc32a1a1787a1aa6a27eaa031337a79db5be2479d2a136aa39c618c000"
+  },
+  {
+    "file": "141_和弦.png",
+    "sha256": "9515bcbba839c20e7df42a7f36a7e3078b0bf74efa19f0f510902c3ca4e6e075"
   },
   {
     "file": "141_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "141_鋼琴版.m4a",
-    "sha256": "02fc97ee32abe2e9bbf48f735b72e6df10c7fd93e940c2223869986a8e4ca42a"
+    "sha256": "751be07ab8d8afc37dc0cda021a46ee3e369f9fd1b5aab732bb051e5656f6ade"
   }
 ]

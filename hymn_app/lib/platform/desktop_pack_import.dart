@@ -38,7 +38,7 @@ class DesktopPackImport {
   static const Set<String> allowedExt = {'m4a', 'mp3', 'png'};
 
   /// 可识别的类别
-  static const Set<String> knownKinds = {'scores', 'piano', 'vocal'};
+  static const Set<String> knownKinds = {'scores', 'piano', 'vocal', 'chords'};
 
   /// 结果明细最多列多少条（与 Android 自检一致）
   static const int detailLimit = 20;
@@ -599,6 +599,8 @@ String? desktopPackCategoryOf(String pathOrName) {
   final dot = name.lastIndexOf('.');
   final ext = dot <= 0 ? '' : name.substring(dot + 1).toLowerCase();
   if (ext == 'png') {
+    // 2026-12-21：和弦谱（`<编号>_和弦.png` / `_和弦_2.png`）
+    if (name.contains('和弦')) return 'chords';
     return (name.contains('简谱') || name.contains('五线谱')) ? 'scores' : null;
   }
   if (ext == 'm4a' || ext == 'mp3') {

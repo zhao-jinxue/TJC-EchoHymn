@@ -9,7 +9,11 @@
   },
   {
     "file": "338_人聲版.mp3",
-    "sha256": "adeec88dc22f24476a8065f5da77f520eaf6480ccdc375fa9d795b8f7b60e1b8"
+    "sha256": "6f68d949d9c5c69bcdefe37b7a32f1ec38be9146bb1146fc9ec879a0351e0837"
+  },
+  {
+    "file": "338_和弦.png",
+    "sha256": "117e1a925d0c8b6105d4c205b38c08a43b269d0a7038f41eea56d29225560084"
   },
   {
     "file": "338_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "338_鋼琴版.m4a",
-    "sha256": "7b3c759ecdda70513fdac2cdae328a192e2ca4684c500a16398e1d43a3509fec"
+    "sha256": "29e587070a65d163c0fa8b5f7e13e663e1b391a1ff4d16302e0f1f5b03189c59"
   }
 ]

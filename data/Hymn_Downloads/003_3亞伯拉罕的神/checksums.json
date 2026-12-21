@@ -8,8 +8,12 @@
     "sha256": "79dcdf73766889ad5f9e8a9ea571c9acdf6360620fdb8f442fa1a07bae6b8ffb"
   },
   {
+    "file": "3_和弦.png",
+    "sha256": "37bc6bc2c0c1c497a5665ba236ba56b6fb1ef7a14938a5cb7e79dc22825dd4c4"
+  },
+  {
     "file": "3_四部合唱版.m4a",
-    "sha256": "66489c1e1a660b174be986d8cba8191b2f01d220305609148170354cb0d73fd6"
+    "sha256": "8bea47544cb8c0abd308095bffb28fadb95f50244bf7257bdddea1bdfa1fcd8c"
   },
   {
     "file": "3_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "3_鋼琴版.m4a",
-    "sha256": "8e6f4b937c182df4907731b3213c38ec413ef2c241053be410511d1d2a8304ca"
+    "sha256": "7de1c629ac4c951759be1590c6b2270618d9ef560d32cd9b1f0b8280731f0a27"
   }
 ]

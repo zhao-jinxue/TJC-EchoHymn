@@ -9,7 +9,11 @@
   },
   {
     "file": "320_人聲版.mp3",
-    "sha256": "baed301a9ef1174725dc2b453ebbd3bf1807cb3be1430bf66f85ed18e1828b85"
+    "sha256": "775c5d69320c60cb4171dd549a156f3c340f403ae83858d3905dca36886bbf0e"
+  },
+  {
+    "file": "320_和弦.png",
+    "sha256": "2c3284e0a45845dfcd7fa54ae8b30becd5dffed048b3ad272d252a32ec8614fe"
   },
   {
     "file": "320_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "320_鋼琴版.m4a",
-    "sha256": "d41d1966237ae03ea8271cd41afa819ef58972f80695f7209dd88ce81b856c7b"
+    "sha256": "dc8e860a573a221e30795346f2504dc5a3cacb6dca8be587b9b77482280f904e"
   }
 ]

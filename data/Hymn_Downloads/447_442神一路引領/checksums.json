@@ -9,7 +9,11 @@
   },
   {
     "file": "442_人聲版.mp3",
-    "sha256": "a085d41fb5282e737318a71b3a8c96a6626cd0df7d386c843b29ef508c1d85c5"
+    "sha256": "023631de843ea73177da28842ef4b55dffd8408fb4deaa8aabcefebf35a86221"
+  },
+  {
+    "file": "442_和弦.png",
+    "sha256": "72ed53d2af8eadba2a52351bfc22514c5709d19fa832f1ddae3ddaef44b4f7e4"
   },
   {
     "file": "442_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "442_鋼琴版.m4a",
-    "sha256": "24d486ba13179d394fc73f441993d3ee7d20b3b0a5f9bc3c5295b3cfb737540b"
+    "sha256": "e5ebc793ca0d1e94465edeea1a36d6087c6284c719068c8e5a33714c76e1d4fc"
   }
 ]

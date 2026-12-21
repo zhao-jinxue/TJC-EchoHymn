@@ -9,11 +9,15 @@
   },
   {
     "file": "18_人聲版.mp3",
-    "sha256": "e50afbe28c8bebc1bf3c457f33553efed56d4cac2cb27dae9d935a49250fee92"
+    "sha256": "236239683f015a3f2062226489919b270b2610fb553f956d3a8d971a18342772"
+  },
+  {
+    "file": "18_和弦.png",
+    "sha256": "4ae4fbb50601d6409557be4022d6405abf74bbd24a51f512216cd43dabda00a2"
   },
   {
     "file": "18_四部合唱版.m4a",
-    "sha256": "5eb0fdb2cc06ba257b1031ff4a126370619012787ab34fbf91bd1ac7e7c45c24"
+    "sha256": "b6470dba572d15c3f4a1a2104af29f6b47289cbaaef152a163626797db877ca1"
   },
   {
     "file": "18_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "18_鋼琴版.m4a",
-    "sha256": "2d900598556b229a77a63229152e1414f942c03fd0acd14dc74e4905046e1a7e"
+    "sha256": "4c490868e56bcccc9dfd5577cbc279db7866816cbbaac270f9fd1835b20de71e"
   }
 ]

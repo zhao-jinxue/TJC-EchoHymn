@@ -9,7 +9,11 @@
   },
   {
     "file": "17_人聲版.mp3",
-    "sha256": "043cdd77cd347a0c60a58aae98eb72ab179223a3861a97ce2461c797d7ca2909"
+    "sha256": "6db471c2d5cc8ed927cdba6bf9ad1ffabba16281a40bb5ee4e1600a87c13f568"
+  },
+  {
+    "file": "17_和弦.png",
+    "sha256": "ef83d668f8261f4323ede68eef3e778f0d84c25146b15e3d8802bfb7f6c9a342"
   },
   {
     "file": "17_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "17_鋼琴版.m4a",
-    "sha256": "13d7da2376f6386f61a7b93bd44f9343a0ec2c271f297875380d33682add0a97"
+    "sha256": "1ea0fb69a1cba96ae790812890608db92b1ff928ebd1f71e5eabaa79f3e0c0b3"
   }
 ]

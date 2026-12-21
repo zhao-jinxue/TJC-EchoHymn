@@ -9,7 +9,11 @@
   },
   {
     "file": "333_人聲版.mp3",
-    "sha256": "77717cdf6613001db86672cb0f5116ab50e9c49cabf6ea1ab3c33ff588b337e4"
+    "sha256": "9eeb5c42c2f3b895cb51d92ca9d9ec97c5d5d7e5e65703e5d68d10318c5658d6"
+  },
+  {
+    "file": "333_和弦.png",
+    "sha256": "60379f3df50a638e3f10d36c114f9d2c796b3e1d91ab8fbe6720da2134f48c77"
   },
   {
     "file": "333_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "333_鋼琴版.m4a",
-    "sha256": "a5d9adf87b64f8cedfa627778b345e00d8c37d3408a1d3ec03682088533db78f"
+    "sha256": "5ed69eb305cc09c8b2eff3539fc8a4999a0676d23b7b1ca67529e622b565c900"
   }
 ]

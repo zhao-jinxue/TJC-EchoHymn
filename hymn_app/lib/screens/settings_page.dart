@@ -699,7 +699,7 @@ class _DataToolsSectionState extends State<_DataToolsSection> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            '安装包附带三类压缩文件：扫描图 / 人声 / 钢琴。'
+            '安装包附带四类压缩文件：扫描图 / 人声 / 钢琴 / 和弦谱。'
             '点「数据导入」选择任意一个压缩文件即可 —— 程序会自动识别类型，'
             '只导入符合既有目录与文件名规则的文件（规则外一律丢弃、不写入存储），'
             '同名文件直接覆盖。导入完成后界面自动更新，无需重启。',

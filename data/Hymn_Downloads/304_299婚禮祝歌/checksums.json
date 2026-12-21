@@ -12,6 +12,10 @@
     "sha256": "2d48d716349b9d6a203beb44f2ba6723dd65d4bb0f656ac8f71a15d91b307231"
   },
   {
+    "file": "299_和弦.png",
+    "sha256": "910625fa2c8373bfbf1b152039e6765cf2d8acf6a6b41621d7a17b71f8a21965"
+  },
+  {
     "file": "299_简谱.pdf",
     "sha256": "c2afee6a4b1bc982b9873c9b96e2e971a6354cbec9455d8b734d1c9d3e8a7402"
   },
@@ -21,6 +25,6 @@
   },
   {
     "file": "299_鋼琴版.m4a",
-    "sha256": "336310e5ae1e5593a92ca748d2b110245b61f005c105a32d6a600a5f8f17017f"
+    "sha256": "0ec1cd86fabdee71de66673118f199a582d63bf3434ff8fad68d369baf080995"
   }
 ]

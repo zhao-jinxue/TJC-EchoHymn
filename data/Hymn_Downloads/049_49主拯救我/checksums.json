@@ -9,7 +9,11 @@
   },
   {
     "file": "49_人聲版.mp3",
-    "sha256": "3272f7a7066b813b2a5c3095aaf1c71bb7d6ab9959cda0016f08c55b14c559d3"
+    "sha256": "b8af6598e8327ebe11079c0a9b511094e51da71a826f274948c5cdc3d80d3a7e"
+  },
+  {
+    "file": "49_和弦.png",
+    "sha256": "5c31f9fe1595d164efa91228a69cd51f0563db282cceb3a76be5b023211a3252"
   },
   {
     "file": "49_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "49_鋼琴版.m4a",
-    "sha256": "7f4e87366a209f8ddc47e2bb1f302ecb270cb34c88b8ca9208fbff9086f996f1"
+    "sha256": "2da301a5a9b8c0c9eda0bf0da06d69fa28224da2cf4fe4482714e26d947a4c34"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "309_人聲版.mp3",
-    "sha256": "bb0f99fce7cd681a893253c83969f5c70adb6b47bf9d8c76cf1e73a42635d197"
+    "sha256": "46d89c748d5bd940d44438052473585fab6a15f1aac9c51f53c0faa2c80a8401"
+  },
+  {
+    "file": "309_和弦.png",
+    "sha256": "d0926867307040e24fed13710e436454a6de410f86a788365e63c9ebf138bdc3"
   },
   {
     "file": "309_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "309_鋼琴版.m4a",
-    "sha256": "ae31685f6b4d88ff23dcf671f044ddf88457507349c222c084c6f1000f5c3d17"
+    "sha256": "c4bcc97f7a93ebf1c289a2294ccc3b47696cf987562a93f9f5a21f0517f2e17a"
   }
 ]

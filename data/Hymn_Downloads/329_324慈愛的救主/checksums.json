@@ -9,7 +9,11 @@
   },
   {
     "file": "324_人聲版.mp3",
-    "sha256": "c942242a72491b25e1b44bc213926c903352a6ed5602708333282d75c9b26724"
+    "sha256": "ae7f8da1ff29dba651c60ff738e9c5ca69cf9410ffeda28e700fb1e4c129aae2"
+  },
+  {
+    "file": "324_和弦.png",
+    "sha256": "8f5b926b74f91ab1f7af08a415c7bb11a7d25add336570d777f4b9fc44f2d0a9"
   },
   {
     "file": "324_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "324_鋼琴版.m4a",
-    "sha256": "1c1527d7fdd1879d84a482d517304c492ab550ffbef57feb5ab2faca52cab5fd"
+    "sha256": "de1f3bc6a958bb3fb80474e23ec16de798682c7087f7eddc2ec26d9a0db0c5dc"
   }
 ]

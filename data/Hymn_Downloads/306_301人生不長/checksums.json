@@ -9,7 +9,11 @@
   },
   {
     "file": "301_人聲版.mp3",
-    "sha256": "d12e7fd640ca07782fc49d81a7236ee02f70444ef6058c6b7fbe2ab7a332558b"
+    "sha256": "f9f0f80a49cae0f9ad9d0a021ef915fd82fb4b1ebc1cc9d1ea52d529f690e665"
+  },
+  {
+    "file": "301_和弦.png",
+    "sha256": "0355e2c3dfc2d34bb52a81b7334ae8ba2e2e44e6410bbe66a41978ef867eda66"
   },
   {
     "file": "301_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "301_鋼琴版.m4a",
-    "sha256": "1469fb8e3980afbf1eb8ef8b4cfec2fd00ea7c467e541ef72494bfc89e953e54"
+    "sha256": "9d2c3bb4d2ba5b9a0418e25a0a9a087e1a7b858eefb14138e005c070fa6fa03b"
   }
 ]

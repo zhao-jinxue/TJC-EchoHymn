@@ -9,11 +9,15 @@
   },
   {
     "file": "20_人聲版.mp3",
-    "sha256": "4222603438550c416139a9e941efc69ff67b9b4d18e3a1fbb0251a2ab342f27b"
+    "sha256": "46d8c16e336e8ab4ccba79eda67f4c5bb8f4a5f953dac901983ef5ca3ed9bb87"
+  },
+  {
+    "file": "20_和弦.png",
+    "sha256": "422c208d82c17f98fa2d824d0d18d9e339e78cb7fd639e8f00a51add6f0e0006"
   },
   {
     "file": "20_四部合唱版.m4a",
-    "sha256": "529fc6432ffe37044023a37de021d2f98b0a5f4fef3cc4f7294e271bf89b49b6"
+    "sha256": "742bf3b74deea817f6e2678ad7af1fc78e2d64c3f0ad4062311f9b59d32ff942"
   },
   {
     "file": "20_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "20_鋼琴版.m4a",
-    "sha256": "f41ce8b204b5301d721a0908836c93694243d3bf28f8ef987e340b0378e718de"
+    "sha256": "921384eb839353051dfec7e9c9ca93085da8118aec188209ea764e72993f58aa"
   }
 ]

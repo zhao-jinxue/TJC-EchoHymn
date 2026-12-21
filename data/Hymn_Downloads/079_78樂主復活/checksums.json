@@ -9,7 +9,11 @@
   },
   {
     "file": "78_人聲版.mp3",
-    "sha256": "b2ead86a96e4c415b5cbfe992e19190e17efd56a3ffa82a9f26399801d225ec2"
+    "sha256": "5fe2cb817585479b79daa70c7bbf3635ce1eaa8681ccb36c989fe101ed7a1b4c"
+  },
+  {
+    "file": "78_和弦.png",
+    "sha256": "5717acd80e8a5cef737f60490ff424de10371f935889262615a18162f4b72558"
   },
   {
     "file": "78_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "78_鋼琴版.m4a",
-    "sha256": "247b79c38a4d2426ab0e6d21237db29cd08a19971c9d2ed4b1f47a66be8e0aeb"
+    "sha256": "b9f0e84a039f7630649d20159607724ef9ab5c7a199a8b9c0c0877f6f559635a"
   }
 ]

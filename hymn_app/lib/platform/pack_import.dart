@@ -73,6 +73,8 @@ String packKindLabel(String kind) => switch (kind) {
       'scores' => '扫描图',
       'piano' => '钢琴音频',
       'vocal' => '人声音频',
+      // 2026-12-21：和弦谱图片包（每首 1 张，少数 2 页）
+      'chords' => '和弦谱',
       _ => '数据',
     };
 
@@ -164,6 +166,7 @@ class PackCategoryReport {
         'scores' => '扫描图(简谱/五线谱图片)',
         'piano' => '钢琴音频(每首一段鋼琴伴奏)',
         'vocal' => '人声音频(每首一段人声演唱)',
+        'chords' => '和弦谱(每首的和弦歌词图片)',
         _ => label,
       };
 

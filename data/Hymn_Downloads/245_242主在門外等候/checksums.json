@@ -12,6 +12,10 @@
     "sha256": "859562dcecf3f9191f9bd370cacdfe3d84727b9776cb1c98123f3edfba837e13"
   },
   {
+    "file": "242_和弦.png",
+    "sha256": "c4c7ea1640f58eab757b4a31a5c14810151c6890555a9248643a93431c6ac817"
+  },
+  {
     "file": "242_简谱.pdf",
     "sha256": "496885c0de568360306e21311764b595dca7466faeb23e7295befb681e1b0474"
   },
@@ -21,6 +25,6 @@
   },
   {
     "file": "242_鋼琴版.m4a",
-    "sha256": "9fe30e9de790760461e3ce1a0f19c48bf1ad647dd7b681bb073afc91dae23630"
+    "sha256": "fc7ae89feb650ac340a9040b1372b972bcd0e929573b5e11becb90759b886f77"
   }
 ]

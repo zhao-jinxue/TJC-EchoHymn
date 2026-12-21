@@ -9,7 +9,11 @@
   },
   {
     "file": "132_b_人聲版.mp3",
-    "sha256": "f0c5c1dfc9439b800ef6086e5c0c52d450daa609b44b2c24461f8d7513dd07a6"
+    "sha256": "63c2275e8786806b5be6f4054934bc86c652e0873435ead60f207dbbf8d59b7f"
+  },
+  {
+    "file": "132_b_和弦.png",
+    "sha256": "4f0122cab0e3a6552f0a4b889cdde987d3059148d0174d88041fb8eb5d852f98"
   },
   {
     "file": "132_b_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "132_b_鋼琴版.m4a",
-    "sha256": "6aabe13737f06e75e776577c9fc7cf5f04161b2284d4dfe7e33e5fb6ffba2ce5"
+    "sha256": "c564119700f6125660a1a001f25f579cfae9db2df40c4b475963d09e76c1fd09"
   }
 ]

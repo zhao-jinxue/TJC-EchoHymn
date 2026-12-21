@@ -9,7 +9,11 @@
   },
   {
     "file": "177_人聲版.mp3",
-    "sha256": "080456cc6806ccd18c2d1b62b74673977e928bc30d5ae0a3c561c1c77aacacb3"
+    "sha256": "bd6307a0e41c3da570dd536b4be63f4a4ad033ccc026d640a74abc1e25abe4d0"
+  },
+  {
+    "file": "177_和弦.png",
+    "sha256": "9a9dd69982e39c558164e8bfa539ecf03f26749d36660f86395b5326028e5132"
   },
   {
     "file": "177_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "177_鋼琴版.m4a",
-    "sha256": "308296926142c610439bc29ec627377a83b350557825cffb5f21e1da3e0c9e7c"
+    "sha256": "fa906441ea10ad2b5a7592cff24971d030365baad32f56e076cc65bef892b60e"
   }
 ]

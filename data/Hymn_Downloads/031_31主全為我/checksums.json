@@ -9,7 +9,11 @@
   },
   {
     "file": "31_人聲版.mp3",
-    "sha256": "39c4a09c670dee49d4981e0603116949b3d167fa8c8c93acbd2e1e9dfaba65f8"
+    "sha256": "1e7a0d110f93595482d3c3e5da98ed986e37b38616eea90a45b287e2a777314a"
+  },
+  {
+    "file": "31_和弦.png",
+    "sha256": "7e6bec2cdb862a469217ee036663ab2fdb4fe613577a270fb75c7aff37388e09"
   },
   {
     "file": "31_四部合唱版.m4a",
@@ -25,6 +29,6 @@
   },
   {
     "file": "31_鋼琴版.m4a",
-    "sha256": "4f64ba98c653f251332149c91954b6d861468303a13fa55584b16a01576dd718"
+    "sha256": "2a6ffec50529d812d87f60e28550774afb70ecfc6bc7ea9b065ab3db36d4f4af"
   }
 ]

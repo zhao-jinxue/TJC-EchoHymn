@@ -9,27 +9,47 @@
   },
   {
     "file": "402_人聲版.mp3",
-    "sha256": "5156d20fa2892d07490a7448a7e016ec4b8dd579ef8dd8e74e234c6571382210"
+    "sha256": "cf6721025b48d859d1a92bcde094de8ac2954ad452249d082e3a62145e62b431"
+  },
+  {
+    "file": "402_合唱-1部版.m4a",
+    "sha256": "5f262cefff1e474d9d68163aea770470a7defd27a337cb9c95f16038ddb912ee"
+  },
+  {
+    "file": "402_合唱-2部版.m4a",
+    "sha256": "0ee4449362b063c5823557e875a92f61cdedce6672fff08ec23c00148c790b59"
+  },
+  {
+    "file": "402_合唱-3部版.m4a",
+    "sha256": "70a16d09eaa72975115b7cd409d8bcb4b8bc280dc18290528049a9c60126ba1f"
+  },
+  {
+    "file": "402_合唱-4部版.m4a",
+    "sha256": "ddf9799753ab3567e3ff2a4b592911f0164266b57df3a49834d43372f6d3f566"
+  },
+  {
+    "file": "402_和弦.png",
+    "sha256": "903127e651cea70ab5624e9e58ed52692b5c0f3f7204d017321091be424e6b5d"
   },
   {
     "file": "402_四部合唱-1部版.m4a",
-    "sha256": "69fa551d391927e1e63479da1035f4b68e3265320536d17573aec2eedce2d960"
+    "sha256": "5f262cefff1e474d9d68163aea770470a7defd27a337cb9c95f16038ddb912ee"
   },
   {
     "file": "402_四部合唱-2部版.m4a",
-    "sha256": "b22af7f5f5517ff62e50b1ed5bb6479b495fa0f353131d126efd35bec780dce8"
+    "sha256": "0ee4449362b063c5823557e875a92f61cdedce6672fff08ec23c00148c790b59"
   },
   {
     "file": "402_四部合唱-3部版.m4a",
-    "sha256": "242c7ea7a9d5abb89913192c1bfe59b3de0fe03821776722f0e07f64d1e77039"
+    "sha256": "70a16d09eaa72975115b7cd409d8bcb4b8bc280dc18290528049a9c60126ba1f"
   },
   {
     "file": "402_四部合唱-4部版.m4a",
-    "sha256": "97b50a3d4c5345183687a84340b505a762b6ec020852b64bde513b05d6079429"
+    "sha256": "ddf9799753ab3567e3ff2a4b592911f0164266b57df3a49834d43372f6d3f566"
   },
   {
     "file": "402_四部合唱版.m4a",
-    "sha256": "f4654842b9b29ea2da9f51d400970e668c32e65dca9f3195b8fafa73dde7b979"
+    "sha256": "a341ee09ded2991fb290fe60b0e0ae4f8946e9527ab91328cdc117303550837f"
   },
   {
     "file": "402_简谱.pdf",

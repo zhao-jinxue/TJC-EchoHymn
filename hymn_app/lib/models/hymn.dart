@@ -14,6 +14,12 @@ class Hymn {
   final String numberedImgPath; // 简谱 PDF
   final String staffPngPath; // 五线谱 PNG
   final String numberedPngPath; // 简谱 PNG
+
+  /// 「和弦谱」图片（2026-12-21：来源 `data/1-469和弦.pdf`，已去「試行本」水印 + 裁白边）
+  ///
+  /// 第 1 页在 [chordPngPath]，少数占 2 页的诗歌第 2 页在 [chordPng2Path]（空串 = 无第 2 页）。
+  final String chordPngPath;
+  final String chordPng2Path;
   final Map<String, String> audioVersions; // 版本名 → 文件路径
   final List<String> audioVersionList;
 
@@ -38,6 +44,8 @@ class Hymn {
     required this.numberedImgPath,
     required this.staffPngPath,
     required this.numberedPngPath,
+    this.chordPngPath = '',
+    this.chordPng2Path = '',
     required this.audioVersions,
     required this.audioVersionList,
     this.chorus = '',
@@ -134,6 +142,8 @@ class Hymn {
       numberedImgPath: str('numbered_img_path'),
       staffPngPath: str('staff_png_path'),
       numberedPngPath: str('numbered_png_path'),
+      chordPngPath: str('chord_png_path'),
+      chordPng2Path: str('chord_png2_path'),
       audioVersions: parseAudioVersions(str('audio_versions')),
       audioVersionList: parseVersionList(str('audio_version_list')),
       chorus: str('chorus').trim(),

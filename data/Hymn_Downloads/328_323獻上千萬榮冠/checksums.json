@@ -9,7 +9,11 @@
   },
   {
     "file": "323_人聲版.mp3",
-    "sha256": "9df8c89db86082e7740952173667c2aff35c809222b6c5b2c04884fee10068a0"
+    "sha256": "2066e211de931020c11a8ed5c5a31a2e09764cf1422b5c71b11be1d54d3f896b"
+  },
+  {
+    "file": "323_和弦.png",
+    "sha256": "27e05920b93916c9ef4f0f28860ac7bec4d0f11f71e41aa667834655284c127d"
   },
   {
     "file": "323_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "323_鋼琴版.m4a",
-    "sha256": "81f36f78c04a9506d609b70dd7d3cc44d45b7cb55c09eae971e4bef383f9c584"
+    "sha256": "853dc7bd56ff4dd296c1d2a13da8d8a7f29dda82a458df2743a135e77e0d9e5a"
   }
 ]

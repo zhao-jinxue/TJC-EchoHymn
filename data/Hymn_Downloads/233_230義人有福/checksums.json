@@ -9,7 +9,11 @@
   },
   {
     "file": "230_人聲版.mp3",
-    "sha256": "38a58bc8b90659fd4d2bf163acc27814cefeea3da704828b291fa72f33980a69"
+    "sha256": "f5043f527b97dc64f8dadc30b82b2c09602051e7ee291dfc3d6bd42a9c648c4c"
+  },
+  {
+    "file": "230_和弦.png",
+    "sha256": "082a0831bf8bcbba45d33717f24cd9dd853f2413bfc3e1fa33592382d89af1ed"
   },
   {
     "file": "230_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "230_鋼琴版.m4a",
-    "sha256": "ff245aeaf9d865d9a60aac9fa4db322b1bd03f942610e8579586e206e6e72cd2"
+    "sha256": "ead363ad82ebf49e0b12b4d2388954993282621536972c410fc1b0ef319fdaee"
   }
 ]

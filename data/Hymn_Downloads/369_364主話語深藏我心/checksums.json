@@ -9,7 +9,11 @@
   },
   {
     "file": "364_人聲版.mp3",
-    "sha256": "427a95b3404f661602849e5ba1111cd71c66f26e6c477017bf16e61616d436a4"
+    "sha256": "c5491a413334c2dc97806616c16688e30ebe5d11d2543a277ad7f6d70a9409df"
+  },
+  {
+    "file": "364_和弦.png",
+    "sha256": "8a8e8513d8a5d1cfb0167ecebf8c03b9f48d251f16db18c7ea7337c1bb59a442"
   },
   {
     "file": "364_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "364_鋼琴版.m4a",
-    "sha256": "eaa3c2bee9298033989f77c6bafe68354b2e7b77ae9634257d23be5919ebe8c8"
+    "sha256": "a553908123e8c489a29105a7e2bec77f1a8997aeae640ff657dd0e81d64fbe49"
   }
 ]

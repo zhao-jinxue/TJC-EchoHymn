@@ -9,7 +9,11 @@
   },
   {
     "file": "361_人聲版.mp3",
-    "sha256": "d720134194c6f1bee03066bef82a30ca7391d0109a74c9e4259fe1715e9ace68"
+    "sha256": "a15f95be4353c6efeed2814c043c6ae69f6cbce326ff523480d5674f9df8b41f"
+  },
+  {
+    "file": "361_和弦.png",
+    "sha256": "39d3f2d502caeb366936591952bbcd3d579a694a69a9c7f6124e8be7b2393310"
   },
   {
     "file": "361_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "361_鋼琴版.m4a",
-    "sha256": "5a4828ad4bcaae19d4d0792ee6ea27ea7da904ebb18e2b314fbbff73b6bac276"
+    "sha256": "fbf6b7947f76a973f6b8ba37f94bbe5207b3faa10c583d7c2d2a766d2154096a"
   }
 ]

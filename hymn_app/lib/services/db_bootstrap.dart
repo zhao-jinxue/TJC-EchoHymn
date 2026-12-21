@@ -25,7 +25,10 @@ class DbBootstrap {
   static const String assetPath = 'assets/data/tjc_hymn.db';
 
   /// 资产库版本戳（更新数据库 → 重新打包前 +1）
-  static const int assetVersion = 1;
+  ///
+  /// v2（2026-12-21）：新增 `chord_png_path` / `chord_png2_path`（和弦谱图片路径）列。
+  /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
+  static const int assetVersion = 2;
 
   static const String _versionFileName = 'db_version.txt';
 

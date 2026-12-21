@@ -9,7 +9,11 @@
   },
   {
     "file": "232_人聲版.mp3",
-    "sha256": "2266778f1830ecd7c736923003fc3a4ffdac1b67d7883a18ce6007c5c6a178ef"
+    "sha256": "82b8a1bd1058287f1a2363dac0a98737a5cbcd33c30ce9928ec311a58621f9da"
+  },
+  {
+    "file": "232_和弦.png",
+    "sha256": "07c345d1a8b9b09ae9b57c3adeb5af23bc2e50cc877078350b5be515ba8c1fca"
   },
   {
     "file": "232_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "232_鋼琴版.m4a",
-    "sha256": "f209504488305a2b431537fd4240c2db574d0d597a190e88cb9f8b3aa01f6b26"
+    "sha256": "e5de552e3f14376ac13c76c2aaccce1cac5670bf16eaee11f9eb3ad5dbd4731e"
   }
 ]

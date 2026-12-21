@@ -28,9 +28,9 @@ import 'state_views.dart';
 /// `score` = 曲谱：**一页一节**的简谱网格（单声部主旋律 + 该节一行歌词；
 ///   数据源 `jianpu_*` 三表，APK 谱面 CSV 网格，列 = 拍点）；
 /// `jianpu` = 简谱：**简谱扫描图片**（印刷四声部谱，作为参考图；可缩放拖动）；
-/// `staff` = 五线谱扫描图片。
+/// `staff` = 五线谱扫描图片；`chord` = 和弦谱图片（2026-12-21 新增：来自和弦 PDF，去水印 + 裁白边）。
 /// 旧名归一化：`scoreLyric` → `score`、`numbered` → `jianpu`、未知 → `歌词`。
-enum DisplayMode { lyrics, score, jianpu, staff }
+enum DisplayMode { lyrics, score, jianpu, staff, chord }
 
 /// 主内容区：版本切换 + 歌词/谱面 + 播放控制
 class HymnDisplay extends StatefulWidget {
@@ -132,6 +132,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
       'score' || 'scoreLyric' => DisplayMode.score,
       'jianpu' || 'numbered' => DisplayMode.jianpu,
       'staff' => DisplayMode.staff,
+      'chord' => DisplayMode.chord,
       _ => DisplayMode.lyrics,
     };
     _statusSub = widget.audio.statusStream.listen((s) {
@@ -387,24 +388,37 @@ class _HymnDisplayState extends State<HymnDisplay> {
                   ],
                 ),
                 // ---- 右组：模式（靠右） ----
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _modeBtn('歌词', DisplayMode.lyrics, Icons.lyrics_outlined),
-                    const SizedBox(width: 2),
-                    // 「曲谱」**仅 Windows**（2026-11-17 收紧：Android/iOS/Linux/macOS 均不提供）
-                    if (Platform.isWindows) ...[
-                      _modeBtn('曲谱', DisplayMode.score, Icons.queue_music),
-                      const SizedBox(width: 2),
-                    ],
-                    // 「简谱 / 五线谱」：Windows 始终显示；移动端仅在**检测到扫描图**时显示
-                    // （2026-11-17：无扫描图时点开只会是"暂无"，故不显示）
-                    if (Platform.isWindows || AudioCapability.hasScores) ...[
-                      _modeBtn('简谱', DisplayMode.jianpu, Icons.music_note),
-                      const SizedBox(width: 2),
-                      _modeBtn('五线谱', DisplayMode.staff, Icons.graphic_eq),
-                    ],
-                  ],
+                // 2026-12-21：新增「和弦」后可多达 4~5 个模式按钮（手机 393dp 会挤）→
+                // 用 Flexible + 横向滚动兜底（不裁切、不溢出；内容不满时仍靠右）。
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _modeBtn('歌词', DisplayMode.lyrics, Icons.lyrics_outlined),
+                        const SizedBox(width: 2),
+                        // 「曲谱」**仅 Windows**（2026-11-17 收紧：Android/iOS/Linux/macOS 均不提供）
+                        if (Platform.isWindows) ...[
+                          _modeBtn('曲谱', DisplayMode.score, Icons.queue_music),
+                          const SizedBox(width: 2),
+                        ],
+                        // 「简谱 / 五线谱」：Windows 始终显示；移动端仅在**检测到扫描图**时显示
+                        // （2026-11-17：无扫描图时点开只会是"暂无"，故不显示）
+                        if (Platform.isWindows || AudioCapability.hasScores) ...[
+                          _modeBtn('简谱', DisplayMode.jianpu, Icons.music_note),
+                          const SizedBox(width: 2),
+                          _modeBtn('五线谱', DisplayMode.staff, Icons.graphic_eq),
+                        ],
+                        // 「和弦」：仅当该首有和弦谱图片（2026-12-21，来源「和弦数据包」）
+                        if (hymn != null && hymn.chordPngPath.isNotEmpty) ...[
+                          const SizedBox(width: 2),
+                          _modeBtn('和弦', DisplayMode.chord, Icons.library_music),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -579,6 +593,10 @@ class _HymnDisplayState extends State<HymnDisplay> {
       case DisplayMode.staff:
         // 扫描图模式：移动端需检测到扫描图；桌面保持 v1.8.x 行为
         return Platform.isWindows || AudioCapability.hasScores;
+      case DisplayMode.chord:
+        // 和弦谱（2026-12-21）：按「该首有没有和弦图片」逐首决定（按钮也按此显隐）；
+        // 这里恒可用 —— 真的没有时 _buildChord 显示「暂无和弦谱」空态。
+        return true;
     }
   }
 
@@ -663,7 +681,38 @@ class _HymnDisplayState extends State<HymnDisplay> {
         return _buildScore(hymn.numberedPngPath, isEmpty: '暂无简谱');
       case DisplayMode.staff:
         return _buildScore(hymn.staffPngPath, isEmpty: '暂无五线谱');
+      case DisplayMode.chord:
+        return _buildChord(hymn);
     }
+  }
+
+  /// 「和弦谱」：和弦标记 + 简谱数字 + 歌词的印刷页图片（2026-12-21）
+  ///
+  /// 少数诗歌占 **2 页**（[Hymn.chordPng2Path] 非空）→ 顶部工具行出现翻页条
+  ///（与歌词/曲谱共用 `_page`，切模式时 `_setMode` 会归零）。
+  Widget _buildChord(Hymn hymn) {
+    final paths = <String>[
+      if (hymn.chordPngPath.isNotEmpty) hymn.chordPngPath,
+      if (hymn.chordPng2Path.isNotEmpty) hymn.chordPng2Path,
+    ];
+    if (paths.isEmpty) {
+      return const FallbackView(message: '暂无和弦谱');
+    }
+    if (paths.length == 1) {
+      return _buildScore(paths.first, isEmpty: '暂无和弦谱');
+    }
+    final total = paths.length;
+    final cur = _page.clamp(0, total - 1);
+    return Container(
+      color: AppColors.lyricsBg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildContentToolbar(pageCount: total, unitLabel: '页'),
+          Expanded(child: _buildScore(paths[cur], isEmpty: '暂无和弦谱')),
+        ],
+      ),
+    );
   }
 
   /// 「曲谱」：**一页一节 + 节内按整小节折行**（单声部主旋律 + 该节歌词行）
@@ -1072,9 +1121,13 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// **独立占位在内容之上**，不再以 overlay 浮在歌词/曲谱上 → 字号调到「大号/最大」
   /// 也不会遮挡；曲谱的 `LayoutBuilder` 因此拿到更小的 `maxHeight`，
   /// `JianpuGridView` 自动按剩余高度排版，无需任何手工补偿。
-  Widget _buildContentToolbar({int? pageCount, bool showLyricScale = false}) {
+  Widget _buildContentToolbar({
+    int? pageCount,
+    bool showLyricScale = false,
+    String? unitLabel,
+  }) {
     final nav = (pageCount != null && pageCount > 1)
-        ? _buildPageNav(pageCount, compact: true)
+        ? _buildPageNav(pageCount, compact: true, unitLabel: unitLabel)
         : null;
     return Container(
       height: _contentToolbarHeight,
@@ -1096,9 +1149,10 @@ class _HymnDisplayState extends State<HymnDisplay> {
   ///
   /// 2026-12-06：不再是底部浮层，改为**放入内容区顶部工具行**（左端）；
   /// 胶囊自带歌词区底色，放在工具行里不需要再为「压字」做背景处理。
-  Widget _buildPageNav(int total, {bool byBar = false, bool compact = false}) {
+  Widget _buildPageNav(int total,
+      {bool byBar = false, bool compact = false, String? unitLabel}) {
     final current = _page.clamp(0, total - 1);
-    final unit = byBar ? '页' : '节';
+    final unit = unitLabel ?? (byBar ? '页' : '节');
     final barText = (byBar && _pagination != null && !_pagination!.isEmpty)
         ? '（${_pagination!.pages[current].barRangeLabel}）'
         : '';

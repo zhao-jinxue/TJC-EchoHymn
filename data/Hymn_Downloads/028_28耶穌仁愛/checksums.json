@@ -9,11 +9,15 @@
   },
   {
     "file": "28_人聲版.mp3",
-    "sha256": "21832d6bcd183e2ba3f1c032369ff5bf7cab4f79216893585a9083e6e89a67ae"
+    "sha256": "2d0d9dbbb05b3d1ae76c3452fef12a327cadc67efce84696866c21727a9c9750"
+  },
+  {
+    "file": "28_和弦.png",
+    "sha256": "3c5078485d3a46c686a902d6aeef1699f374ca3ae1a31da76071cd32da8192dd"
   },
   {
     "file": "28_四部合唱版.m4a",
-    "sha256": "4396125885a4f2bdceed7bce48f53489bd79f29e35cd23d205807733692f60b9"
+    "sha256": "3e462d92d06362a124b917bce9a3df16d99a8e76fcc2b9836b24f2f2427293c5"
   },
   {
     "file": "28_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "28_鋼琴版.m4a",
-    "sha256": "c1a9235514502df2bafc352eff6032569b61a44975ce822e47fccd63d5f308b8"
+    "sha256": "a52ea37d15dbffe38747b008dae036107760ac009d2c2b32f84e0289e7bf3b08"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "257_人聲版.mp3",
-    "sha256": "3360b1f2855da10c3a7757a64d045c84138d4245c6ed54714f99b56c9767fa0e"
+    "sha256": "174d04047bf1f0e66153cac8ad2510b8b65e93b8039182ea16c6fef7b7b90e35"
+  },
+  {
+    "file": "257_和弦.png",
+    "sha256": "78a4349c4be37e44f3419e6cf3f4911869e93ddb7e70ecef4918c2cf2a5f67ad"
   },
   {
     "file": "257_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "257_鋼琴版.m4a",
-    "sha256": "9d14156023f907799c395f6bf35dc3684ba0821ef3ae771cee121550a3da2f57"
+    "sha256": "17f47d891c8c5d0b540f1c72027fab54b491a59fde7b093be05ccf3bffab0e83"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "134_人聲版.mp3",
-    "sha256": "e7b60244a965831d63c2d9409143e5e6b8dd68e1bf3f2ba3a076bb34edc85951"
+    "sha256": "a26a1dfdc6eda83d874cd163aad1b85cd08b2ad25c96993350c9adf416ad1e06"
+  },
+  {
+    "file": "134_和弦.png",
+    "sha256": "d2fb0026081f81ad371b9b651a13c84281ba493ebc36cc57556241df794d9a1d"
   },
   {
     "file": "134_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "134_鋼琴版.m4a",
-    "sha256": "474ab7776860503d008ab36cf3829ad1243bc2590000a3ac0721cfb41f7adc9a"
+    "sha256": "ae120e88b7d3896850fe494de852cb35583436e9559fee8a59ef692b1b2ee229"
   }
 ]

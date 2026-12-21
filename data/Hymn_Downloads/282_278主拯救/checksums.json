@@ -9,27 +9,47 @@
   },
   {
     "file": "278_人聲版.mp3",
-    "sha256": "dc299674696afe169f5991b4f9cdb4b153d8b8cee3793178ca4b812f526645ad"
+    "sha256": "cbb4210f6bc7263bd1dcdcc26d8d30d28cff4aa167c8c5730f73f7992110adf8"
+  },
+  {
+    "file": "278_合唱-1部版.m4a",
+    "sha256": "08fee180ed8d0cde715375174f040b60569f39acba44905d9cab2bc6c68d4cf5"
+  },
+  {
+    "file": "278_合唱-2部版.m4a",
+    "sha256": "3abdb7ef12ebd661a4516762e05d683c536cedb6ce58ca90e32456f10c3ee298"
+  },
+  {
+    "file": "278_合唱-3部版.m4a",
+    "sha256": "35f23db66b9d6c00acc062261d72d321ff06d069c855775b86b9e33ebae07b75"
+  },
+  {
+    "file": "278_合唱-4部版.m4a",
+    "sha256": "82a16f23b8e0c8cdc2590b55ce201c73bd84676c6550f619e7e14ea0a060dfca"
+  },
+  {
+    "file": "278_和弦.png",
+    "sha256": "8754841610c5af0784cde5bd6ee906d38cd04d7f55145c4bf55cfaee78843e42"
   },
   {
     "file": "278_四部合唱-1部版.m4a",
-    "sha256": "031239c8acfb939df592974ab5ad70274fc86b01e3f5e52e5ae47efd97e307be"
+    "sha256": "08fee180ed8d0cde715375174f040b60569f39acba44905d9cab2bc6c68d4cf5"
   },
   {
     "file": "278_四部合唱-2部版.m4a",
-    "sha256": "c5186b6e11db6d6263001e8f143a2767eeaed360994cada8d408285c9cd82a7e"
+    "sha256": "3abdb7ef12ebd661a4516762e05d683c536cedb6ce58ca90e32456f10c3ee298"
   },
   {
     "file": "278_四部合唱-3部版.m4a",
-    "sha256": "8ca73084599e939a0ff9d5d142a149efc88903f00cba880388b4c967a80e80e3"
+    "sha256": "35f23db66b9d6c00acc062261d72d321ff06d069c855775b86b9e33ebae07b75"
   },
   {
     "file": "278_四部合唱-4部版.m4a",
-    "sha256": "310e25d3846d128ae95f0bfff61ec6d1f75a501ea1bf76f5c02f1bcf446e9147"
+    "sha256": "82a16f23b8e0c8cdc2590b55ce201c73bd84676c6550f619e7e14ea0a060dfca"
   },
   {
     "file": "278_四部合唱版.m4a",
-    "sha256": "43d39fe332247c7b0bf20c538b17f932672d87848417bf754365f045fca9431e"
+    "sha256": "6b454f60a4266b10ad97c52369e1cdd17a61efc23c3f6e931a879d444f0595cb"
   },
   {
     "file": "278_简谱.pdf",
@@ -41,6 +61,6 @@
   },
   {
     "file": "278_鋼琴版.m4a",
-    "sha256": "f2f97f3a09b97a34a041347abf39a2b1cdc5938f2307e2ec129569222b0041c5"
+    "sha256": "6951f143789483aa57bcb4248018c5f6be00dbbc19f6a5d8546a4466b4e57f5e"
   }
 ]

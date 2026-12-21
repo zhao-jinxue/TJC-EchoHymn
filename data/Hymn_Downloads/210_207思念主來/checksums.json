@@ -9,7 +9,11 @@
   },
   {
     "file": "207_人聲版.mp3",
-    "sha256": "aeb4b497ddb0f651074509696017d8250347cf597484305267de8eb0cc1377df"
+    "sha256": "756dfb25446c8589d60297ca86f5c23e55093915375ee57c08382ece39402850"
+  },
+  {
+    "file": "207_和弦.png",
+    "sha256": "28cfc7d3dab09dec10111f36d52c5fcacdb0932aff9e589f2e3976971b55b155"
   },
   {
     "file": "207_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "207_鋼琴版.m4a",
-    "sha256": "d2eb2e08bf2ccc69da250b12521c188a76fc4a9f924f8f4db889eabceab5cbf1"
+    "sha256": "d3f57137d7f77d935503662cee89fb548cc9989b96315f7d941a7bf840bd75b3"
   }
 ]

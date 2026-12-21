@@ -9,7 +9,11 @@
   },
   {
     "file": "400_人聲版.mp3",
-    "sha256": "0bbbae45bd6ce8a8a7b3da8ec434686df6fa00c0488f325ed2479ccae2b2f2de"
+    "sha256": "e369b680edcf8dfe1671ae79c6b12e43b23f10e23ae4d2f895215ffe06d3da35"
+  },
+  {
+    "file": "400_和弦.png",
+    "sha256": "82ad67ac25ec8fb3f6cb3673cbb0a3f3a2c1c9f6d723bfd3a5116b27d063a30b"
   },
   {
     "file": "400_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "400_鋼琴版.m4a",
-    "sha256": "28fcd15cbc29145580937f31b1378e05d97f6041a6649001f377f5756f643793"
+    "sha256": "06276c9c458fdfbb8e2da31c3e278ac026c801e9e4456adb7acad3fd58de461d"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "47_人聲版.mp3",
-    "sha256": "cd562099e58288c0067bf952015d9f042cb37ab3562ae8870d4d66466637ec91"
+    "sha256": "98b98f8ffa8997c5255ff0ea86175a92b8f75155c1ebe8efd311a1265f26d0ce"
+  },
+  {
+    "file": "47_和弦.png",
+    "sha256": "27577c8b687644a54d9b09baebbcb12daaccd483053abfe13448b7bce36920df"
   },
   {
     "file": "47_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "47_鋼琴版.m4a",
-    "sha256": "6ff2e6d8f734731a9fead201011392c5115bc446cae7b48ccef77c9e12c3e9d7"
+    "sha256": "a6603492a62171f61d196aab13ba7d9086af534310290247af50e30f85fc1079"
   }
 ]

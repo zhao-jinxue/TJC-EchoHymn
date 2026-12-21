@@ -9,7 +9,11 @@
   },
   {
     "file": "373_人聲版.mp3",
-    "sha256": "370383aa2e99047ff18b9727c0e652f583de89899b496f50c5e35566f205060f"
+    "sha256": "e016fff12f743f9f217e11bb8ad81fce8572214c6fa41ceb7e9981686cf74378"
+  },
+  {
+    "file": "373_和弦.png",
+    "sha256": "bd6af62b0084d089475e37b31d73464020348376538971caf7af15d665def981"
   },
   {
     "file": "373_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "373_鋼琴版.m4a",
-    "sha256": "d2cebc6106ebb3294d7ab0d1110f4d7f6fa5bd59fefbf027aa47bc4c3dcc1b5b"
+    "sha256": "d8ef9f9cdc0f30884dc02c5a89f7caf6ce03770eda2d48944a544ff23202e1f7"
   }
 ]

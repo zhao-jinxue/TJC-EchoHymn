@@ -9,7 +9,11 @@
   },
   {
     "file": "369_人聲版.mp3",
-    "sha256": "ad4fbe75be9f1c317cdd3ca44020c6887e80c2705d4cfa413cf504dac06d3b6a"
+    "sha256": "a871f1774f201de245e908cf3ed66165e527d9ed85a23fc8540b31f0f11efe7b"
+  },
+  {
+    "file": "369_和弦.png",
+    "sha256": "dcf82195500698f7932299b3a4a91db11918e58b7bc30aff51cb2d536da12e64"
   },
   {
     "file": "369_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "369_鋼琴版.m4a",
-    "sha256": "7a261c023c8d2317f18be245d286f06231fa339c4c21cf8ffe78c047d61baa8c"
+    "sha256": "f46964e59be9638a0f81fad6860aa0b9b00436c4190ea4c361920e1a1a910e32"
   }
 ]

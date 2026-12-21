@@ -9,7 +9,11 @@
   },
   {
     "file": "71_人聲版.mp3",
-    "sha256": "6f917b89a30730a104787f03f630198c05ae938d62e7525fcfcbf88ac31a08c3"
+    "sha256": "47c6342e965c02feb53626a94f3033acfd60fe959f8d033561d6332fb9b08c2a"
+  },
+  {
+    "file": "71_和弦.png",
+    "sha256": "cc224991060e701d6a341d8a302ba5e04009bd65eaba087fc5b18092b4dc4973"
   },
   {
     "file": "71_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "71_鋼琴版.m4a",
-    "sha256": "0809f5afa704c8cf151e69b345618c67bcc62675dc2ef78d369db69873cccde2"
+    "sha256": "bfc7e80bac673f4a6080db6932cc91d5c0c3dc3843bfc5565199706deefef795"
   }
 ]

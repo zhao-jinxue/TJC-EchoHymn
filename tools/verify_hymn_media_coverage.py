@@ -36,7 +36,9 @@ VARIANTS = {
 
 # 扫描图列（lite 用于统计）
 IMAGE_COLUMNS = ('numbered_png_path', 'staff_png_path',
-                 'numbered_img_path', 'staff_img_path')
+                 'numbered_img_path', 'staff_img_path',
+                 # 2026-12-21：和弦谱（每首 1 张；少数 2 页）
+                 'chord_png_path', 'chord_png2_path')
 
 
 def load_rows(db_path):

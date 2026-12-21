@@ -9,7 +9,11 @@
   },
   {
     "file": "359_人聲版.mp3",
-    "sha256": "9ee80c0d8720c78cb9f19d3bbecbd2bcb6ab941de5df5fcbc90d8fdc93124307"
+    "sha256": "e8cc9a565b26cd78113c7666b2104836f18f1c6b6adde0e6db5b7c6ed8398b3d"
+  },
+  {
+    "file": "359_和弦.png",
+    "sha256": "c2702f09969419067d33420bcc4f744017c7372daa41b341a0704ce98c74f3e5"
   },
   {
     "file": "359_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "359_鋼琴版.m4a",
-    "sha256": "52714f74ee56c1c363874021330e0faab7a2a163420ea68b17246cef09015cdc"
+    "sha256": "459ef10a1c39052e8cf0cab3e8cd6b6d90b3649d9f6c55dd7b4ca169685f5054"
   }
 ]

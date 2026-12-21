@@ -9,7 +9,11 @@
   },
   {
     "file": "437_人聲版.mp3",
-    "sha256": "9c5b3e5cd484755d119db0bb3b561ec36b3ca73261c25625eb44e6f5424844bb"
+    "sha256": "4d8c2d93b3a5b82553c8324a79387fee77402b97c814892a8d39b6e90feafad5"
+  },
+  {
+    "file": "437_和弦.png",
+    "sha256": "6f6b1dd11940225c28a665735c29600b52e46b7e46c65b57a5a7e9bc014c76a5"
   },
   {
     "file": "437_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "437_鋼琴版.m4a",
-    "sha256": "b243f6ac96c9805e16782a1f67a90e18e07803ff47d362da23ac9f2383ac3cd6"
+    "sha256": "fd72d28c819ae6636fcc4ed1ce836dd902ea0122120710ebb5504afa0eab8b24"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "407_人聲版.mp3",
-    "sha256": "1a182f5b931e2eea664105d8769dee8583405ebbb7fb8904cc477a2bf020bd7e"
+    "sha256": "0c8cc2e2968b0fa170eaf986c115dd3f06ae67dd1d36f23cc38877867895147d"
+  },
+  {
+    "file": "407_和弦.png",
+    "sha256": "a03604c1f8c464196776b3c1e7b0e02b8f1e0b9b3245165c2ed4cd8abc72be14"
   },
   {
     "file": "407_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "407_鋼琴版.m4a",
-    "sha256": "7b94185ccf21e862596c66d28cebcfbf322ebdf11d1798511993819d13ed473c"
+    "sha256": "35d69ca2f0442fcc368ed46400976c7c3f8e5aaa065dfdd1d49ea24455d8ac2d"
   }
 ]

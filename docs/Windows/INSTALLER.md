@@ -71,9 +71,13 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.
 > 前者会退化 stage 整棵 `release\`（实测 17.9 GB），后者产物落到 `installer/output/` 而非 `output/windows/`；
 > 现已改为 `release/windows` + `output\windows`，并加「release 目录必须含 `data/`」防御。
 
-> **2026-12-11 多数据包改造（当前形态）**：素材不再打成一个加密 7z，而是**5 个明文 zip 数据包**
+> **2026-12-11 多数据包改造（当前形态）**：素材不再打成一个加密 7z，而是**6 个明文 zip 数据包**
 > （与 Android 共用 `installer/output/android` 下的同一套产物）：
-> `scores-all`（948）/ `piano-0-237` / `piano-238-474`（各 237）/ `vocal-part1`（402）/ `vocal-part2`（256，人声全量 658）。
+> `scores-all`（948）/ `piano-0-237` / `piano-238-474`（各 237）/ `vocal-part1` / `vocal-part2`（人声全量 658）/
+> `chords-all`（**2026-12-21 新增**：和弦谱 480 张，去「試行本」水印 + 裁白边）。
+> **2026-12-21 响度归一化**：全部可播放音频已按 EBU R128 归一化到 **−15 LUFS / 真峰值 ≤ −1 dBFS**
+>（`tools/normalize_audio_loudness.py`，1199 个文件重编码；默认音量与网易云等主流播放器一致、
+> 曲目间不再忽大忽小）。因音频重编码，piano / vocal 两包体积变大（~2.80 GB → ~3.9 GB 合计）。
 > - 构建：`prepare_staging.py` 只组装**主程序区**（`data/Hymn_Downloads` 不进载荷）；`make_payload.py` 产出**不加密** 7z；
 >   构建脚本把 5 个 zip 就位到 `installer/output/windows/`（同卷用硬链接，不额外占盘），`-DDataBytes` 按「5 包合计 × 2」注入。
 > - 安装：`ssPostInstall` 把每个包复制到 `%LOCALAPPDATA%\EchoHymn\packs`，再用**系统 `tar.exe -xf`** 解压到

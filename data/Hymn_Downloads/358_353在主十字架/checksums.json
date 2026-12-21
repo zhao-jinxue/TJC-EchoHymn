@@ -9,7 +9,11 @@
   },
   {
     "file": "353_人聲版.mp3",
-    "sha256": "5f43a6f429c884c85346aefe9f4992b38223bf6d9f47ff0721b62b1497866718"
+    "sha256": "a29f27a3bfa6cf39a3bffb98fef5bf78bb7072817b935981397e4bf21b37dddf"
+  },
+  {
+    "file": "353_和弦.png",
+    "sha256": "47b250dc561b33cb6a9468e59ca074ab4669a607fc72175c33c4d6c9b93caafb"
   },
   {
     "file": "353_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "353_鋼琴版.m4a",
-    "sha256": "4677d4546bf7877ee4c954d64ca3baabe99696549b04167d7f62ac7dcd3804bb"
+    "sha256": "6bdf1eee3e37072975a916253c7a0c30b8992cb21664cdc2b2779983f8769bb8"
   }
 ]

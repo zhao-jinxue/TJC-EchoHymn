@@ -9,7 +9,11 @@
   },
   {
     "file": "427_人聲版.mp3",
-    "sha256": "57f6fbef618301012a422e9bc2e8fb4469c0bb8edcc788d81c76d557d02d5411"
+    "sha256": "202d8b7f3b664829c84a473ce674f8c0b7de15052f940812e56e3e82e01c23d3"
+  },
+  {
+    "file": "427_和弦.png",
+    "sha256": "030909093cd7175aebc3a14bc124d579833fd864514bbd65f3d0509bded1cf17"
   },
   {
     "file": "427_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "427_鋼琴版.m4a",
-    "sha256": "c2c4773f23cb78d28527fd3b0d12f43cfce23cddd00f885c99b8c690b772b3b1"
+    "sha256": "91df523e5f24db7333678a96681ecd3f21a02d7e1af70c176fc2c2837bff6fb3"
   }
 ]

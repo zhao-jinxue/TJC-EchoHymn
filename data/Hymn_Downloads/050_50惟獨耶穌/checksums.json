@@ -9,11 +9,15 @@
   },
   {
     "file": "50_人聲版.mp3",
-    "sha256": "6780e8e6cbaaaec145b371a405cb3dcd783d7252a9220a9657a79074e448f60d"
+    "sha256": "b849829bd4babf9d89fc0d9dd37d12b1014adbb4c13ef28ed920c1c19a4678b9"
+  },
+  {
+    "file": "50_和弦.png",
+    "sha256": "ca4b1e3da2ef215b447d12f66b77aea762efb84969f170b0f28740d433d7a949"
   },
   {
     "file": "50_四部合唱版.m4a",
-    "sha256": "77023ad6f85b98ef2263305eb6d80366c7f63c06916b4e6caf1a95281ed5ad33"
+    "sha256": "24d45531ce1a0682f207f8b35d400f502b9e45f2d79471d34c69453503c4a5a5"
   },
   {
     "file": "50_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "50_鋼琴版.m4a",
-    "sha256": "eedf8e3e3f601ff225128b9cf262d3258155d0958d3e5aca9d0064ac3bef68b6"
+    "sha256": "6ab21830f8e3aac2ae06466f117dc0ca8cce8332cd5635e1c479db69ed5c10d5"
   }
 ]

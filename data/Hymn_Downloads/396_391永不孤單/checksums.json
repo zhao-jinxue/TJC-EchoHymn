@@ -9,7 +9,15 @@
   },
   {
     "file": "391_人聲版.mp3",
-    "sha256": "eb4f0be509a88fc01c36615ac17bd1230915b7615f310960e53f643daa4fa34c"
+    "sha256": "12e0e83deecab79e611ee64dcbd121e6dac78519e304704d248a23c95d62ad33"
+  },
+  {
+    "file": "391_和弦.png",
+    "sha256": "8fc2ecff982950eaf572c2f9955b2134febdcdbfdc516b79246f477ea3c9c644"
+  },
+  {
+    "file": "391_和弦_2.png",
+    "sha256": "6a08f50720011ba6ceb01bc4750b5e94acf7b9e5c546b19572af26bfa4d473d7"
   },
   {
     "file": "391_简谱.pdf",
@@ -21,6 +29,6 @@
   },
   {
     "file": "391_鋼琴版.m4a",
-    "sha256": "c10fe7b84bd91d16ee7a7274c1e37b01f310844b79ee7e452f2df157e29f6593"
+    "sha256": "d3be045fb9d006f3f6b1524242cca0b737e04bfefd3c6ad1141e60b4911acc2e"
   }
 ]

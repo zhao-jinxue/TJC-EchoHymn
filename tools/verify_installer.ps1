@@ -33,7 +33,7 @@ $SetupExe = Join-Path $SetupDir "EchoHymn_Setup_v$Version.exe"
 
 # ── 2026-12-11：素材由「单个加密 EchoHymn_Data_v<版本>.7z」改为 **5 个明文 zip 数据包** ──
 # 与 installer\echohymn.iss 的 EhPackName() / tools\build_installer.ps1 的 $PackNames 保持一致。
-$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2')
+$PackNames = @('scores-all', 'piano-0-237', 'piano-238-474', 'vocal-part1', 'vocal-part2', 'chords-all')
 $PackFiles = @($PackNames | ForEach-Object { Join-Path $SetupDir "$_.zip" })
 $UserBase = Join-Path $env:LOCALAPPDATA 'EchoHymn'
 

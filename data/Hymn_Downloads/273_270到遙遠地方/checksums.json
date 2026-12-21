@@ -9,7 +9,11 @@
   },
   {
     "file": "270_人聲版.mp3",
-    "sha256": "01bbfb449d9a501bc9f4d40e5aac7d45fdde8a164434a33e52ebedee1507048f"
+    "sha256": "a9276bd46cba29d6f86d727c00d27a4cc10d041f6abd9cbbb8fef8b1df47a979"
+  },
+  {
+    "file": "270_和弦.png",
+    "sha256": "e058e986a22a478757ad64212bb714744dfd0a3dc99773a98560e9b55bb7535d"
   },
   {
     "file": "270_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "270_鋼琴版.m4a",
-    "sha256": "3128d6aed9b1a14439df41d857be54c06fd104095a397e676d6b9467f226088d"
+    "sha256": "08ab2a7578b363d0173ff471068e863d4d1563e10f6e80855e60ce10f154aa94"
   }
 ]

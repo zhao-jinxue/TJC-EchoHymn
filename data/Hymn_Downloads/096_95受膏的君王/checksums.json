@@ -9,7 +9,11 @@
   },
   {
     "file": "95_人聲版.mp3",
-    "sha256": "23fe632ddd77acd0d8fab5d46797c4628032d30824959b1c9a741805dbe921d1"
+    "sha256": "20bbd61cb1f71bbac6eaef66d3658480e427d9a395d272d74660a3e59109f057"
+  },
+  {
+    "file": "95_和弦.png",
+    "sha256": "f2e4a3db6e5fea8705e762f7721155f3f91f1ac5f75bc742db77061304f59ef7"
   },
   {
     "file": "95_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "95_鋼琴版.m4a",
-    "sha256": "7d3767b9fc90499726d346100032fc0f379beea3cc4b257d454be839d07b012f"
+    "sha256": "d74785485892faacc10273a8bd777d5c132cf2a1d20801a0e6127ffedbdcf2ab"
   }
 ]

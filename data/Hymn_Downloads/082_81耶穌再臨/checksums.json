@@ -9,7 +9,11 @@
   },
   {
     "file": "81_人聲版.mp3",
-    "sha256": "4ffc3d8faadb6f06844f503db2644fd756dcd0456e82d2033f0cf00b21312bfa"
+    "sha256": "46cdbc3ffa5c6197cafd8a4aa13af3169e5a8c09f17382a93dab2f2abefd59bc"
+  },
+  {
+    "file": "81_和弦.png",
+    "sha256": "04f044dd0225ad2f587ad3ac6a0c64369a23c715040baf5e3c0c88da87130abb"
   },
   {
     "file": "81_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "81_鋼琴版.m4a",
-    "sha256": "00a90be6bee8061b7999efe2bea44874984729adae4ec73b8b184511a2b0a28f"
+    "sha256": "11bf2c22035f5713ba802a3d67ec4eca3f2ac95683ccfdbaf87305d62cc56509"
   }
 ]

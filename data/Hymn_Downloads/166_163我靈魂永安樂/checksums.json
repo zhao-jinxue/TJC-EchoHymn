@@ -9,7 +9,11 @@
   },
   {
     "file": "163_人聲版.mp3",
-    "sha256": "d0c471f4f196596f3198efce1386275d277613f3de2c5bb1adfc258901f37243"
+    "sha256": "b512e95e0a9284fc126929f3b58ce0055799090540e070df9b5f291b0075ac75"
+  },
+  {
+    "file": "163_和弦.png",
+    "sha256": "5da4da6e2747bc11970c6b10a4abd3f73ef31a59468c4afe43e1c971cedd759d"
   },
   {
     "file": "163_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "163_鋼琴版.m4a",
-    "sha256": "eb9fb3638609342b6d806ca0942caa90236512d6c0dba360fda0da0eca011b4e"
+    "sha256": "46ce24160338f31ea0ee52551a0f19fa364203b54ffe7b8c57c8a200a66bb6e8"
   }
 ]

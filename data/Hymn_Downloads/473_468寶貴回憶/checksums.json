@@ -9,7 +9,11 @@
   },
   {
     "file": "468_人聲版.mp3",
-    "sha256": "84e5b29aab04cb95295ada8f3e16d380727aeb927681da4d40c6751d73d79095"
+    "sha256": "1c6fc5ea3184ca1d88f4ca5ce8a90e646ac751ff1a6117e04abba3c027f356cd"
+  },
+  {
+    "file": "468_和弦.png",
+    "sha256": "be8e23d36cab33bfad5def6ac91ea4c7f0f54849f19088eae7768c47a07f577f"
   },
   {
     "file": "468_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "468_鋼琴版.m4a",
-    "sha256": "25d77d3caf933185f6549540a794d1b280a69ce7718b0bd320a245d8df4d7e95"
+    "sha256": "429caf0cc3d9daf2a34d0c36bfd535175cb97b14791ee0110f4967f987d83685"
   }
 ]

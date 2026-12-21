@@ -9,7 +9,11 @@
   },
   {
     "file": "285_人聲版.mp3",
-    "sha256": "69b83f197f96942b586af245e50ee356c90edc26eb2886dec04c40fdeae747a5"
+    "sha256": "a456f465e03bc3921e1622bab0276d78d978d40c2048a8d3d8f863807dc07f80"
+  },
+  {
+    "file": "285_和弦.png",
+    "sha256": "ce19696e0c7fc079ce5274f5efe27d2b916c3b08d8426a87571cb05d5b39be6a"
   },
   {
     "file": "285_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "285_鋼琴版.m4a",
-    "sha256": "71d8eb49021edfa1050db41cbe5f292465b13955eb3f84bb436ff54d43fbfd5e"
+    "sha256": "b013f24ca9da258cedd56583d28d4c2fc2c37b447bba6eac2e3173a08b305e87"
   }
 ]

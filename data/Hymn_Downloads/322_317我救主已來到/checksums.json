@@ -9,7 +9,15 @@
   },
   {
     "file": "317_人聲版.mp3",
-    "sha256": "8518738e4c8b3baf8bceec8ce4b6160e09e07cd013e4616aa04f967dbb15e354"
+    "sha256": "871ad19b4c62d1854f00960b9d25191dde55a7dd4ce37b4d4c871f683b7499e2"
+  },
+  {
+    "file": "317_和弦.png",
+    "sha256": "080709b7709e02516495b71bd7ad9d2e32f4fc74fe22cac38b51d8d8fcd566d3"
+  },
+  {
+    "file": "317_和弦_2.png",
+    "sha256": "9a1f02a54d73a98dc0940bbafa7a0854cc8950eb49c9291b31666e0e61cdeb15"
   },
   {
     "file": "317_简谱.pdf",
@@ -21,6 +29,6 @@
   },
   {
     "file": "317_鋼琴版.m4a",
-    "sha256": "eaa4049197db46236b02b8cc91cb31412db1a3dac1cab18b192e7811599e3b31"
+    "sha256": "2aaa7d5d23ef6e1a12b8488659101109d3694d649b82335bea34f7bbfc76e114"
   }
 ]

@@ -9,7 +9,11 @@
   },
   {
     "file": "306_人聲版.mp3",
-    "sha256": "cccae2518df4d44044f5c328fe31de370c0f33877aa12bc5ac70e714f6ba945d"
+    "sha256": "b2f1c19a85a08880eafba4c60a9410b2f6f8954193db6d7bf376606312aebcb7"
+  },
+  {
+    "file": "306_和弦.png",
+    "sha256": "1265ac3ef2b745afa7f7609d73f975f703dd0fbf9832bb7c61f142eb0b4f1829"
   },
   {
     "file": "306_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "306_鋼琴版.m4a",
-    "sha256": "0073b6903d91c54c4c7d028e7ba347ec56a1ba5c5a37db6d3da168b8ad9407de"
+    "sha256": "31c8d05511a48227891cfb972f7b32dbc1fe429724162fb847878b74db52d04b"
   }
 ]

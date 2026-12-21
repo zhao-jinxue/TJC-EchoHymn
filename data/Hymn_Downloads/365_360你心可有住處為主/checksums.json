@@ -9,7 +9,11 @@
   },
   {
     "file": "360_人聲版.mp3",
-    "sha256": "9cb8186d83a1e6282e20b6e7e1b39377179585d210bc4c1e8c3641442f80e440"
+    "sha256": "d371db1986d36bcab7bf8e9cec64f88ce2603b419bfa12b5cd6d26bf4d385f5b"
+  },
+  {
+    "file": "360_和弦.png",
+    "sha256": "31be8d529d5db0cd10cb999aa2576c48946664ccf86e67f381a1014ed50f00ba"
   },
   {
     "file": "360_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "360_鋼琴版.m4a",
-    "sha256": "a5d84cd42cd7c709be4e1081b65fc10b327effb652446d848e8eea0754639e49"
+    "sha256": "a8433c1fae9419c94010a83e1cf4f06f3d4045dd47403616d6d85a73f9a6cca6"
   }
 ]

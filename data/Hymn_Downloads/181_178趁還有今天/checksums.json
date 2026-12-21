@@ -8,6 +8,10 @@
     "sha256": "120794915ff630b9ebbc4e633d8bdc02599928058d80c52c17dc8d0cc1718b8e"
   },
   {
+    "file": "178_和弦.png",
+    "sha256": "4b5034abb095feb106ab5cc37901df87ab63b7dc488355362107ca70246625e8"
+  },
+  {
     "file": "178_简谱.pdf",
     "sha256": "7b994cf0442fa0454a0bdff7faae67b725d2845fcf57afc858f88589fe591f16"
   },
@@ -17,6 +21,6 @@
   },
   {
     "file": "178_鋼琴版.m4a",
-    "sha256": "44e00700b2cd1cd7420b5bb93bdee40dfe773f194a212956da84ddbc42f90a21"
+    "sha256": "619a8116654739ffe64c4e6b439145374dbeadf2ed174d2da2345798f968780b"
   }
 ]

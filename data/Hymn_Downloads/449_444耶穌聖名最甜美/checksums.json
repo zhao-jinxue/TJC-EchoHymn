@@ -9,7 +9,11 @@
   },
   {
     "file": "444_人聲版.mp3",
-    "sha256": "5363bb83a61bc2bfe062e5e5b15ca4902bf502c896896fce6cb0c283761d478f"
+    "sha256": "ab3232bfb339b117ca435747de6051fdf97ed9b219caa1e3b637fe0b75d0f4be"
+  },
+  {
+    "file": "444_和弦.png",
+    "sha256": "b4e13e763aec551d15cfbf1e1188077aa1363d692ae6c71f5fa6a626755aef7e"
   },
   {
     "file": "444_简谱.pdf",
@@ -21,6 +25,6 @@
   },
   {
     "file": "444_鋼琴版.m4a",
-    "sha256": "14a8e6806b770f9258a5215cc0a678434d2c6bffe693023cbc187e56e68942bc"
+    "sha256": "9a345ad92c4cafe9139845ab43d56cef0dd6337a2e513fd9a2a915f272ae8598"
   }
 ]

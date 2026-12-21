@@ -50,12 +50,13 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
     );
 
 ({String title, List<GuideLine> lines}) _displayMode() => (
-      title: '歌词、简谱与五线谱',
+      title: '歌词、简谱、五线谱与和弦',
       lines: [
-        const GuideLine('点「歌词 / 简谱 / 五线谱」切换内容。'),
+        const GuideLine('点「歌词 / 简谱 / 五线谱 / 和弦」切换内容（「和弦」在该首有和弦谱时出现）。'),
         const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
         const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
+        const GuideLine('和弦：和弦标记 + 简谱数字 + 歌词的图片；同样可缩放拖动、双击复位；占两页的诗歌顶部有翻页条。'),
       ],
     );
 
@@ -136,7 +137,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('深色下谱面显示：暗化、原色、反色三选一（仅深色配色下生效）。'),
         if (kHasAudio)
           const GuideLine('默认音频版本：鋼琴版 / 人聲版，点选即作为默认播放版本。'),
-        const GuideLine('数据导入：选择扫描图 / 人声 / 钢琴的压缩包，程序自动识别类型并导入（见下一节）。'),
+        const GuideLine('数据导入：选择扫描图 / 人声 / 钢琴 / 和弦谱的压缩包，程序自动识别类型并导入（见下一节）。'),
         const GuideLine('素材自检：点一次后请等待转圈结束，结果按类型分条列出「完整版应有 / 现有 / 缺失 / 损坏」与状态结论。'),
         const GuideLine('启动时显示手册：控制每次启动是否自动打开本手册。'),
       ],
@@ -145,7 +146,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
 ({String title, List<GuideLine> lines}) _dataImport() => (
       title: '数据导入',
       lines: [
-        const GuideLine('安装包附带三类压缩文件：扫描图、人声、钢琴。'),
+        const GuideLine('安装包附带四类压缩文件：扫描图、人声、钢琴、和弦谱。'),
         const GuideLine('导入步骤：设置 →「数据导入」→ 选择压缩文件（可一次选多个）→ 等待进度完成。程序会自动识别类型，只需选文件，不用先选类型。'),
         const GuideLine('程序只取需要的文件，同名文件直接覆盖；导入完成后界面自动更新。'),
         const GuideLine('导入后可点「素材自检」，按类型查看是否有缺失或损坏的文件。'),

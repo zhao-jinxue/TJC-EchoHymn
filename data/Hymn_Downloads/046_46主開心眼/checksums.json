@@ -9,11 +9,15 @@
   },
   {
     "file": "46_人聲版.mp3",
-    "sha256": "0a0997a157bc9ef93903bec9450ab1910089a2fa76c3e11ad3a10dd4c925a949"
+    "sha256": "b61a4838d31fb3513a40cbf65797c2d034273312c6f3fe50acfc87b3cf0fd064"
+  },
+  {
+    "file": "46_和弦.png",
+    "sha256": "9e019086528bf7b4af62b0e921c0d42e53b56e91de6e2e0cf1a97ed4f468e265"
   },
   {
     "file": "46_四部合唱版.m4a",
-    "sha256": "ff77761e41f774e824df20e7fb6b7a25ecc725ad63d273166825de944471d954"
+    "sha256": "5d9a05abd9f77c14a2e8d1cfe449469e248f3d468aca0ffe6b6568bf9a67fa55"
   },
   {
     "file": "46_简谱.pdf",
@@ -25,6 +29,6 @@
   },
   {
     "file": "46_鋼琴版.m4a",
-    "sha256": "9396b03ac395a9229660eff3b3affcee592a233434dd30b028fde9501a0a9bfc"
+    "sha256": "15eedf58d54ff940cea67cafc1f09a0949e8e63ed6d7659ef2f4402aa762fae2"
   }
 ]
