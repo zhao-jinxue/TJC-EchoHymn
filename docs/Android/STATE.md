@@ -17,7 +17,10 @@
   验证：`flutter analyze` 0 / `flutter test` **148/148**（新增 `tallyPresentByKind` 单测 + 互补音源归属
   单测 2 条 + 冒烟端到端「同文件双包登记」断言）；Kotlin `:app:compileLiteReleaseKotlin` SUCCESSFUL；
   **模拟器实测**（lite x64 + 合成清单：piano 包内 2 个 `人聲版` 名文件、vocal 包内 1 个 `鋼琴版` 名文件）：
-  钢琴 `现有 2 个`、人声 `现有 1 个`（按 kind 归属，旧逻辑为 1/2），`J05` **OK 1 / NG 0**（断言同步新格式）。
+  钢琴 `现有 2 个`、人声 `现有 1 个`（按 kind 归属，旧逻辑为 1/2），`J05` **OK 1 / NG 0**（断言同步新格式）；
+  **Windows 真实包复核**（新逻辑下重跑）：`scores-all` → 扫描图 `948/948(100%)` **数据齐全**；
+  `vocal-part1` → 人声 `402(61%)` `状态:部分导入:还差256个`、钢琴/扫描图 `未导入`
+  （旧逻辑会把 7 首 `鋼琴版` 误算进钢琴）。
 - **2026-12-11 v1.9.18→v1.9.19 发布后代码审查（静态 + 动态）**：逐文件复核 33 个改动文件，静态
   `flutter analyze` 0 / `py_compile` OK / PowerShell AST OK / `ISCC` 编译 OK；动态 `flutter test` **146/146** +
   真实包端到端（948 / 402）+ **不加密 `payload.7z` 的 Inno 解包**实测 OK。查出并修掉 3 处缺陷：
