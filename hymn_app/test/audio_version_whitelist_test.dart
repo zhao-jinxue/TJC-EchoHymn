@@ -133,7 +133,7 @@ void main() {
       '四部合唱-3部版',
       '四部合唱-4部版',
     ]);
-    final order = AudioService.substitutionOrder(hymn);
+    final order = AudioService.substitutionOrder(hymn, restrictChoirParts: true);
     expect(order.any(isChoirPartVersion), isFalse,
         reason: '替代候选混入单声部伴奏：$order');
     expect(order, ['鋼琴版', '四部合唱版'],
@@ -142,7 +142,52 @@ void main() {
 
   test('替代候选保留缺口互补（第 3 首仍能落到四部合唱版）', () {
     final hymn = _hymn('3', const ['鋼琴版', '四部合唱版', '四部合唱-1部版']);
-    expect(AudioService.substitutionOrder(hymn), ['鋼琴版', '四部合唱版']);
+    expect(AudioService.substitutionOrder(hymn, restrictChoirParts: true),
+        ['鋼琴版', '四部合唱版']);
+  });
+
+  // ---- 2026-12-21：白名单只对移动端生效（Windows 支持多声部人声） ----
+
+  test('桌面口径（不裁剪）：389 的多声部人声版本全部保留', () {
+    const dbVersions = [
+      '鋼琴版',
+      '四部合唱版',
+      '四部合唱-1部版',
+      '四部合唱-2部版',
+      '四部合唱-3部版',
+      '四部合唱-4部版',
+    ];
+    // 桌面：不加白名单 → 「DB 版本 ∩ 文件存在」里能看到全部 6 个版本
+    final scoped = applyChoirPartWhitelist(
+      dbVersions,
+      allowedAudioVersions(AudioVariant.full, '389'),
+      enabled: false,
+    );
+    expect(scoped, dbVersions, reason: '桌面不得裁掉四部合唱-1~4部版');
+    // 👥 的取数口径（去掉鋼琴版）→ 5 个可选 → 按钮出现
+    expect(scoped.where((v) => !v.contains('鋼琴')).length, 5);
+
+    // 桌面替代候选同样不裁：四部合唱分部版仍可作为候选
+    final hymn = _hymn('389', dbVersions);
+    final order = AudioService.substitutionOrder(hymn, restrictChoirParts: false);
+    expect(order, unorderedEquals(dbVersions));
+  });
+
+  test('移动端口径（裁剪）：同一列表只剩 2 个版本', () {
+    const dbVersions = [
+      '鋼琴版',
+      '四部合唱版',
+      '四部合唱-1部版',
+      '四部合唱-2部版',
+      '四部合唱-3部版',
+      '四部合唱-4部版',
+    ];
+    final scoped = applyChoirPartWhitelist(
+      dbVersions,
+      allowedAudioVersions(AudioVariant.full, '389'),
+      enabled: true,
+    );
+    expect(scoped, ['鋼琴版', '四部合唱版']);
   });
 }
 

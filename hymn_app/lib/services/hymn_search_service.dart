@@ -44,6 +44,45 @@ class HymnSearchService {
     return kwT.isNotEmpty && kwT != kwS && rawText.contains(kwT);
   }
 
+  /// 统一搜索入口（**主搜索页与个人歌单编辑器共用**，2026-12-21 用户要求）
+  ///
+  /// 规则与主搜索页一致，并补齐「带字母的变体编号」：
+  /// - **纯数字** → 编号定位（`hymnNumber` 精确命中；无命中即空结果，不退回文字搜索）；
+  /// - 其它 → 先看**编号精确命中**（`51_a` 这类甲乙变体编号），再走 [search]
+  ///   （歌名 + 歌词模糊搜索，繁简双向）；同一首只出现一次（编号命中优先）。
+  ///
+  /// 抽成同一函数是为了保证「右上角搜索按钮」与「歌单里搜索诗歌」的能力**不会分叉**
+  /// （此前歌单用的是 SQL `title LIKE`，只能按编号/歌名，搜不到歌词）。
+  static List<HymnSearchHit> searchAll(List<Hymn> all, String keyword) {
+    final kw = keyword.trim();
+    if (kw.isEmpty) return const [];
+    if (int.tryParse(kw) != null) {
+      for (final h in all) {
+        if (h.hymnNumber == kw) {
+          return [_numberHit(h)];
+        }
+      }
+      return const [];
+    }
+    final lower = kw.toLowerCase();
+    final numberHits = <HymnSearchHit>[];
+    for (final h in all) {
+      if (h.hymnNumber.toLowerCase() == lower) numberHits.add(_numberHit(h));
+    }
+    final textHits = search(all, kw)
+        .where((hit) => !numberHits.any((n) => n.hymn.id == hit.hymn.id))
+        .toList(growable: false);
+    return [...numberHits, ...textHits];
+  }
+
+  /// 编号命中的单条结果（与搜索页「编号定位」同形态：算歌名命中、显示第一节）
+  static HymnSearchHit _numberHit(Hymn h) => HymnSearchHit(
+        hymn: h,
+        titleMatched: true,
+        verseMatched: false,
+        displayVerse: h.verses.isNotEmpty ? h.verses.first : '',
+      );
+
   /// 全量搜索歌名+歌词，返回命中列表。
   ///
   /// 排序：**歌名命中在前、歌词命中在后**，组内保持 [all] 的编号升序。

@@ -1,9 +1,42 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-12 ｜ **阶段**：**M5 发布（v1.9.20 · 素材自检按数据包类别归类 + Windows 多数据包 installer）** ｜ **分支**：`main` ｜ **封板**：tag `v1.9.20` / `android-v1.9.20-phone`
+**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.21 · 七项缺陷修复：导入限流 / 字号一行三列 / 音量键 / 覆盖安装 / 歌单搜索与长按排序 / Windows 多声部）** ｜ **分支**：`main` ｜ **封板**：待打 tag `v1.9.21` / `android-v1.9.21-phone`
 
 ## 当前
 
+- **2026-12-21 七项缺陷修复（v1.9.21）**：用户一次提出 7 项（Android 6 项 + Windows 评估 1 项）。
+  ① **数据导入不占满资源**：`MainActivity` 导入 / 自检线程改 `startBackgroundThread`（**线程内**
+  `Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND)`）+ `paceWork` 节流（每个文件写完、自检每读满
+  4 MB 睡掉耗时的一半、单次上限 40 ms → 占空比 ≈ 2/3）。
+  ② **设置页字号一行三列**：字号三档改用 `_chipRow`（Row + Expanded 等宽 + 8dp 间距，与「深色下谱面显示」
+  同一口径）；模拟器实测三档同一行（`T=580` / 宽 318px / 间距 21px）。
+  ③ **音量键在弹窗 / 浮层上也生效**：`MainActivity.onCreate` 设 `volumeControlStream=STREAM_MUSIC` +
+  `dispatchKeyEvent` 在引擎（Flutter 焦点系统）之前接管 `VOLUME_UP/DOWN` →
+  `adjustStreamVolume(STREAM_MUSIC, …, FLAG_SHOW_UI)`（系统已提前消费时不重复调整）；模拟器实测：设置页 /
+  搜索页（输入框聚焦 + 输入法）/ 左侧栏目打开时 `STREAM_MUSIC` 各 **+1**（8→9 / 9→10 / 10→11）。
+  ④ **覆盖安装**：Android 同包名 + 同 release 签名 + versionCode 递增（`1.9.21+22`）；素材与状态都在应用
+  私有目录、不随覆盖清理；`DbBootstrap` 整库重拷前**快照个人歌单、装完回写**（模拟器实测：`db_version.txt`
+  置 0 → 重装内置库 → 2 个个人歌单与排序后的顺序原样保留；`adb install -r` 后 `files/` 全部保留）。
+  Windows：`echohymn.iss` 在 `ssInstall` 新增 `EhCleanProgramFiles`（升级前清旧程序文件，只留
+  `state.json` / `logs` / `data\tjc_hymn.db` / `data\Hymn_Downloads` / `data\pack_manifests` / 卸载器）
+  → 等价于「卸载旧版 + 安装新版」但用户数据不动；ISCC 编译通过（2.77 s）。
+  ⑤ **歌单编辑器搜索复用主搜索**：新增 `HymnSearchService.searchAll`（纯数字 → 编号定位；其它 → 变体编号
+  精确命中 + 歌名 / 歌词模糊搜索），主搜索页与歌单编辑器共用；`HymnPickDialog` 改三列（编号 / 诗歌名称 /
+  歌词）+ 关键字高亮（复用 `buildKeywordSpans`）。模拟器实测：歌词词「大主宰」命中 4 首（歌词列高亮）、
+  数字「2」定位 1 首、逐首「添加」成功。
+  ⑥ **个人歌单长按 5 秒排序**：移动端诗歌行 `Listener` 按下计时 5 s（松手 / 滑动作废）→ 单页（≤35 首，
+  与诗歌列表同分页口径 `kHymnPageSize`）进排序态（`ReorderableListView.builder(onReorderItem)` + 右侧
+  `ReorderableDragStartListener` 拖动把手），多页弹「暂不支持排序」小弹窗。模拟器实测：3 首歌单长按 →
+  排序态 → 拖第 3 首到第一 → 落库 `[{"亚伯拉罕的神":"3"},{"颂赞独一真神":"1"},{"赞美圣父":"2"}]`、完成退出
+  再进顺序保持；36 首歌单 → 弹窗提示。纯逻辑抽 `lib/models/playlist_sort.dart`（单测 7 条）。
+  ⑦ **Windows 多声部人声恢复**：白名单只对移动端生效（`kChoirPartWhitelistEnabled` = Android / iOS），
+  桌面 `applyChoirPartWhitelist(enabled: false)` 原样返回 → 恢复「DB 版本 ∩ 文件存在」，`👥` 可列出
+  `四部合唱版` / `四部合唱-1~4部版`；`substitutionOrder` 增 `restrictChoirParts` 参数便于单测。
+  验证：`flutter analyze` **0** / `flutter test` **166/166**（148 → +18：`playlist_sort_test` 7、
+  `hymn_search_all_test` 5、`db_bootstrap_playlist_test` 4、白名单平台口径 +2）；Kotlin
+  `:app:compileLiteReleaseKotlin` SUCCESSFUL；模拟器（lite x64 自建包 55.77 MB）逐项实测见上；ISCC 编译通过。
+  手册同步：Android 手册「诗歌列表与歌单」补「歌单搜索（编号 / 歌名 / 歌词）」与「长按 5 秒排序（单页）」；
+  Windows 手册补「歌单搜索与三列结果」「人声版本列表含多声部」。
 - **2026-12-12 素材自检「按数据包类别」归类 + 结果四行格式（v1.9.20）**：用户实机截图反馈「使用最新数据包，
   钢琴音频还差 1 个、人声音频还差 9 个」，怀疑是自检程序问题。**结论：素材一个都不缺** ——
   同一张图里 `已校验 2070 / 正常 2070 / 缺失 0 / 损坏 0`，而 2070 正是「5 包清单按 path 去重后」的实体文件数。
@@ -197,7 +230,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.20+21`（2026-12-12 封板）；tag **`v1.9.20`** + **`android-v1.9.20-phone`**（指向 `04a5895`——
+- **版本**：`pubspec 1.9.21+22`（2026-12-21，未打 tag）；上一版 1.9.20+21（2026-12-12 封板）；tag **`v1.9.20`** + **`android-v1.9.20-phone`**（指向 `04a5895`——
   素材自检按「数据包 kind」归类（不再虚报钢琴缺 1 / 人声缺 9）+ 结果四行格式；含 v1.9.19 全部内容）
 - **release 主体（2026-12-12 v1.9.20）**：`release/android/echohymn_android_20261212-221518_04a5895/EchoHymn-full-v1.9.20-04a5895.apk`
   —— **54.3 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物
@@ -338,6 +371,9 @@
   **NG-13 已于 2026-12-06 决定不修**（自检计数按导入记录条目，属文案口径，不影响完整性结论）
 - 其他待办：真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」标题标记；Windows 实机复核 `👥`（数据齐全应原样）
 
+- **设备当前 = lite 已复原（2026-12-21 七项修复自测收尾）**：模拟器 `echohymn_phone36` 上重新装回本次自建的
+  lite x64 包（`hymn_app\build\app\outputs\apk\lite\release\app-lite-release.apk`，55.77 MB）**全新安装**
+  （先 `adb uninstall` 再 install → 个人歌单为空、测试数据已清）；`db_version.txt=1`、`state.json` 为首次启动态
 - **设备当前 = lite 已复原（2026-12-05 full 轮收尾）**：已删 `files/Hymn_Downloads` / `files/pack_manifests`（并清掉强杀残留的
   `state.json.*.tmp`）→ 冷启动 `抽样 10 首：钢琴=false / 人声=false / 扫描图=false → lite`；重装 `AUDIO_VARIANT=lite` x64 包（55.6 MB）；
   `POST_NOTIFICATIONS` 已撤销；`/sdcard/Download` 6 个 zip 保留
@@ -431,7 +467,7 @@
 
 - 一会话 1~2 个工单；收尾：更新本文件 → `git status` 干净 → 写会话日志
 - 启动：读本文件 → `IMPLEMENTATION_PLAN.md` 当前阶段节 → `ANDROID_PLAN.md` 相关片段 → `git log -3` + `git status`
-- 当前日志卷：`docs/sessions/2026-12/2026-12-09_12-47-01.md`（全屏歌单编辑器配色异常修复 + v1.9.16 发布）
+- 当前日志卷：`docs/sessions/2026-12/2026-12-21_21-53-33.md`（七项缺陷修复 v1.9.21：导入限流 / 字号一行三列 / 音量键 / 覆盖安装 / 歌单搜索与长按排序 / Windows 多声部）
 - 全量回归口径：模拟器 x86_64 → 必须自建 lite x64 包（`--flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite`），
   再 `-Fresh -Apk hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk`（55.6 MB，**65 条 / 约 32 min**）
 - UI 动作测试：用例 `hymn_app/test/android/ui_action_test_cases.md`（A~O，已回填 lite 轮结果）；执行

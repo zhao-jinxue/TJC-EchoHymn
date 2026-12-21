@@ -180,24 +180,22 @@ class SettingsPage extends StatelessWidget {
         _rowLabel('字号'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              // 手机只显示 3 档（标准/大/特大；2026-10-25 用户要求档间差异温和）
-              for (final l in FontSizeLevel.values.take(3))
-                _chip(
-                  label: _fontLabel(l),
-                  active: FontScaleController.instance.current.id == l.id,
-                  onTap: () {
-                    FontScaleController.instance.switchTo(l);
-                    LogService.instance
-                        .info(LogTag.action, '设置页切换字号：${_fontLabel(l)}');
-                    onSaveState();
-                  },
-                ),
-            ],
-          ),
+          // 2026-12-21（用户要求）：字号三档从「上中下三行」改为**一行三列**
+          // （与「深色下谱面显示」同一 `_chipRow` 口径：等宽 + 8dp 间距）。
+          child: _chipRow([
+            // 手机只显示 3 档（标准/大/特大；2026-10-25 用户要求档间差异温和）
+            for (final l in FontSizeLevel.values.take(3))
+              _chip(
+                label: _fontLabel(l),
+                active: FontScaleController.instance.current.id == l.id,
+                onTap: () {
+                  FontScaleController.instance.switchTo(l);
+                  LogService.instance
+                      .info(LogTag.action, '设置页切换字号：${_fontLabel(l)}');
+                  onSaveState();
+                },
+              ),
+          ]),
         ),
         const SizedBox(height: 16),
         _divider(),
@@ -255,12 +253,12 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// 一行等宽 chip 组（2026-12-10 用户要求）
+  /// 一行等宽 chip 组（2026-12-10 用户要求；2026-12-21 起字号档位也用它）
   ///
   /// 原先用 `Wrap(spacing: 8)`：412dp 手机上「深色下谱面显示」的 3 个选项会挤成
-  /// 上中下三行、「默认音频版本」的 2 个也会换行。改为 `Row + Expanded(等宽) + 8dp 间距`：
-  /// **始终一行**、按钮等宽、间距一致；文案只有 2~3 字，不会溢出。
-  /// （字号档位仍保留 `Wrap` —— 其文案更宽且属"允许换行"的一组。）
+  /// 上中下三行、「默认音频版本」的 2 个也会换行；字号三档同样被挤成三行。
+  /// 改为 `Row + Expanded(等宽) + 8dp 间距`：**始终一行**、按钮等宽、间距一致；
+  /// 文案只有 2~3 字，不会溢出。
   Widget _chipRow(List<Widget> chips) {
     final children = <Widget>[];
     for (var i = 0; i < chips.length; i++) {

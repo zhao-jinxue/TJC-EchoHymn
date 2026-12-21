@@ -530,6 +530,15 @@ flutter build appbundle --release                # 发布产物（阶段 F）
   「扫描图 / 钢琴音频 / 人声音频：完整 N 个 · 现有 N 个 · 缺失 N · 损坏 N」（未导入的类别显示「未导入」）。
 - 包外 `<name>.json` 仍保留**整包 SHA-256**（分发侧可先验整包）；`SHA256SUMS.txt` 覆盖 APK + 6 包。
 
+**覆盖安装 / 升级口径（2026-12-21 用户要求）**：
+
+- **同一 `applicationId`（`com.echohymn.app`）+ 同一 release 签名（`CN=EchoHymn`）+ versionCode 递增**
+  （`pubspec.yaml` 版本号 `+N`，当前 `1.9.21+22`）→ 直接安装新 APK 即**覆盖旧版**，**无需卸载**。
+- 素材与状态都在应用私有目录（`files/Hymn_Downloads`、`files/pack_manifests`、`state.json`）——
+  APK 覆盖安装不清理这些目录 → **不用重复导入资源**。
+- 个人歌单存在 `files/tjc_hymn.db` 的 `playlist_hymn` 表：内置库 `assetVersion` 变化会整库重拷，
+  `DbBootstrap` 在重拷前**快照个人歌单、装完回写**（2026-12-21 新增，防升级丢歌单）。
+
 > **落地口径**：阶段 B 走 **A**（样本 10~20 首，跑通全链路）；发布阶段按**内测**走 A + 可选手动导入完整素材；商店方案推迟到版权明确后。
 
 **按变体的资产清单（2026-10-11 追加，实测体积）**

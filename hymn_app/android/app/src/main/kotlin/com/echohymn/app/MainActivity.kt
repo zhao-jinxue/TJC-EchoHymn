@@ -2,12 +2,18 @@ package com.echohymn.app
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
+import android.util.Log
+import android.view.KeyEvent
 // NG-8（2026-12-01）：audio_service 要求宿主 Activity 共享 FlutterEngine 给 AudioService，
 // 否则 AudioService.init 抛 PlatformException（"The Activity class ... is wrong or has not
 // provided the correct FlutterEngine"）→ 媒体会话/前台服务/通知卡片全部不成立。
@@ -47,6 +53,59 @@ class MainActivity : AudioServiceActivity() {
     private var packPickResult: MethodChannel.Result? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 音量键默认只控「媒体音量」（2026-12-21）
+        volumeControlStream = AudioManager.STREAM_MUSIC
+    }
+
+    /**
+     * 硬件音量键兜底（2026-12-21 用户反馈）
+     *
+     * 现象：有弹窗 / 浮层盖在主界面之上时（搜索弹窗、左侧栏目），按音量键音量不变化。
+     *
+     * 常规情况下音量键由系统在窗口派发之前就消费掉（不会走到这里）；但**只要按键被派发到
+     * 本 Activity**（部分机型 / 有输入框焦点时的派发路径），此前会被 Flutter 的焦点系统
+     * 吞掉 → 表现就是「界面焦点一变，音量键失效」。这里在 `super.dispatchKeyEvent`
+     * （即引擎 / Flutter 视图）之前接管，直接调 **媒体音量** 并消费事件：
+     * - 音量键始终作用于 `STREAM_MUSIC`（与被系统消费时的行为一致，带系统音量面板）；
+     * - 与界面焦点无关 —— 弹窗 / 抽屉 / 搜索页打开时同样生效。
+     *
+     * 注意：若系统已提前消费（正常路径），本方法收不到事件 → 不会重复调整。
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (handleVolumeKey(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** 是否为音量键；是则按 [AudioManager.STREAM_MUSIC] 调整并返回 true（已消费） */
+    private fun handleVolumeKey(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) {
+            return false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            val dir = if (code == KeyEvent.KEYCODE_VOLUME_UP) {
+                AudioManager.ADJUST_RAISE
+            } else {
+                AudioManager.ADJUST_LOWER
+            }
+            try {
+                val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                am.adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    dir,
+                    AudioManager.FLAG_SHOW_UI or AudioManager.FLAG_PLAY_SOUND
+                )
+                // logcat 可见：说明这条机型/场景下音量键确实被派发进了 Activity（兜底路径生效）
+                Log.i(TAG, "volume key handled in-app: keyCode=$code dir=$dir")
+            } catch (e: Exception) {
+                Log.w(TAG, "volume key adjust failed: $e")
+            }
+        }
+        return true
+    }
 
     /**
      * 向 Flutter 派发通道消息（**必须在主线程**）。
@@ -115,10 +174,10 @@ class MainActivity : AudioServiceActivity() {
                         result.error("ARG", "缺少 uris / targetRoot", null)
                     } else {
                         result.success(null) // 进度走 packProgress 回调
-                        Thread {
+                        startBackgroundThread("pack-import") {
                             importZips(uris.mapNotNull { runCatching { Uri.parse(it) }.getOrNull() },
                                 kind, File(targetRoot))
-                        }.start()
+                        }
                     }
                 }
                 "verifyInstalled" -> {
@@ -126,10 +185,10 @@ class MainActivity : AudioServiceActivity() {
                     if (targetRoot.isNullOrEmpty()) {
                         result.error("ARG", "缺少 targetRoot", null)
                     } else {
-                        Thread {
+                        startBackgroundThread("pack-verify") {
                             val report = verifyInstalled(File(targetRoot))
                             runOnUiThread { result.success(report) }
-                        }.start()
+                        }
                     }
                 }
                 else -> result.notImplemented()
@@ -154,6 +213,45 @@ class MainActivity : AudioServiceActivity() {
             }
             packPickResult?.success(picks)
             packPickResult = null
+        }
+    }
+
+    // ================= 后台线程 / 节流（2026-12-21） =================
+
+    /**
+     * 启动一个**低优先级**后台线程（数据导入 / 素材自检共用）。
+     *
+     * 2026-12-21（用户反馈「数据导入不要使用设备的最大资源，防止系统任务切换等内部操作
+     * 时因为设备性能不够而卡死」）：
+     * 1. 线程优先级降到 `Process.THREAD_PRIORITY_BACKGROUND`（与普通后台任务同级），
+     *    系统 / 前台界面可以随时抢占，不会出现「导入把整机 CPU/IO 吃满 → App 卡死」；
+     * 2. 处理循环里再按耗时节流（见 [paceWork]），把占空比压到约 2/3。
+     */
+    private fun startBackgroundThread(name: String, block: () -> Unit) {
+        val thread = Thread({
+            // 注意：setThreadPriority 作用于「当前线程」——必须在后台线程内部设置，
+            // 绝不能写在 start() 之后（那会把调用方 = 主线程/界面线程降成后台优先级）。
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            } catch (_: Exception) {
+            }
+            block()
+        }, name)
+        thread.priority = Thread.MIN_PRIORITY
+        thread.start()
+    }
+
+    /**
+     * 按耗时节流：睡掉「刚刚耗时的约一半」→ 占空比 ≈ 2/3（留出 CPU / IO 给系统任务）。
+     *
+     * 单次最多睡 [PACE_MAX_SLEEP_MS]，避免小文件被无谓拖慢；`elapsed <= 0` 不睡。
+     */
+    private fun paceWork(elapsedMs: Long) {
+        val sleep = (elapsedMs / 2).coerceAtMost(PACE_MAX_SLEEP_MS)
+        if (sleep <= 0) return
+        try {
+            Thread.sleep(sleep)
+        } catch (_: InterruptedException) {
         }
     }
 
@@ -255,11 +353,14 @@ class MainActivity : AudioServiceActivity() {
                                 val target = File(root, "Hymn_Downloads/$rel")
                                 val base = File(root, "Hymn_Downloads").canonicalPath
                                 if (target.canonicalPath.startsWith(base + File.separator)) {
+                                    val fileStart = System.currentTimeMillis()
                                     when (writeWithCheck(zip, target, manifest?.get(raw))) {
                                         "ok" -> accepted++
                                         "corrupt" -> corrupt++
                                         else -> failed++
                                     }
+                                    // 节流：让出资源给系统任务（见 startBackgroundThread 注释）
+                                    paceWork(System.currentTimeMillis() - fileStart)
                                 } else {
                                     rejected++
                                 }
@@ -563,18 +664,35 @@ class MainActivity : AudioServiceActivity() {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buffer = ByteArray(1 shl 16)
+            var inWindow = 0
+            var windowStart = System.currentTimeMillis()
             while (true) {
                 val read = input.read(buffer)
                 if (read <= 0) break
                 digest.update(buffer, 0, read)
+                inWindow += read
+                // 自检同样节流（大文件读盘 + 哈希会占满 CPU/IO）
+                if (inWindow >= PACE_WINDOW_BYTES) {
+                    inWindow = 0
+                    val now = System.currentTimeMillis()
+                    paceWork(now - windowStart)
+                    windowStart = System.currentTimeMillis()
+                }
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     companion object {
+        private const val TAG = "EchoHymn"
         private const val REQ_ZIP = 2002
         private const val MANIFEST_NAME = "ECHOHYMN-MANIFEST.json"
+
+        /** 导入 / 自检节流：单次最多休眠毫秒数（见 [paceWork]） */
+        private const val PACE_MAX_SLEEP_MS = 40L
+
+        /** 导入 / 自检节流：自检按「每读满 4 MB」为一个节流窗口 */
+        private const val PACE_WINDOW_BYTES = 4 shl 20
 
         /** 单一入口：类别由包内清单 `kind` 自动识别 */
         private const val KIND_AUTO = "auto"

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:sqlite3/sqlite3.dart';
 
 import 'app_paths.dart';
 import 'log_service.dart';
@@ -100,6 +101,9 @@ class DbBootstrap {
       if (tmp.existsSync() && tmp.lengthSync() != bytes.length) {
         throw StateError('临时文件长度不符：${tmp.lengthSync()} != ${bytes.length}');
       }
+      // 2026-12-21（覆盖安装）：内置库要整库重拷时，个人歌单在同库的 `playlist_hymn`
+      // 表里 —— 不先快照就会**丢用户的个人歌单**。先读出来，装完再回写。
+      final keepPlaylists = snapshotPlaylists(dbPath);
       if (dbFile.existsSync()) dbFile.deleteSync();
       try {
         tmp.renameSync(dbPath);
@@ -112,14 +116,88 @@ class DbBootstrap {
         } catch (_) {}
       }
       versionFile.writeAsStringSync('$assetVersion', flush: true);
+      final restored = restorePlaylists(dbPath, keepPlaylists);
 
       LogService.instance.info(
         LogTag.lib,
         '首启安装内置数据库完成',
-        detail: '${bytes.length} 字节 → $dbPath（版本 $assetVersion）',
+        detail: '${bytes.length} 字节 → $dbPath（版本 $assetVersion）'
+            '${restored > 0 ? '，已保留个人歌单 $restored 个' : ''}',
       );
     } catch (e, st) {
       LogService.instance.exception('首启安装内置数据库失败', e, st);
+    }
+  }
+
+  /// 个人歌单表 DDL（与 `SqliteRepository._ensurePlaylistTable` 的新表保持一致）
+  static const String _playlistTableSql = '''
+    CREATE TABLE IF NOT EXISTS playlist_hymn (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      hymns TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+  ''';
+
+  /// 读出旧库里的个人歌单（库/表不存在或读失败 → 空列表，绝不抛异常）
+  ///
+  /// 公开静态方法便于单测（用临时 SQLite 文件直接验证「快照 → 重装 → 回写」）。
+  static List<Map<String, Object?>> snapshotPlaylists(String dbPath) {
+    final out = <Map<String, Object?>>[];
+    try {
+      if (!File(dbPath).existsSync()) return out;
+      final db = sqlite3.open(dbPath);
+      try {
+        final has = db.select(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='playlist_hymn'");
+        if (has.isEmpty) return out;
+        final rows = db.select(
+            'SELECT id, name, hymns, created_at, updated_at FROM playlist_hymn ORDER BY id');
+        for (final row in rows) {
+          out.add({
+            'id': row['id'],
+            'name': row['name'],
+            'hymns': row['hymns'],
+            'created_at': row['created_at'],
+            'updated_at': row['updated_at'],
+          });
+        }
+      } finally {
+        db.dispose();
+      }
+    } catch (e) {
+      LogService.instance
+          .warning(LogTag.lib, '读取旧库个人歌单失败（跳过保留）', detail: '$e');
+    }
+    return out;
+  }
+
+  /// 把快照回写进新库（表不存在则先建表）；返回成功回写的条数
+  static int restorePlaylists(
+      String dbPath, List<Map<String, Object?>> rows) {
+    if (rows.isEmpty) return 0;
+    try {
+      final db = sqlite3.open(dbPath);
+      try {
+        db.execute(_playlistTableSql);
+        var n = 0;
+        for (final r in rows) {
+          db.execute(
+            'INSERT OR REPLACE INTO playlist_hymn '
+            '(id, name, hymns, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+            [r['id'], r['name'], r['hymns'], r['created_at'], r['updated_at']],
+          );
+          n++;
+        }
+        return n;
+      } finally {
+        db.dispose();
+      }
+    } catch (e) {
+      LogService.instance
+          .warning(LogTag.lib, '回写个人歌单失败（新库保持出厂态）', detail: '$e');
+      return 0;
     }
   }
 }

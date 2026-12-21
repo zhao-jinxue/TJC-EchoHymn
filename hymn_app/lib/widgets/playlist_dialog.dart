@@ -5,8 +5,10 @@ import '../models/hymn.dart';
 import '../models/hymn_ref.dart';
 import '../models/playlist.dart';
 import '../services/chinese_convert_service.dart';
+import '../services/hymn_search_service.dart';
 import '../services/log_service.dart';
 import '../services/sqlite_repository.dart';
+import 'hymn_search_dialog.dart' show buildKeywordSpans;
 
 /// 个人歌单创建/修改弹窗（复用同一个弹窗）
 ///
@@ -172,7 +174,7 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
                           onSubmitted: (_) =>
                               _openHymnSearch(_searchCtrl.text.trim()),
                           decoration: const InputDecoration(
-                            hintText: '输入编号或诗歌名称',
+                            hintText: '输入编号 / 歌名 / 歌词',
                             prefixIcon: Icon(Icons.search, size: 18),
                             isDense: true,
                           ),
@@ -303,20 +305,24 @@ class _CreatePlaylistDialogState extends State<CreatePlaylistDialog> {
   }
 
   Future<void> _openHymnSearch(String keyword) async {
-    if (keyword.isEmpty) return;
-    final results = widget.repo.searchHymns(keyword);
+    final kw = keyword.trim();
+    if (kw.isEmpty) return;
+    // 2026-12-21（用户要求）：**复用主搜索页的能力** —— 编号 / 歌名 / 歌词都能搜。
+    // 此前走 `repo.searchHymns`（SQL `title LIKE`），只能按编号或歌名，搜不到歌词。
+    final all = widget.repo.getAllHymns();
+    final hits = HymnSearchService.searchAll(all, kw);
     LogService.instance.info(
       LogTag.action,
-      '歌单弹窗内搜索: $keyword',
-      detail: '匹配 ${results.length} 首',
+      '歌单弹窗内搜索: $kw',
+      detail: '匹配 ${hits.length} 首（编号/歌名/歌词，与搜索页同一口径）',
     );
-    if (results.isEmpty) {
+    if (hits.isEmpty) {
       _showToast('未找到相关诗歌');
       return;
     }
     final selected = await showDialog<Hymn>(
       context: context,
-      builder: (ctx) => HymnPickDialog(results: results),
+      builder: (ctx) => HymnPickDialog(hits: hits, keyword: kw),
     );
     if (selected == null || !mounted) return;
     // 不允许重复添加（按编号判重）；编号直接用诗歌的 hymn_number 字符串，
@@ -465,14 +471,35 @@ class PlaylistEditorShell extends StatelessWidget {
   }
 }
 
-/// 诗歌选择弹窗：展示搜索结果，点击「添加」返回该诗歌
+/// 诗歌选择弹窗：展示统一搜索结果（编号 / 诗歌名称 / 歌词三列 + 关键字高亮），
+/// 点「添加」返回该诗歌。
+///
+/// 2026-12-21（用户要求）：数据源由「SQL 标题搜索的 Hymn 列表」改为
+/// [HymnSearchHit] —— 与主搜索页同一能力（编号定位 / 歌名 / 歌词），
+/// 关键字高亮复用 `hymn_search_dialog.dart` 的 [buildKeywordSpans]。
 class HymnPickDialog extends StatelessWidget {
-  final List<Hymn> results;
-  const HymnPickDialog({super.key, required this.results});
+  final List<HymnSearchHit> hits;
+  final String keyword;
+
+  const HymnPickDialog({
+    super.key,
+    required this.hits,
+    required this.keyword,
+  });
+
+  static const double _numberColWidth = 40;
+  static const double _addColWidth = 56;
+
+  static final TextStyle _headerStyle = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: AppColors.textSecondary,
+  );
 
   @override
   Widget build(BuildContext context) {
     return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: SizedBox(
         width: 520,
@@ -480,19 +507,20 @@ class HymnPickDialog extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // 标题
+            // 标题 + 命中数
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '诗歌展示',
+                      '搜索「$keyword」：共 ${hits.length} 首',
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
@@ -506,9 +534,27 @@ class HymnPickDialog extends StatelessWidget {
               ),
             ),
             Divider(height: 1, color: AppColors.divider),
+            // 表头：编号 | 诗歌名称 | 歌词
+            Container(
+              color: AppColors.versionBarBg,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: _numberColWidth,
+                    child: Text('编号', style: _headerStyle),
+                  ),
+                  Expanded(flex: 4, child: Text('诗歌名称', style: _headerStyle)),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 6, child: Text('歌词', style: _headerStyle)),
+                  const SizedBox(width: _addColWidth),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: AppColors.divider),
             // 搜索结果列表
             Expanded(
-              child: results.isEmpty
+              child: hits.isEmpty
                   ? Center(
                       child: Text(
                         '未找到诗歌',
@@ -517,35 +563,10 @@ class HymnPickDialog extends StatelessWidget {
                       ),
                     )
                   : ListView.builder(
-                      itemCount: results.length,
-                      itemBuilder: (context, index) {
-                        final h = results[index];
-                        return ListTile(
-                          dense: true,
-                          visualDensity: VisualDensity.compact,
-                          leading: SizedBox(
-                            width: 40,
-                            child: Text(
-                              h.hymnNumber,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            ChineseConvertService.instance
-                                .toSimplified(h.title),
-                            style: const TextStyle(fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: TextButton(
-                            onPressed: () => Navigator.pop(context, h),
-                            child: const Text('添加'),
-                          ),
-                        );
-                      },
+                      padding: EdgeInsets.zero,
+                      itemCount: hits.length,
+                      itemBuilder: (context, index) =>
+                          _buildRow(context, hits[index]),
                     ),
             ),
             Divider(height: 1, color: AppColors.divider),
@@ -569,6 +590,88 @@ class HymnPickDialog extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 单行结果：编号 | 诗歌名称（歌名命中红色加粗）| 歌词（歌词命中主题色加粗）| 添加
+  Widget _buildRow(BuildContext context, HymnSearchHit hit) {
+    final h = hit.hymn;
+    final title = ChineseConvertService.instance.toSimplified(h.title);
+    final titleBase = TextStyle(fontSize: 13, color: AppColors.textPrimary);
+    final verseBase = TextStyle(fontSize: 12.5, color: AppColors.textSecondary);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.divider, width: 0.5),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: _numberColWidth,
+            child: Text(
+              h.hymnNumber,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 4,
+            child: hit.titleMatched
+                ? Text.rich(
+                    TextSpan(
+                      children: buildKeywordSpans(
+                          title, keyword, AppColors.danger, titleBase),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  )
+                : Text(
+                    title,
+                    style: titleBase,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 6,
+            child: hit.displayVerse.isEmpty
+                ? Text('—', style: verseBase)
+                : (hit.verseMatched
+                    ? Text.rich(
+                        TextSpan(
+                          children: buildKeywordSpans(hit.displayVerse, keyword,
+                              AppColors.primary, verseBase),
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      )
+                    : Text(
+                        hit.displayVerse,
+                        style: verseBase,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      )),
+          ),
+          SizedBox(
+            width: _addColWidth,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context, h),
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('添加'),
+            ),
+          ),
+        ],
       ),
     );
   }

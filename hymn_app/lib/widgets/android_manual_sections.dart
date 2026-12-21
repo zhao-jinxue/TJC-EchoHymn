@@ -120,6 +120,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('「诗歌列表」：全部 474 首，按编号排列。'),
         const GuideLine('「分类」：按主题分组浏览。'),
         const GuideLine('「我的歌单」：新建、改名、删除歌单，并可把诗歌加入歌单。'),
+        const GuideLine('新建或修改歌单时的搜索框：输入编号、歌名或歌词都能搜到，点「添加」加入歌单。'),
+        const GuideLine('查看歌单时：长按诗歌名称 5 秒进入排序状态，按住右侧「☰」按钮可上下拖动调整顺序（自动保存）；超过一页（35 首）的歌单不支持排序，会弹窗提示。'),
         const GuideLine('列表顶部搜索框：输入编号可定位该首，输入歌名或歌词可筛选。'),
         const GuideLine('点诗歌即开始浏览或播放；选择后列表自动收起。'),
       ],

@@ -28,10 +28,26 @@
 ///
 /// [AudioService.availableVersions] 仍是 **DB 视图**（不裁剪，供「DB 不裁剪」口径与调试使用）；
 /// 本白名单只作用于**呈现 / 切换 / 替代**这三处。
+///
+/// ## 平台口径（2026-12-21 用户定稿）
+///
+/// 白名单**只对移动端生效**：Android 遵循「人声版 = 单一音频」口径（合唱分部版不可播）。
+/// **桌面（Windows）不裁剪** —— 资源拆分时人声数据包已含**全量多声部**
+///（`四部合唱版` + `四部合唱-1~4部版`），Windows 支持多声部人声播放，
+/// 播放条 `👥` 要能选到这些版本（见 [kChoirPartWhitelistEnabled]）。
 library;
+
+import 'dart:io' show Platform;
 
 import '../app_feature.dart';
 import 'audio_complement.dart';
+
+/// 是否对「可播版本 / 替代候选」施加单声部白名单裁剪
+///
+/// - 移动端（Android / iOS）：`true` —— 人声版只用一种音频，合唱分部版不呈现；
+/// - 桌面（Windows 等）：`false` —— 保留 v1.8.0 口径「DB 版本 ∩ 文件存在」，
+///   支持多声部人声（`👥` 列出 `四部合唱版` / `四部合唱-1~4部版`）。
+bool get kChoirPartWhitelistEnabled => Platform.isAndroid || Platform.isIOS;
 
 /// 变体「设计内」的音频版本（不含缺口互补落地的文件版本）
 const Map<AudioVariant, List<String>> kBaseAudioVersions = {
@@ -66,3 +82,17 @@ Set<String> allowedAudioVersions(AudioVariant variant, String hymnNumber) {
 /// 运行期封装：读 [kAudioVariant]（运行期检测后的生效变体）
 Set<String> allowedAudioVersionsNow(String hymnNumber) =>
     allowedAudioVersions(kAudioVariant, hymnNumber);
+
+/// 纯函数：按 [enabled] 决定是否对版本列表施加白名单（便于单测）
+///
+/// - `enabled = true`（移动端）→ 只保留 [allowed] 内的版本；
+/// - `enabled = false`（桌面）→ **原样返回**（DB 版本 ∩ 文件存在由调用方负责），
+///   从而保留 `四部合唱版` / `四部合唱-1~4部版` 等多声部人声版本。
+List<String> applyChoirPartWhitelist(
+  List<String> versions,
+  Set<String> allowed, {
+  required bool enabled,
+}) {
+  if (!enabled) return versions;
+  return versions.where(allowed.contains).toList(growable: false);
+}

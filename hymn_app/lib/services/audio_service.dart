@@ -243,15 +243,20 @@ class AudioService {
   ///
   /// 2026-12-10：候选**先过变体白名单**（[allowedAudioVersionsNow]）——
   /// 设备装了全量人声音频后，替代不允许再落到 `四部合唱-N部版`（单声部伴奏）。
-  static List<String> substitutionOrder(Hymn hymn) {
+  ///
+  /// **2026-12-21（Windows 多声部修复）**：白名单只对移动端生效
+  /// （[kChoirPartWhitelistEnabled]）；桌面保留 DB 全版本，多声部人声照旧可选。
+  /// [restrictChoirParts] 供单测显式指定平台口径（缺省读运行期平台）。
+  static List<String> substitutionOrder(Hymn hymn, {bool? restrictChoirParts}) {
     final all = <String>[
       if (hymn.audioVersionList.isNotEmpty) ...hymn.audioVersionList,
       ...hymn.audioVersions.keys,
     ];
-    final allowed = allowedAudioVersionsNow(hymn.hymnNumber);
+    final restrict = restrictChoirParts ?? kChoirPartWhitelistEnabled;
+    final allowed = restrict ? allowedAudioVersionsNow(hymn.hymnNumber) : null;
     final unique = <String>[];
     for (final v in all) {
-      if (!allowed.contains(v)) continue;
+      if (allowed != null && !allowed.contains(v)) continue;
       if (!unique.contains(v)) unique.add(v);
     }
     int rank(String v) {
@@ -327,11 +332,16 @@ class AudioService {
       );
 
   /// DB 版本列表 ∩ 变体白名单（见 [allowedAudioVersionsNow]）
+  ///
+  /// 2026-12-21：白名单只对移动端生效（[kChoirPartWhitelistEnabled]）——
+  /// Windows 端不做裁剪，`四部合唱版` / `四部合唱-1~4部版` 等多声部人声照旧可播
+  /// （资源拆分时人声数据包已含全量多声部）。
   List<String> _variantScopedVersions(Hymn hymn) {
-    final allowed = allowedAudioVersionsNow(hymn.hymnNumber);
-    return availableVersions(hymn)
-        .where(allowed.contains)
-        .toList(growable: false);
+    return applyChoirPartWhitelist(
+      availableVersions(hymn),
+      allowedAudioVersionsNow(hymn.hymnNumber),
+      enabled: kChoirPartWhitelistEnabled,
+    );
   }
 
   /// 纯函数：按 [exists] 过滤版本列表（保持原顺序、不去重；便于单测）

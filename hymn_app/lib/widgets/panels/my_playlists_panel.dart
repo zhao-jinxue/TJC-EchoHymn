@@ -1,7 +1,12 @@
+import 'dart:async';
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import '../../../models/hymn.dart';
+import '../../../models/hymn_ref.dart';
 import '../../../models/playlist.dart';
+import '../../../models/playlist_sort.dart';
 import '../../../services/app_state_service.dart';
 import '../../../services/chinese_convert_service.dart';
 import '../../../services/log_service.dart';
@@ -32,21 +37,37 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
   List<Hymn> _selectedHymns = const [];
   bool _showContent = false;
 
+  /// 排序状态（2026-12-21 用户要求）：长按诗歌名称 **5 秒**进入，
+  /// 右侧出现排序按钮（拖动图标），按住可上下拖动；**只支持单页歌单**。
+  bool _sortMode = false;
+
+  /// 长按计时（按下开始计时，松手 / 滑动 / 取消即作废）
+  Timer? _sortHoldTimer;
+  Offset? _sortHoldOrigin;
+
+  /// 长按排序只在移动端启用（Android 版需求；桌面左栏交互保持原样）
+  bool get _sortEnabledPlatform => Platform.isAndroid || Platform.isIOS;
+
   List<Playlist> get _playlists => repo.getPlaylists();
   String display(String s) => ChineseConvertService.instance.toSimplified(s);
 
   @override
   void dispose() {
+    _sortHoldTimer?.cancel();
     _listScroll.dispose();
     _contentScroll.dispose();
     super.dispose();
   }
 
   /// 诗歌行渲染：编号 + 标题（来源 = 当前个人歌单）
+  ///
+  /// 2026-12-21：移动端支持「长按诗歌名称 5 秒进入排序状态」——
+  /// 这里用 [Listener] 记录按下时刻起算 5 秒，松手 / 滑动 / 取消即作废
+  /// （不会与点击播放、列表滚动冲突）。
   @override
   Widget buildHymnTile(Hymn hymn, int index, List<Hymn> contextList) {
     final isCurrent = currentHymn?.id == hymn.id;
-    return Material(
+    final tile = Material(
       color: isCurrent ? AppColors.selectedBg : AppColors.sidebarBg,
       child: InkWell(
         onTap: () => playHymn(
@@ -92,6 +113,148 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
         ),
       ),
     );
+    if (!_sortEnabledPlatform) return tile;
+    return Listener(
+      onPointerDown: (e) => _beginSortHold(e.position),
+      onPointerMove: (e) {
+        final origin = _sortHoldOrigin;
+        if (origin != null && (e.position - origin).distance > 12) {
+          _cancelSortHold(); // 滑动 = 滚动列表，不进入排序
+        }
+      },
+      onPointerUp: (_) => _cancelSortHold(),
+      onPointerCancel: (_) => _cancelSortHold(),
+      child: tile,
+    );
+  }
+
+  // ============ 长按 5 秒排序（2026-12-21） ============
+
+  void _beginSortHold(Offset origin) {
+    if (_sortMode) return;
+    _cancelSortHold();
+    _sortHoldOrigin = origin;
+    _sortHoldTimer = Timer(const Duration(milliseconds: kPlaylistSortHoldMs), () {
+      _sortHoldTimer = null;
+      _sortHoldOrigin = null;
+      if (!mounted) return;
+      _enterSortMode();
+    });
+  }
+
+  void _cancelSortHold() {
+    _sortHoldTimer?.cancel();
+    _sortHoldTimer = null;
+    _sortHoldOrigin = null;
+  }
+
+  /// 长按满 5 秒：单页歌单 → 进入排序状态；多页歌单 → 小弹窗提示不支持
+  void _enterSortMode() {
+    if (_sortMode) return;
+    final count = _selectedHymns.length;
+    if (!canSortPlaylistHymns(count)) {
+      LogService.instance.info(
+        LogTag.action,
+        '个人歌单排序：多页歌单不支持',
+        detail: '诗歌数量: $count / 单页上限: $kHymnPageSize',
+      );
+      _showSortUnsupportedDialog();
+      return;
+    }
+    setState(() => _sortMode = true);
+    LogService.instance.info(
+      LogTag.action,
+      '个人歌单进入排序状态',
+      detail: '歌单: ${_selectedPlaylist?.name}\n诗歌数量: $count',
+    );
+    _showToast('已进入排序状态：按住右侧「☰」按钮拖动调整顺序');
+  }
+
+  /// 多页歌单不支持排序的小弹窗
+  Future<void> _showSortUnsupportedDialog() async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('暂不支持排序'),
+        content: const Text('该歌单超过一页（每页 $kHymnPageSize 首），不支持长按排序。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _exitSortMode() {
+    if (!_sortMode) return;
+    setState(() => _sortMode = false);
+  }
+
+  /// 排序结果落地：更新内存列表 → 写回数据库 → 同步播放队列顺序
+  void _onReorder(int oldIndex, int newIndex) {
+    final before = _selectedHymns;
+    // 用 Flutter 3.41+ 的 `onReorderItem` 语义（newIndex 已修正为移除后的目标下标）
+    final next = reorderItemsTo(before, oldIndex, newIndex);
+    var changed = false;
+    for (var i = 0; i < next.length && i < before.length; i++) {
+      if (next[i].id != before[i].id) {
+        changed = true;
+        break;
+      }
+    }
+    if (!changed) return;
+    setState(() {
+      _selectedHymns = next;
+      _persistOrder(next);
+    });
+  }
+
+  /// 把新顺序写回 `playlist_hymn.hymns`，并在「当前播放列表就是这个歌单」时同步队列
+  void _persistOrder(List<Hymn> ordered) {
+    final pl = _selectedPlaylist;
+    if (pl == null) return;
+    final refs = <HymnRef>[
+      for (final h in ordered) MapEntry(display(h.title), h.hymnNumber),
+    ];
+    repo.updatePlaylist(pl.id, pl.name, refs);
+    final updated = _playlists.where((p) => p.id == pl.id).toList();
+    if (updated.isNotEmpty) _selectedPlaylist = updated.first;
+
+    // 同步播放上下文：当前队列正是这个歌单（旧顺序）→ 换成新顺序，保持当前曲目
+    final playing = currentHymn;
+    final active = currentPlaylist;
+    if (playing != null && active.isNotEmpty) {
+      final oldNumbers = pl.hymns.map((e) => e.value).toSet();
+      final activeNumbers = active.map((h) => h.hymnNumber).toSet();
+      final sameSet = oldNumbers.length == activeNumbers.length &&
+          oldNumbers.containsAll(activeNumbers);
+      if (sameSet) {
+        final idx = ordered.indexWhere((h) => h.id == playing.id);
+        final fallback = (currentIndex >= 0 && currentIndex < ordered.length)
+            ? currentIndex
+            : null;
+        audio.setPlaylist(ordered, startIndex: idx >= 0 ? idx : fallback);
+      }
+    }
+    LogService.instance.info(
+      LogTag.playlist,
+      '个人歌单排序已保存',
+      detail: '歌单: ${pl.name}\n新顺序: ${ordered.map((h) => h.hymnNumber).join(', ')}',
+    );
+  }
+
+  void _showToast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   /// 切歌联动：当前歌曲属于展开的个人歌单时，滚动到可视区域（避开歌单标题栏）。
@@ -124,6 +287,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
       _selectedPlaylist = sel;
       _selectedHymns = hymns;
       _showContent = true;
+      _sortMode = false;
     });
     // 延后一帧等列表重建后再滚动
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -185,6 +349,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
                             _selectedPlaylist = pl;
                             _selectedHymns = _buildPlaylistHymns(pl);
                             _showContent = true;
+                            _sortMode = false; // 换歌单：退出排序状态
                           });
                         },
                         child: Container(
@@ -268,7 +433,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
     );
   }
 
-  /// 歌单诗歌列表视图
+  /// 歌单诗歌列表视图（排序状态下改为可拖动排序列表）
   Widget _buildContent() {
     final pl = _selectedPlaylist!;
     return Column(
@@ -280,8 +445,12 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
             children: [
               IconButton(
                 icon: const Icon(Icons.arrow_back, size: 18),
-                tooltip: '返回歌单列表',
+                tooltip: _sortMode ? '完成排序' : '返回歌单列表',
                 onPressed: () {
+                  if (_sortMode) {
+                    _exitSortMode();
+                    return;
+                  }
                   LogService.instance.info(
                     LogTag.action,
                     '返回歌单列表（关闭歌单内容）',
@@ -291,7 +460,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
               ),
               Expanded(
                 child: Text(
-                  display(pl.name),
+                  _sortMode ? '排序：${display(pl.name)}' : display(pl.name),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -305,21 +474,104 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
                 style: TextStyle(
                     fontSize: 11, color: AppColors.textTertiary),
               ),
+              if (_sortMode)
+                TextButton(
+                  onPressed: _exitSortMode,
+                  child: const Text('完成'),
+                ),
             ],
           ),
         ),
         Divider(height: 1, color: AppColors.divider),
+        if (_sortMode)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Text(
+              '按住右侧「☰」拖动可上下调整顺序，顺序自动保存',
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary),
+            ),
+          ),
         Expanded(
           child: _selectedHymns.isEmpty
               ? const _EmptyHint(text: '暂无诗歌')
-              : ListView.builder(
-                  controller: _contentScroll,
-                  itemCount: _selectedHymns.length,
-                  itemBuilder: (context, index) => buildHymnTile(
-                      _selectedHymns[index], index, _selectedHymns),
-                ),
+              : (_sortMode
+                  ? _buildSortList()
+                  : ListView.builder(
+                      controller: _contentScroll,
+                      itemCount: _selectedHymns.length,
+                      itemBuilder: (context, index) => buildHymnTile(
+                          _selectedHymns[index], index, _selectedHymns),
+                    )),
         ),
       ],
+    );
+  }
+
+  /// 排序状态下的可拖动列表：右侧出现排序按钮（按住即可上下拖动）
+  Widget _buildSortList() {
+    return ReorderableListView.builder(
+      // 默认拖动把手只在桌面/长按整行触发 —— 这里统一用**右侧固定按钮**
+      // （[ReorderableDragStartListener]）作为唯一的拖动入口。
+      buildDefaultDragHandles: false,
+      padding: EdgeInsets.zero,
+      itemCount: _selectedHymns.length,
+      onReorderItem: _onReorder,
+      itemBuilder: (context, index) {
+        final hymn = _selectedHymns[index];
+        final isCurrent = currentHymn?.id == hymn.id;
+        return Material(
+          key: ValueKey('playlist-sort-${hymn.id}'),
+          color: isCurrent ? AppColors.selectedBg : AppColors.sidebarBg,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(
+                  width: 3,
+                  color: isCurrent ? AppColors.primary : Colors.transparent,
+                ),
+              ),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  child: Text(
+                    hymn.hymnNumber,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          isCurrent ? AppColors.primary : AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    display(hymn.title),
+                    style: TextStyle(
+                        fontSize: 13, color: AppColors.textPrimary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ReorderableDragStartListener(
+                  index: index,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 6),
+                    child: Icon(
+                      Icons.drag_handle,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                      semanticLabel: '拖动排序',
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -357,6 +609,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
         _selectedPlaylist = null;
         _selectedHymns = const [];
         _showContent = false;
+        _sortMode = false;
       });
     }
   }
@@ -376,6 +629,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
     );
     if (result == 'save') {
       setState(() {
+        _sortMode = false; // 编辑后成员可能变化：退出排序状态重新判定
         // 若正在展示该歌单内容，刷新选中歌单
         if (_selectedPlaylist?.id == pl.id) {
           final updated = _playlists.where((p) => p.id == pl.id).toList();
@@ -397,6 +651,7 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
           _selectedPlaylist = null;
           _selectedHymns = const [];
           _showContent = false;
+          _sortMode = false;
         }
       });
     }

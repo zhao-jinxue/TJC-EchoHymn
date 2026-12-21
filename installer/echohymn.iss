@@ -452,6 +452,82 @@ begin
   end;
 end;
 
+{ ── 升级安装：清理旧程序文件（2026-12-21 用户要求）──
+  背景：用户反馈「不卸载旧版本直接安装新版，Windows 启动异常」。
+  `ExtractArchive` 只会覆盖同名条目 —— 旧版本残留的程序文件（旧 `data\flutter_assets`、
+  旧 dll、已移除的资源）会留在安装目录里与新版混在一起，导致启动异常。
+  这里在释放新载荷**之前**清掉安装目录里的程序文件，只保留用户数据：
+    · `state.json`、`logs\`（使用设置与日志）
+    · `data\tjc_hymn.db`（个人歌单数据库；另有备份/还原双保险）
+    · `data\Hymn_Downloads\`、`data\pack_manifests\`（老版本装在安装目录的素材与清单）
+    · `unins000.exe` / `unins000.dat`（Inno 卸载器，不能删）
+  效果 = 等价于「卸载旧版 + 安装新版」，但用户数据一字不动、无需手工卸载。 }
+
+function EhKeepTopEntry(const Name: String): Boolean;
+var N: String;
+begin
+  N := LowerCase(Name);
+  Result := (N = 'state.json') or (N = 'logs') or (N = 'data')
+    or (N = 'unins000.exe') or (N = 'unins000.dat');
+end;
+
+function EhKeepDataEntry(const Name: String): Boolean;
+var N: String;
+begin
+  N := LowerCase(Name);
+  Result := (N = 'tjc_hymn.db') or (N = 'hymn_downloads')
+    or (N = 'pack_manifests');
+end;
+
+{ 清理安装目录 data 子目录里的**程序资产**（flutter_assets / icudtl.dat 等），保留用户数据 }
+procedure EhCleanDataDir(const DataDir: String);
+var
+  SR: TFindRec;
+  P: String;
+begin
+  if not FindFirst(AddBackslash(DataDir) + '*', SR) then Exit;
+  try
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') and
+         (not EhKeepDataEntry(SR.Name)) then
+      begin
+        P := AddBackslash(DataDir) + SR.Name;
+        if (SR.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          DelTree(P, True, True, True)
+        else
+          DeleteFile(P);
+      end;
+    until not FindNext(SR);
+  finally
+    FindClose(SR);
+  end;
+end;
+
+{ 清理安装目录里的旧**程序文件**（保留用户数据，见上方说明） }
+procedure EhCleanProgramFiles(const App: String);
+var
+  SR: TFindRec;
+  P: String;
+begin
+  if not FindFirst(AddBackslash(App) + '*', SR) then Exit;
+  try
+    repeat
+      if (SR.Name <> '.') and (SR.Name <> '..') and
+         (not EhKeepTopEntry(SR.Name)) then
+      begin
+        P := AddBackslash(App) + SR.Name;
+        if (SR.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+          DelTree(P, True, True, True)
+        else
+          DeleteFile(P);
+      end;
+    until not FindNext(SR);
+  finally
+    FindClose(SR);
+  end;
+  EhCleanDataDir(AddBackslash(App) + 'data');
+end;
+
 procedure InitializeWizard;
 var
   T: TNewStaticText;
@@ -571,6 +647,11 @@ begin
     DbPath := ExpandConstant('{app}\data\tjc_hymn.db');
     if FileExists(DbPath) then
       ForceCopy(DbPath, ExpandConstant('{tmp}\user_db_keep.bak'));
+    { 2026-12-21：覆盖升级前清理旧程序文件（保留用户数据：state.json / logs /
+      tjc_hymn.db / Hymn_Downloads / pack_manifests / 卸载器）——
+      等价于「卸载旧版 + 安装新版」，避免旧文件残留导致启动异常。 }
+    if DirExists(ExpandConstant('{app}')) then
+      EhCleanProgramFiles(ExpandConstant('{app}'));
   end
   else if CurStep = ssPostInstall then
   begin

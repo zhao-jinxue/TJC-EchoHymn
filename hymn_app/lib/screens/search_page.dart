@@ -114,37 +114,21 @@ class _SearchPageState extends State<SearchPage> with WidgetsBindingObserver {
       return;
     }
 
-    // 纯数字 → 编号定位（§3.1.6：编号走定位，语义对齐 Windows §5.4）
-    final asNumber = int.tryParse(kw);
-    if (asNumber != null) {
-      final exact = <HymnSearchHit>[];
-      for (final h in widget.hymns) {
-        if (h.hymnNumber == kw) {
-          exact.add(HymnSearchHit(
-            hymn: h,
-            titleMatched: true,
-            verseMatched: false,
-            displayVerse: h.verses.isNotEmpty ? h.verses.first : '',
-          ));
-          break;
-        }
-      }
-      setState(() {
-        _keyword = kw;
-        _hits = exact;
-      });
-      LogService.instance.info(LogTag.action, '搜索（编号定位）',
-          detail: '编号「$kw」→ ${_hits.length} 条');
-      return;
-    }
-
-    final hits = HymnSearchService.search(widget.hymns, kw);
+    // 2026-12-21：统一走 [HymnSearchService.searchAll]（与歌单编辑器搜索同一口径）——
+    // 纯数字 → 编号定位（§3.1.6，语义对齐 Windows §5.4）；其它 → 歌名 + 歌词模糊搜索。
+    final asNumber = int.tryParse(kw) != null;
+    final hits = HymnSearchService.searchAll(widget.hymns, kw);
     setState(() {
       _keyword = kw;
       _hits = hits;
     });
-    LogService.instance
-        .info(LogTag.action, '搜索', detail: '关键字「$kw」→ ${hits.length} 条');
+    if (asNumber) {
+      LogService.instance.info(LogTag.action, '搜索（编号定位）',
+          detail: '编号「$kw」→ ${hits.length} 条');
+    } else {
+      LogService.instance
+          .info(LogTag.action, '搜索', detail: '关键字「$kw」→ ${hits.length} 条');
+    }
   }
 
   /// 关键字高亮（歌名/歌词共用）：命中段着色加粗，其余用默认次级色

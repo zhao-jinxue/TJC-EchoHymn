@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/hymn.dart';
+import '../../../models/playlist_sort.dart' show kHymnPageSize;
 import '../../../services/app_state_service.dart';
 import '../../../services/chinese_convert_service.dart';
 import '../../../services/hymn_search_service.dart';
@@ -34,7 +35,8 @@ class HymnListPanel extends LeftPanel {
 }
 
 class _HymnListPanelState extends LeftPanelState<HymnListPanel> {
-  static const int _pageSize = 35;
+  /// 分页口径（35 首/页）——与「个人歌单排序是否可用（单页）」共用同一常量
+  static const int _pageSize = kHymnPageSize;
   final ScrollController _scroll = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
 
