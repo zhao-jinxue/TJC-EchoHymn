@@ -31,3 +31,11 @@ cd ..; git log --oneline -2                          # b70d933 / cd2214b
 | 11 | 「1-469和弦.pdf」→「和弦歌词」显示模式（去水印 + 裁白边），Windows + Android + 手册 | ✅（模拟器实测待补） | `tools/build_chord_images.py`（480 张，`472 + 8×2`；395/396 原 PDF 缺页）、DB `chord_png_path/chord_png2_path`、`DisplayMode.chord`（`hymn_display.dart`）、`chords-all.zip`（kind=chords）、`android_manual_sections.dart` / `user_manual_dialog.dart`、`tools/build_installer.ps1` / `echohymn.iss` / `build_android_installer.ps1` |
 
 > 状态记号：✅ 已完成并验证 ／ ⬜ 待做 ／ ⚠️ 部分完成或需真机复核。
+
+## C. 发版（v1.9.22）
+
+- tag：`v1.9.22` / `android-v1.9.22-phone` → `cd2dd90`（本地；未推送远端）
+- Android installer：`installer/output/android/EchoHymn-v1.9.22.apk` + 6 数据包（含 `chords-all.zip`）
+- Windows installer：`installer/output/windows/EchoHymn_Setup_v1.9.22.exe` + 6 数据包
+- 上一版 installer（v1.9.20）已按流程删除；`verify_installer.ps1` 需提权后跑一次
+

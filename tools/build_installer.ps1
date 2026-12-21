@@ -160,7 +160,7 @@ $sums | Set-Content (Join-Path $OutDir "SHA256SUMS.txt") -Encoding ASCII
 $sizeMB = [math]::Round((Get-Item $SetupExe).Length / 1MB, 1)
 Write-Host ""
 Write-Host "══════════════════════════════════════════"
-Write-Host " 安装包构建完成（主体 + 5 个数据包）"
+Write-Host " 安装包构建完成（主体 + $($PackNames.Count) 个数据包）"
 Write-Host "  安装包: $SetupExe（$sizeMB MB）"
 Write-Host "  数据包: $($PackNames.Count) 个，合计 $([math]::Round($PackBytes/1GB,2)) GB（同目录分发的 zip）"
 Write-Host "  分发时 6 个文件须置于同一目录（另附 SHA256SUMS.txt）"
