@@ -180,6 +180,12 @@ class _HymnDisplayState extends State<HymnDisplay> {
       // 曲谱：**一页一节**（节内按整小节折行，2026-10-27 定型）
       return _jianpu.stanzaCount > 1 ? _jianpu.stanzaCount : 1;
     }
+    if (_mode == DisplayMode.chord) {
+      // 和弦谱（2026-12-21）：1 页，或占 2 页的诗歌为 2 页
+      return (hymn.chordPngPath.isNotEmpty && hymn.chordPng2Path.isNotEmpty)
+          ? 2
+          : 1;
+    }
     return hymn.lyricPages.length;
   }
 
@@ -262,6 +268,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
           : '';
       LogService.instance
           .info(LogTag.action, '曲谱翻到第 ${next + 1}/$pages 页$bar');
+    } else if (_mode == DisplayMode.chord) {
+      LogService.instance.info(
+        LogTag.action,
+        delta > 0 ? '和弦谱翻到第 ${next + 1}/$pages 页' : '和弦谱翻到上一页（第 ${next + 1}/$pages 页）',
+      );
     } else {
       LogService.instance.info(
         LogTag.action,
