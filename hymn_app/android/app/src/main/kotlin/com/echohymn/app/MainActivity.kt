@@ -425,6 +425,8 @@ class MainActivity : AudioServiceActivity() {
         val number = Regex("^([0-9]+(_b)?)_").find(name)?.groupValues?.get(1) ?: return false
         return when (kind) {
             "scores" -> ext == "png" && (name.contains("简谱") || name.contains("五线谱"))
+            // 2026-12-21：和弦谱（`<编号>_和弦.png`，少数诗歌第 2 页 `_和弦_2.png`）
+            "chords" -> ext == "png" && name.contains("和弦")
             // 钢琴版 = 鋼琴版 ∪ `249` 的人聲版替代音源 ∪ png（不含其它）
             "piano" -> ext != "png" &&
                 (name.contains("鋼琴版") ||
@@ -435,7 +437,7 @@ class MainActivity : AudioServiceActivity() {
                     (name.contains("鋼琴版") && number in VOCAL_PIANO_FALLBACK))
             // auto = scores ∪ piano ∪ vocal（并集；替代音源已被各自的规则覆盖）
             KIND_AUTO -> if (ext == "png") {
-                name.contains("简谱") || name.contains("五线谱")
+                name.contains("简谱") || name.contains("五线谱") || name.contains("和弦")
             } else {
                 name.contains("鋼琴版") || name.contains("人聲版") || name.contains("合唱")
             }
@@ -447,7 +449,7 @@ class MainActivity : AudioServiceActivity() {
     private fun manifestKind(text: String): String {
         return try {
             val k = JSONObject(text).optString("kind")
-            if (k in setOf("scores", "piano", "vocal")) k else ""
+            if (k in setOf("scores", "piano", "vocal", "chords")) k else ""
         } catch (_: Exception) {
             ""
         }
@@ -649,8 +651,12 @@ class MainActivity : AudioServiceActivity() {
         if (name.isEmpty()) return null
         val ext = name.substringAfterLast('.', "").lowercase()
         return when {
-            ext == "png" ->
-                if (name.contains("简谱") || name.contains("五线谱")) "scores" else null
+            ext == "png" -> when {
+                // 2026-12-21：和弦谱（`<编号>_和弦.png` / `_和弦_2.png`）
+                name.contains("和弦") -> "chords"
+                name.contains("简谱") || name.contains("五线谱") -> "scores"
+                else -> null
+            }
             ext in setOf("m4a", "mp3") -> when {
                 name.contains("鋼琴版") -> "piano"
                 name.contains("人聲版") || name.contains("合唱") -> "vocal"
@@ -713,6 +719,8 @@ class MainActivity : AudioServiceActivity() {
             "scores" to (948 to "扫描图"),
             "piano" to (474 to "钢琴音频"),
             "vocal" to (658 to "人声音频"),
+            // 2026-12-21：和弦谱（472 首 × 1 页 + 8 首第 2 页 = 480 张）
+            "chords" to (480 to "和弦谱"),
         )
 
         /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */
