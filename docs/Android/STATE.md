@@ -232,6 +232,10 @@
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
 - **版本**：`pubspec 1.9.21+22`（2026-12-21，未打 tag）；上一版 1.9.20+21（2026-12-12 封板）；tag **`v1.9.20`** + **`android-v1.9.20-phone`**（指向 `04a5895`——
   素材自检按「数据包 kind」归类（不再虚报钢琴缺 1 / 人声缺 9）+ 结果四行格式；含 v1.9.19 全部内容）
+- **release 主体（2026-12-21 v1.9.21，commit `b70d933`）**：
+  `release/android/echohymn_android_20261221-221617_b70d933/EchoHymn-full-v1.9.21-b70d933.apk`（**54.4 MB**）
+  + 同 commit 桌面产物 `release/windows/echohymn_win_20261221-221605_b70d933/`；**installer 未重出**（等打 tag
+  `v1.9.21` / `android-v1.9.21-phone` 后跑 `tools/build_installer.ps1` 与 `tools/build_android_installer.ps1`）
 - **release 主体（2026-12-12 v1.9.20）**：`release/android/echohymn_android_20261212-221518_04a5895/EchoHymn-full-v1.9.20-04a5895.apk`
   —— **54.3 MB**（程序 + 数据库，无素材）；同一 commit 的桌面产物
   `release/windows/echohymn_win_20261212-221505_04a5895/`（含 `data/Hymn_Downloads`）
