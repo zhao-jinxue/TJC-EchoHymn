@@ -28,8 +28,10 @@ class DbBootstrap {
   ///
   /// v2（2026-12-21）：新增 `chord_png_path` / `chord_png2_path`（和弦谱图片路径）列。
   /// v3（2026-12-21）：和弦谱改为**每首一张**（2 页上下拼图）→ `chord_png2_path` 恒 NULL。
+  /// v4（2026-12-22）：以「简谱 PDF 印刷标题」为准修正 37 首标题 + 18 个素材目录改名（第 135 首
+  /// `為甚麼忙` → `為什麼忙?` 等）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 3;
+  static const int assetVersion = 4;
 
   static const String _versionFileName = 'db_version.txt';
 
