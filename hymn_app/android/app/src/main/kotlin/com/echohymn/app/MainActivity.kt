@@ -719,8 +719,8 @@ class MainActivity : AudioServiceActivity() {
             "scores" to (948 to "扫描图"),
             "piano" to (474 to "钢琴音频"),
             "vocal" to (658 to "人声音频"),
-            // 2026-12-21：和弦谱（472 首 × 1 页 + 8 首第 2 页 = 480 张）
-            "chords" to (480 to "和弦谱"),
+            // 2026-12-21：和弦谱（每首 **1 张**：8 首占 2 页的已上下拼成一张 → 472 张）
+            "chords" to (472 to "和弦谱"),
         )
 
         /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */

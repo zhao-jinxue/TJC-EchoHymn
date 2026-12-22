@@ -11,8 +11,9 @@
 
 ## 产物
 
-- `data/Hymn_Downloads/<目录>/<编号>_和弦.png`（第 1 页）、`<编号>_和弦_2.png`（第 2 页，若有）
-- `data/tjc_hymn.db`：新增列 `chord_png_path` / `chord_png2_path` 并回填（相对路径，`/` 分隔）
+- `data/Hymn_Downloads/<目录>/<编号>_和弦.png` —— **每首一张**（占 2 页的诗歌：两页**上下拼成一张**，
+  页间留 48px 白，与 `317_简谱.png` 的「两页一图」同法）
+- `data/tjc_hymn.db`：列 `chord_png_path` 回填（`chord_png2_path` 保留列但恒 NULL，兼容旧库/旧脚本）
 
 ## 用法
 
@@ -31,6 +32,7 @@ import sys
 from PIL import Image
 
 PAD = 24  # 裁白边后保留的留白（像素）
+STITCH_GAP = 48  # 2 页诗歌上下拼接时的页间留白（像素）
 WHITE = 245  # 灰度 >= 此值视为白
 
 
@@ -434,26 +436,43 @@ def main():
         con.execute('ALTER TABLE tjc_hymn ADD COLUMN chord_png2_path TEXT')
     con.execute('UPDATE tjc_hymn SET chord_png_path = NULL, chord_png2_path = NULL')
 
+    # 清掉旧口径的「第 2 页独立图片」（`<编号>_和弦_2.png` 等）—— 现改为上下拼成一张
+    for dp, _dn, fn in os.walk(os.path.join(args.src_root, 'Hymn_Downloads')):
+        for f in fn:
+            if re.match(r'^.+_和弦_\d+\.png$', f):
+                try:
+                    os.remove(os.path.join(dp, f))
+                except OSError:
+                    pass
+
     written = 0
     for idx, pages in per_hymn.items():
         h = hymns[idx]
         if not h['folder']:
             print('WARN 无目录，跳过 #%s' % h['num'])
             continue
-        paths = []
-        for k, (page_no, _note, _sc) in enumerate(sorted(pages), 1):
-            im = Image.open(os.path.join(pages_dir, '%04d.png' % page_no))
-            im = bbox_trim(im)
-            suffix = '_和弦.png' if k == 1 else '_和弦_%d.png' % k
-            rel = '%s/%s%s' % (h['folder'], h['num'], suffix)
-            dst = os.path.join(args.src_root, rel.replace('/', os.sep))
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            im.save(dst, optimize=True)
-            paths.append(rel)
-            written += 1
-        con.execute('UPDATE tjc_hymn SET chord_png_path = ?, chord_png2_path = ? WHERE id = ?',
-                    (paths[0] if paths else None,
-                     paths[1] if len(paths) > 1 else None, h['id']))
+        ims = [bbox_trim(Image.open(os.path.join(pages_dir, '%04d.png' % p[0])))
+               for p in sorted(pages)]
+        if len(ims) == 1:
+            out_im = ims[0]
+        else:
+            # 2026-12-21（用户要求）：2 页诗歌**上下拼成一张图**（与 317_简谱.png 同法），
+            # App 端不再有翻页操作（最多少一次误触/状态不同步的新缺陷面）
+            w = max(i.size[0] for i in ims)
+            hgt = sum(i.size[1] for i in ims) + STITCH_GAP * (len(ims) - 1)
+            out_im = Image.new('L', (w, hgt), 255)
+            y = 0
+            for im in ims:
+                out_im.paste(im, ((w - im.size[0]) // 2, y))
+                y += im.size[1] + STITCH_GAP
+        rel = '%s/%s_和弦.png' % (h['folder'], h['num'])
+        dst = os.path.join(args.src_root, rel.replace('/', os.sep))
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        out_im.save(dst, optimize=True)
+        written += 1
+        # chord_png2_path 恒 NULL（列保留兼容，App 不再读取）
+        con.execute('UPDATE tjc_hymn SET chord_png_path = ?, chord_png2_path = NULL WHERE id = ?',
+                    (rel, h['id']))
     con.commit()
     con.close()
     print('written images:', written)

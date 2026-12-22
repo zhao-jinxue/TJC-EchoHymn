@@ -181,10 +181,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
       return _jianpu.stanzaCount > 1 ? _jianpu.stanzaCount : 1;
     }
     if (_mode == DisplayMode.chord) {
-      // 和弦谱（2026-12-21）：1 页，或占 2 页的诗歌为 2 页
-      return (hymn.chordPngPath.isNotEmpty && hymn.chordPng2Path.isNotEmpty)
-          ? 2
-          : 1;
+      // 和弦谱（2026-12-21）：**恒为 1 页** —— 占两页的诗歌在构建图片时已上下拼成一张，
+      // 无翻页操作（也避免自动翻页在两页间来回切）。
+      return 1;
     }
     return hymn.lyricPages.length;
   }
@@ -268,11 +267,6 @@ class _HymnDisplayState extends State<HymnDisplay> {
           : '';
       LogService.instance
           .info(LogTag.action, '曲谱翻到第 ${next + 1}/$pages 页$bar');
-    } else if (_mode == DisplayMode.chord) {
-      LogService.instance.info(
-        LogTag.action,
-        delta > 0 ? '和弦谱翻到第 ${next + 1}/$pages 页' : '和弦谱翻到上一页（第 ${next + 1}/$pages 页）',
-      );
     } else {
       LogService.instance.info(
         LogTag.action,
@@ -699,33 +693,14 @@ class _HymnDisplayState extends State<HymnDisplay> {
 
   /// 「和弦谱」：和弦标记 + 简谱数字 + 歌词的印刷页图片（2026-12-21）
   ///
-  /// 少数诗歌占 **2 页**（[Hymn.chordPng2Path] 非空）→ 顶部工具行出现翻页条
-  ///（与歌词/曲谱共用 `_page`，切模式时 `_setMode` 会归零）。
+  /// **每首一张**：占 2 页的诗歌在构建图片时已**上下拼成一张**（同 `317_简谱.png` 的做法）→
+  /// 这里没有翻页条、也不参与自动翻页（`_pageCount` 恒返回 1）。
   Widget _buildChord(Hymn hymn) {
-    final paths = <String>[
-      if (hymn.chordPngPath.isNotEmpty) hymn.chordPngPath,
-      if (hymn.chordPng2Path.isNotEmpty) hymn.chordPng2Path,
-    ];
-    if (paths.isEmpty) {
+    if (hymn.chordPngPath.isEmpty) {
       return const FallbackView(message: '暂无和弦谱');
     }
-    if (paths.length == 1) {
-      return _buildScore(paths.first, isEmpty: '暂无和弦谱');
-    }
-    final total = paths.length;
-    final cur = _page.clamp(0, total - 1);
-    return Container(
-      color: AppColors.lyricsBg,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildContentToolbar(pageCount: total, unitLabel: '页'),
-          Expanded(child: _buildScore(paths[cur], isEmpty: '暂无和弦谱')),
-        ],
-      ),
-    );
+    return _buildScore(hymn.chordPngPath, isEmpty: '暂无和弦谱');
   }
-
   /// 「曲谱」：**一页一节 + 节内按整小节折行**（单声部主旋律 + 该节歌词行）
   ///
   /// 数据源 `jianpu_*` 三表（列 = 拍点）；**无网格数据时回退**该首简谱扫描图
@@ -1135,10 +1110,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
   Widget _buildContentToolbar({
     int? pageCount,
     bool showLyricScale = false,
-    String? unitLabel,
   }) {
     final nav = (pageCount != null && pageCount > 1)
-        ? _buildPageNav(pageCount, compact: true, unitLabel: unitLabel)
+        ? _buildPageNav(pageCount, compact: true)
         : null;
     return Container(
       height: _contentToolbarHeight,
@@ -1160,10 +1134,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
   ///
   /// 2026-12-06：不再是底部浮层，改为**放入内容区顶部工具行**（左端）；
   /// 胶囊自带歌词区底色，放在工具行里不需要再为「压字」做背景处理。
-  Widget _buildPageNav(int total,
-      {bool byBar = false, bool compact = false, String? unitLabel}) {
+  Widget _buildPageNav(int total, {bool byBar = false, bool compact = false}) {
     final current = _page.clamp(0, total - 1);
-    final unit = unitLabel ?? (byBar ? '页' : '节');
+    final unit = byBar ? '页' : '节';
     final barText = (byBar && _pagination != null && !_pagination!.isEmpty)
         ? '（${_pagination!.pages[current].barRangeLabel}）'
         : '';

@@ -1,9 +1,18 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.22 · 音频响度归一化 −15 LUFS + 和弦歌词显示模式（chords 数据包）+ 6 数据包 installer）** ｜ **分支**：`main` ｜ **封板**：tag **`v1.9.22`** / **`android-v1.9.22-phone`**（指向 `cd2dd90`）
+**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.23 · 和弦双页上下拼成一张 + 去翻页）** ｜ **分支**：`main` ｜ **封板**：tag **`v1.9.23`** / **`android-v1.9.23-phone`**（待打）
 
 ## 当前
 
+- **2026-12-21（第三轮）和弦双页改「上下拼成一张」+ 去掉翻页（v1.9.23）**：用户反馈「2 页 = 2 张图 + 翻页条」
+  不合适，要求照 `317_简谱.png`（2 页 PDF → 1 张长图）拼成一张、**不要翻页**（避免引入新 bug）、手册删翻页描述。
+  改动：`tools/build_chord_images.py`（`STITCH_GAP=48` 竖向拼接，每首只出 `<编号>_和弦.png`；清理旧 `_和弦_2.png`）、
+  `hymn_display.dart`（`_buildChord` 单图直出、`_pageCount(chord)=1` 顺带关掉自动翻页、删和弦翻页日志、
+  回退 `unitLabel`）、`hymn.dart`（去掉 `chordPng2Path`）、`MainActivity.CATEGORY_META` chords **480 → 472**、
+  手册两端「和弦」段删翻页（Windows 缩放说明改 Ctrl+滚轮 / 滚轮）、`DbBootstrap.assetVersion` 2 → **3**、
+  DB（`chord_png2_path` 全 NULL）+ 472 个 `checksums.json` + `chords-all.zip`（**472 条** / 22.4 MB）。
+  验证：`flutter analyze` 0 / `flutter test` **166/166**；`317_和弦.png` = 1654×4050 单张（目视两页拼接+页间留白）；
+  `chords-all.zip` 472 条。**v1.9.22 的「2 页翻页」口径作废**（v1.9.22 tag/installer 已被 v1.9.23 取代）
 - **2026-12-21（第二轮）音频响度归一化 + 和弦歌词模式（8~11 / v1.9.22）**：
   **8/9/10 同一根因**——`ffmpeg ebur128` 实测 1259 个音频 **−27.6 ~ −10.0 LUFS（中位 −16.3，跨度 17.6 dB）**
   （`1_鋼琴版.m4a` −23.4 LUFS / 峰值 −7.3），播放器 `setVolume` 上限 1.0 无法在播放端放大 →

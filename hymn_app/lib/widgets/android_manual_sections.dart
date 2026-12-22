@@ -56,7 +56,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
         const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
-        const GuideLine('和弦：和弦标记 + 简谱数字 + 歌词的图片；同样可缩放拖动、双击复位；占两页的诗歌顶部有翻页条。'),
+        const GuideLine('和弦：和弦标记 + 简谱数字 + 歌词的图片（两页的诗歌已拼成一张）；同样可缩放拖动、双击复位。'),
       ],
     );
 

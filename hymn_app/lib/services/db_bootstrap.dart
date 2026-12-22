@@ -27,8 +27,9 @@ class DbBootstrap {
   /// 资产库版本戳（更新数据库 → 重新打包前 +1）
   ///
   /// v2（2026-12-21）：新增 `chord_png_path` / `chord_png2_path`（和弦谱图片路径）列。
+  /// v3（2026-12-21）：和弦谱改为**每首一张**（2 页上下拼图）→ `chord_png2_path` 恒 NULL。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 2;
+  static const int assetVersion = 3;
 
   static const String _versionFileName = 'db_version.txt';
 

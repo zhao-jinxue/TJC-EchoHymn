@@ -74,7 +74,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File E:\EchoHymn\tools\build_installer.
 > **2026-12-11 多数据包改造（当前形态）**：素材不再打成一个加密 7z，而是**6 个明文 zip 数据包**
 > （与 Android 共用 `installer/output/android` 下的同一套产物）：
 > `scores-all`（948）/ `piano-0-237` / `piano-238-474`（各 237）/ `vocal-part1` / `vocal-part2`（人声全量 658）/
-> `chords-all`（**2026-12-21 新增**：和弦谱 480 张，去「試行本」水印 + 裁白边）。
+> `chords-all`（**2026-12-21 新增**：和弦谱 **472 张**（每首 1 张；占 2 页的 8 首已**上下拼成一张**，
+> 同 `317_简谱.png` 做法，App 端无翻页），去「試行本」水印 + 裁白边）。
 > **2026-12-21 响度归一化**：全部可播放音频已按 EBU R128 归一化到 **−15 LUFS / 真峰值 ≤ −1 dBFS**
 >（`tools/normalize_audio_loudness.py`，1199 个文件重编码；默认音量与网易云等主流播放器一致、
 > 曲目间不再忽大忽小）。因音频重编码，piano / vocal 两包体积变大（~2.80 GB → ~3.9 GB 合计）。

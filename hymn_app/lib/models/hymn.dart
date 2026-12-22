@@ -17,9 +17,9 @@ class Hymn {
 
   /// 「和弦谱」图片（2026-12-21：来源 `data/1-469和弦.pdf`，已去「試行本」水印 + 裁白边）
   ///
-  /// 第 1 页在 [chordPngPath]，少数占 2 页的诗歌第 2 页在 [chordPng2Path]（空串 = 无第 2 页）。
+  /// **每首一张**：占 2 页的诗歌在构建图片时已上下拼成一张（无翻页）；空串 = 该首没有和弦谱
+  ///（原 PDF 缺第 395 / 396 首）。DB 列 `chord_png2_path` 保留但恒 NULL（旧库兼容，不在模型里读）。
   final String chordPngPath;
-  final String chordPng2Path;
   final Map<String, String> audioVersions; // 版本名 → 文件路径
   final List<String> audioVersionList;
 
@@ -45,7 +45,6 @@ class Hymn {
     required this.staffPngPath,
     required this.numberedPngPath,
     this.chordPngPath = '',
-    this.chordPng2Path = '',
     required this.audioVersions,
     required this.audioVersionList,
     this.chorus = '',
@@ -143,7 +142,6 @@ class Hymn {
       staffPngPath: str('staff_png_path'),
       numberedPngPath: str('numbered_png_path'),
       chordPngPath: str('chord_png_path'),
-      chordPng2Path: str('chord_png2_path'),
       audioVersions: parseAudioVersions(str('audio_versions')),
       audioVersionList: parseVersionList(str('audio_version_list')),
       chorus: str('chorus').trim(),

@@ -28,7 +28,7 @@ cd ..; git log --oneline -2                          # b70d933 / cd2214b
 | 8 | 音频整体偏小（最大音量只有网易云一半）：提升默认音量；车载蓝牙再提高一档 | ✅（数据已重编码） | `tools/normalize_audio_loudness.py`：1199 文件重编码到 **−15 LUFS / 峰值 ≤ −1 dBFS**；复测抽 24 个 **−15.8~−15.0 LUFS**；(`1_鋼琴版` −23.4 → −17.1 是因为随后改为 +alimiter 重跑：现为 −15) |
 | 9 | 车载蓝牙「忽大忽小」：响度/音轨优化 | ✅ | 同上（全库响度跨度 17.6 dB → ≤ 0.8 dB）；`tools/refresh_checksums.py` + `build_android_media_packs.py --kind all` 重出 6 包 |
 | 10 | 曲目间默认音量差异是否存在 + 能否修复 | ✅ 存在，已修 | 实测 1259 个音频 **−27.6 ~ −10.0 LUFS（中位 −16.3，跨度 17.6 dB）** → 归一化后 ≤ 0.8 dB |
-| 11 | 「1-469和弦.pdf」→「和弦歌词」显示模式（去水印 + 裁白边），Windows + Android + 手册 | ✅（模拟器实测待补） | `tools/build_chord_images.py`（480 张，`472 + 8×2`；395/396 原 PDF 缺页）、DB `chord_png_path/chord_png2_path`、`DisplayMode.chord`（`hymn_display.dart`）、`chords-all.zip`（kind=chords）、`android_manual_sections.dart` / `user_manual_dialog.dart`、`tools/build_installer.ps1` / `echohymn.iss` / `build_android_installer.ps1` |
+| 11 | 「1-469和弦.pdf」→「和弦歌词」显示模式（去水印 + 裁白边），Windows + Android + 手册 | ✅（模拟器实测待补） | `tools/build_chord_images.py`（**每首 1 张 = 472 张**；占 2 页的 8 首**上下拼成一张**、App 无翻页；395/396 原 PDF 缺页）、DB `chord_png_path/chord_png2_path`、`DisplayMode.chord`（`hymn_display.dart`）、`chords-all.zip`（kind=chords）、`android_manual_sections.dart` / `user_manual_dialog.dart`、`tools/build_installer.ps1` / `echohymn.iss` / `build_android_installer.ps1` |
 
 > 状态记号：✅ 已完成并验证 ／ ⬜ 待做 ／ ⚠️ 部分完成或需真机复核。
 
