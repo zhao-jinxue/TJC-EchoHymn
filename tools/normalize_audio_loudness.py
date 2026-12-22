@@ -11,10 +11,12 @@
 ## 做法
 
 - 测量：`ffmpeg -af ebur128=peak=true` 取 Integrated LUFS（I）与 True Peak（Peak）；
-- 计算：`gain = min(target − I, tp − Peak)`（目标 [target] LUFS，真峰值上限 [tp] dBFS）；
-  - 若 gain > 0 且峰值会超限 → 先按峰值允许的增益放大，再由 `alimiter` 削峰（−1 dBFS），
-    这样**提升默认音量**的同时不削波；
-- 落地：`ffmpeg -af volume=<gain>dB[,alimiter]` 重新编码（m4a→AAC 192k / mp3→LAME 192k），
+- 计算：`gain = min(target − I, max_gain)`（目标 [target] LUFS = −15，单文件上限 [max_gain] = +12 dB）；
+- 施加：`-af volume=<gain>dB[,alimiter=limit=0.891:level=disabled:attack=5:release=50]`
+  - 需要提升时（gain > +0.05 dB）串联 `alimiter`（上限 −1 dBFS）：把峰值压住**不削波**，
+    平均响度仍能补到目标（纯按峰值限增益会让 838 个文件只能停在 −18~−22 LUFS，故改用限幅器）；
+  - 需要衰减时只做 `volume=<gain>dB`（负增益无需限幅）；
+- 落地：重新编码（m4a→AAC 192k `+faststart` / mp3→LAME 192k），保留元数据；
   原文件先移到备份目录（默认 `_shots/audio_orig/`），失败自动回滚该文件。
 
 ## 用法
