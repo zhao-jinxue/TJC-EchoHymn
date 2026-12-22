@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.23 · 和弦双页上下拼成一张 + 去翻页）** ｜ **分支**：`main` ｜ **封板**：tag **`v1.9.23`** / **`android-v1.9.23-phone`**（待打）
+**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.23 · 和弦双页上下拼成一张 + 去翻页）** ｜ **分支**：`main` ｜ **封板**：tag **`v1.9.23`** / **`android-v1.9.23-phone`**（指向 `9f297e5`）
 
 ## 当前
 
@@ -257,18 +257,25 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.22+23`（2026-12-21 封板）；tag **`v1.9.22`** + **`android-v1.9.22-phone`**（指向 `cd2dd90`——
-  音频响度归一化 + 和弦歌词模式 + chords 数据包）；上一版 1.9.21+22（tag 未打）
+- **版本**：`pubspec 1.9.23+24`（2026-12-21 封板）；tag **`v1.9.23`** + **`android-v1.9.23-phone`**（指向 `9f297e5`——
+  和弦两页上下拼成一张 + 去翻页）；上一版 1.9.22+23（tag `v1.9.22` → `cd2dd90`，其「2 页翻页」口径已作废）
+- **release 主体（2026-12-21 v1.9.23，commit `9f297e5`）**：
+  `release/android/echohymn_android_20261222-205809_9f297e5/EchoHymn-full-v1.9.23-9f297e5.apk`（**54.7 MB**）
+  + 同 commit 桌面产物 `release/windows/echohymn_win_20261222-205800_9f297e5/`
+- **installer（Android，2026-12-21 v1.9.23）**：`installer/output/android/` —— `EchoHymn-v1.9.23.apk`
+  （SHA256 `ab48b8fc79b38db85e98938b6054160d011a1f03d4c30137ecd62346d61d6ab7`）+ 6 个数据包
+  （`chords-all.zip` 现 **472 张**，SHA256 `96a87f96fdc16744c040e5ba224d9fe65fc8309a551316f2dd11b65d0cac4a4a`）
+  + `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.22.apk` 已删除
+- **Windows installer（2026-12-21 v1.9.23，6 数据包）**：`installer/output/windows/` ——
+  `EchoHymn_Setup_v1.9.23.exe`（**89.1 MB**，SHA256 `ee1e2e4ce84d88a225527c37244a82dcb4c7329a1d636a7afde6a0abc4cb55c0`）
+  + 6 个数据包（与 Android 同字节）+ `SHA256SUMS.txt`；旧 `EchoHymn_Setup_v1.9.22.exe` 已删除
 - **release 主体（2026-12-21 v1.9.22，commit `cd2dd90`）**：
   `release/android/echohymn_android_20261221-231904_cd2dd90/EchoHymn-full-v1.9.22-cd2dd90.apk`（**54.4 MB**）
   + 同 commit 桌面产物 `release/windows/echohymn_win_20261221-231852_cd2dd90/`
-- **installer（Android，2026-12-21 v1.9.22）**：`installer/output/android/` —— `EchoHymn-v1.9.22.apk`
-  （**54.4 MB**，SHA256 `656ce426159fb03a6562493feab512ae857aab0d03023434da44b96070fde59a`）+ **6 个数据包**
-  （`scores-all` / `piano-0-237` / `piano-238-474` / `vocal-part1` / `vocal-part2` / `chords-all`）+ `SHA256SUMS.txt`
-  + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.20.apk` 已按流程删除
-- **Windows installer（2026-12-21 v1.9.22，6 数据包）**：`installer/output/windows/` ——
-  `EchoHymn_Setup_v1.9.22.exe`（**89.1 MB**，SHA256 `14346FCAC439F49D2CE65AB08902305E870DC4B294AF59B7EE14589F7236A076`）
-  + 6 个数据包（与 Android 侧同字节）+ `SHA256SUMS.txt`；旧 `EchoHymn_Setup_v1.9.20.exe` 已删除
+- **installer（Android，2026-12-21 v1.9.22）**：**已被 v1.9.23 取代并删除**（`EchoHymn-v1.9.22.apk` 已删；
+  其「2 页翻页」口径作废；版本记录仅留档）
+- **Windows installer（2026-12-21 v1.9.22，6 数据包）**：**已被 v1.9.23 取代并删除**
+  （`EchoHymn_Setup_v1.9.22.exe` 已删；留档 SHA256 `14346FCA…6A076`）
 - **版本历史**：`pubspec 1.9.21+22`（2026-12-21，未打 tag）；1.9.20+21（2026-12-12 封板）；tag **`v1.9.20`** +
   **`android-v1.9.20-phone`**（指向 `04a5895`——素材自检按「数据包 kind」归类（不再虚报钢琴缺 1 / 人声缺 9）+
   结果四行格式；含 v1.9.19 全部内容）

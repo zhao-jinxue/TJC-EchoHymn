@@ -32,10 +32,11 @@ cd ..; git log --oneline -2                          # b70d933 / cd2214b
 
 > 状态记号：✅ 已完成并验证 ／ ⬜ 待做 ／ ⚠️ 部分完成或需真机复核。
 
-## C. 发版（v1.9.22）
+## C. 发版（v1.9.23，取代 v1.9.22）
 
-- tag：`v1.9.22` / `android-v1.9.22-phone` → `cd2dd90`（本地；未推送远端）
-- Android installer：`installer/output/android/EchoHymn-v1.9.22.apk` + 6 数据包（含 `chords-all.zip`）
-- Windows installer：`installer/output/windows/EchoHymn_Setup_v1.9.22.exe` + 6 数据包
-- 上一版 installer（v1.9.20）已按流程删除；`verify_installer.ps1` 需提权后跑一次
-
+- tag：`v1.9.23` / `android-v1.9.23-phone` → `9f297e5`（本地；未推送远端）
+- Android installer：`installer/output/android/EchoHymn-v1.9.23.apk`（SHA256 `ab48b8fc…d6ab7`）+ 6 数据包
+  （`chords-all.zip` = **472 张**，SHA256 `96a87f96…4a4a`）
+- Windows installer：`installer/output/windows/EchoHymn_Setup_v1.9.23.exe`（89.1 MB，SHA256 `ee1e2e4c…b55c0`）+ 6 数据包
+- v1.9.22 installer（`EchoHymn-v1.9.22.apk` / `EchoHymn_Setup_v1.9.22.exe`）已按流程删除；其「2 页翻页」口径作废
+- `verify_installer.ps1` 需提权后跑一次
