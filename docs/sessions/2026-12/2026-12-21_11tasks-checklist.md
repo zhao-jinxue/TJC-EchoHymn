@@ -40,3 +40,12 @@ cd ..; git log --oneline -2                          # b70d933 / cd2214b
 - Windows installer：`installer/output/windows/EchoHymn_Setup_v1.9.23.exe`（89.1 MB，SHA256 `ee1e2e4c…b55c0`）+ 6 数据包
 - v1.9.22 installer（`EchoHymn-v1.9.22.apk` / `EchoHymn_Setup_v1.9.22.exe`）已按流程删除；其「2 页翻页」口径作废
 - `verify_installer.ps1` 需提权后跑一次
+
+## D. 发版（v2.0.0，取代 v1.9.23）
+
+- tag：`v2.0.0` / `android-v2.0.0-phone` → `8b0e3fa`（已推送 origin）
+- 版本号说明：此前 `1.9.x` 只递增 patch（无 major/minor 规则）；v2.0.0 起按功能里程碑升级
+- Android installer：`installer/output/android/EchoHymn-v2.0.0.apk`（54.7 MB，SHA256 `687291fa…7aff7e`）+ 6 数据包
+  （按新目录名重出；scores `8B7C5F4B…` / piano `FE70E028…`、`F3052EDF…` / vocal `0B7B350D…`、`3185471A…` / chords `B0F27259…`）
+- Windows installer：`installer/output/windows/EchoHymn_Setup_v2.0.0.exe`（89.1 MB，SHA256 `fc7ece86…934510d`）+ 6 数据包
+- v1.9.23 installer 已按流程删除；`verify_installer.ps1` 需提权后跑一次

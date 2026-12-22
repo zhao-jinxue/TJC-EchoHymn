@@ -1,9 +1,20 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-21 ｜ **阶段**：**M5 发布（v1.9.23 · 和弦双页上下拼成一张 + 去翻页）** ｜ **分支**：`main` ｜ **封板**：tag **`v1.9.23`** / **`android-v1.9.23-phone`**（指向 `9f297e5`）
+**更新**：2026-12-22 ｜ **阶段**：**M5 发布（v2.0.0 · 以简谱 PDF 印刷标题为准修正 37 首标题 + 18 个素材目录 + DB）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.0.0`** / **`android-v2.0.0-phone`**（指向 `8b0e3fa`）
 
 ## 当前
 
+- **2026-12-22 以「简谱 PDF 印刷标题」为准修正标题/目录/DB（v2.0.0）**：用户发现第 135 首 DB/目录写
+  「為甚麼忙」而 PDF 印「為什麼忙?」（爬虫抓的源站 title 错）。全量扫描 474 首的 `*_简谱.pdf` 第 1 页印刷标题
+  → **37 首标题修正**（17 首用字错：135 甚→什、209 我必當見主面→我必當面見主、316 主→王、335 我真希奇→
+  真希奇,我主的慈愛、347 靈磐→磐石、353 十字架→十架下、458 那裡→哪裡?、401 功夫→工夫、425 我屬我主→我屬我王、
+  你→祢 系列、274_b 福音要傳遍→福音要遍傳；余为标点/空格按 PDF 对齐）+ **18 个素材目录改名**
+  （`138_135為甚麼忙` → `138_135為什麼忙` 等；目录名沿用去标点、`(甲)`→`甲` 约定）。
+  工具 `tools/fix_hymn_titles_from_pdf.py`（dry-run 默认 / `--apply`）：改目录 + `tjc_hymn.title` + 所有 `*_path`
+  + `audio_versions` 前缀 + `hymn_category.hymns` 简体标题。验证：重扫 `titles to fix: 0 / folder renames: 0`；
+  DB 引用文件存在性 `missing=0`；`verify_hymn_media_coverage.py` **474/474**；`flutter analyze` 0 / `flutter test` **166/166**。
+  配套：`DbBootstrap.assetVersion` 3 → **4**；6 个数据包按新路径全部重出；**版本升到 2.0.0+25**（用户问「为何一直在 1.9
+  叠加」→ 此前无 major/minor 规则只递增 patch；本轮按功能里程碑升 2.0.0），tag `v2.0.0` / `android-v2.0.0-phone`
 - **2026-12-21（第三轮）和弦双页改「上下拼成一张」+ 去掉翻页（v1.9.23）**：用户反馈「2 页 = 2 张图 + 翻页条」
   不合适，要求照 `317_简谱.png`（2 页 PDF → 1 张长图）拼成一张、**不要翻页**（避免引入新 bug）、手册删翻页描述。
   改动：`tools/build_chord_images.py`（`STITCH_GAP=48` 竖向拼接，每首只出 `<编号>_和弦.png`；清理旧 `_和弦_2.png`）、
@@ -257,18 +268,24 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 1.9.23+24`（2026-12-21 封板）；tag **`v1.9.23`** + **`android-v1.9.23-phone`**（指向 `9f297e5`——
+- **版本**：`pubspec 2.0.0+25`（2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+  以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
+- **release 主体（2026-12-22 v2.0.0，commit `8b0e3fa`）**：
+  `release/android/echohymn_android_20261222-214531_8b0e3fa/EchoHymn-full-v2.0.0-8b0e3fa.apk`（**54.7 MB**）
+  + 同 commit 桌面产物 `release/windows/echohymn_win_20261222-214521_8b0e3fa/`
+- **installer（Android，2026-12-22 v2.0.0）**：`installer/output/android/` —— `EchoHymn-v2.0.0.apk`
+  （SHA256 `687291faa98c2922d990ee102a04d2e4298133c069688f2aca15c342b27aff7e`）+ 6 个数据包（按新目录名重出；
+  scores `8B7C5F4B…`, piano-0-237 `FE70E028…`, piano-238-474 `F3052EDF…`, vocal-part1 `0B7B350D…`,
+  vocal-part2 `3185471A…`, chords-all `B0F27259…`）+ `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.23.apk` 已删除
+- **Windows installer（2026-12-22 v2.0.0，6 数据包）**：`installer/output/windows/` ——
+  `EchoHymn_Setup_v2.0.0.exe`（**89.1 MB**，SHA256 `fc7ece86e715b8baef3ab2423d94c990c5fa5d2b446bff8bfd8c40f62934510d`）
+  + 6 个数据包（与 Android 同字节）+ `SHA256SUMS.txt`；旧 `EchoHymn_Setup_v1.9.23.exe` 已删除
+- **v1.9.23 installer**：已被 v2.0.0 取代并删除（留档 SHA256 `ab48b8fc…` / `ee1e2e4c…`）
+- **版本历史（v1.9.23）**：`pubspec 1.9.23+24`（2026-12-21 封板）；tag **`v1.9.23`** + **`android-v1.9.23-phone`**（指向 `9f297e5`——
   和弦两页上下拼成一张 + 去翻页）；上一版 1.9.22+23（tag `v1.9.22` → `cd2dd90`，其「2 页翻页」口径已作废）
 - **release 主体（2026-12-21 v1.9.23，commit `9f297e5`）**：
   `release/android/echohymn_android_20261222-205809_9f297e5/EchoHymn-full-v1.9.23-9f297e5.apk`（**54.7 MB**）
   + 同 commit 桌面产物 `release/windows/echohymn_win_20261222-205800_9f297e5/`
-- **installer（Android，2026-12-21 v1.9.23）**：`installer/output/android/` —— `EchoHymn-v1.9.23.apk`
-  （SHA256 `ab48b8fc79b38db85e98938b6054160d011a1f03d4c30137ecd62346d61d6ab7`）+ 6 个数据包
-  （`chords-all.zip` 现 **472 张**，SHA256 `96a87f96fdc16744c040e5ba224d9fe65fc8309a551316f2dd11b65d0cac4a4a`）
-  + `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v1.9.22.apk` 已删除
-- **Windows installer（2026-12-21 v1.9.23，6 数据包）**：`installer/output/windows/` ——
-  `EchoHymn_Setup_v1.9.23.exe`（**89.1 MB**，SHA256 `ee1e2e4ce84d88a225527c37244a82dcb4c7329a1d636a7afde6a0abc4cb55c0`）
-  + 6 个数据包（与 Android 同字节）+ `SHA256SUMS.txt`；旧 `EchoHymn_Setup_v1.9.22.exe` 已删除
 - **release 主体（2026-12-21 v1.9.22，commit `cd2dd90`）**：
   `release/android/echohymn_android_20261221-231904_cd2dd90/EchoHymn-full-v1.9.22-cd2dd90.apk`（**54.4 MB**）
   + 同 commit 桌面产物 `release/windows/echohymn_win_20261221-231852_cd2dd90/`
