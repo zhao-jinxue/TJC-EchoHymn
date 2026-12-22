@@ -287,7 +287,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 | --- | --- | --- | --- |
 | `HymnListPanel` | `panels/hymn_list_panel.dart` | 全部诗歌分页（每页 35 首）+ 搜索定位 | 编号搜索=两次回车（定位→播放）；中文搜索=弹窗为准，双击播放 |
 | `DefaultPlaylistsPanel` | `panels/default_playlists_panel.dart` | 分类树 → 二级目录 → 诗歌列表 | 播放来源 = `sourceSubcategory` |
-| `MyPlaylistsPanel` | `panels/my_playlists_panel.dart` | 歌单列表（增删改）+ 歌单诗歌列表 | 播放来源 = `sourcePlaylistName`；编辑后同步播放上下文 |
+| `MyPlaylistsPanel` | `panels/my_playlists_panel.dart` | 歌单列表（增删改）+ 歌单诗歌列表 | 播放来源 = `sourcePlaylistName`；编辑后同步播放上下文；**长按诗歌行 5 秒进入排序状态**（单页 ≤ 35 首，右侧「☰」把手拖动、自动落库；多页弹「暂不支持排序」；Windows / Android 共用，2026-12-23 两侧同步） |
 
 #### 弹窗与视图组件
 

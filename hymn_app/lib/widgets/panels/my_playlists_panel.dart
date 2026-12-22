@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
@@ -39,14 +38,14 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
 
   /// 排序状态（2026-12-21 用户要求）：长按诗歌名称 **5 秒**进入，
   /// 右侧出现排序按钮（拖动图标），按住可上下拖动；**只支持单页歌单**。
+  ///
+  /// 2026-12-23：**Windows 版同步启用**（用户要求与 Android 同一交互）——
+  /// 两端共用本面板，不再按平台门控；桌面用鼠标左键按住 5 秒进入。
   bool _sortMode = false;
 
   /// 长按计时（按下开始计时，松手 / 滑动 / 取消即作废）
   Timer? _sortHoldTimer;
   Offset? _sortHoldOrigin;
-
-  /// 长按排序只在移动端启用（Android 版需求；桌面左栏交互保持原样）
-  bool get _sortEnabledPlatform => Platform.isAndroid || Platform.isIOS;
 
   List<Playlist> get _playlists => repo.getPlaylists();
   String display(String s) => ChineseConvertService.instance.toSimplified(s);
@@ -61,9 +60,10 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
 
   /// 诗歌行渲染：编号 + 标题（来源 = 当前个人歌单）
   ///
-  /// 2026-12-21：移动端支持「长按诗歌名称 5 秒进入排序状态」——
+  /// 2026-12-21：支持「长按诗歌名称 5 秒进入排序状态」——
   /// 这里用 [Listener] 记录按下时刻起算 5 秒，松手 / 滑动 / 取消即作废
   /// （不会与点击播放、列表滚动冲突）。
+  /// 2026-12-23：Windows 同步（鼠标左键按住同样是 pointer 事件，无需分支）。
   @override
   Widget buildHymnTile(Hymn hymn, int index, List<Hymn> contextList) {
     final isCurrent = currentHymn?.id == hymn.id;
@@ -113,7 +113,6 @@ class _MyPlaylistsPanelState extends LeftPanelState<MyPlaylistsPanel> {
         ),
       ),
     );
-    if (!_sortEnabledPlatform) return tile;
     return Listener(
       onPointerDown: (e) => _beginSortHold(e.position),
       onPointerMove: (e) {

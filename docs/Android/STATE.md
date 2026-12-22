@@ -1,9 +1,18 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-22 ｜ **阶段**：**M5 发布（v2.0.0 · 以简谱 PDF 印刷标题为准修正 37 首标题 + 18 个素材目录 + DB）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.0.0`** / **`android-v2.0.0-phone`**（指向 `8b0e3fa`）
+**更新**：2026-12-23 ｜ **阶段**：**M5 发布（v2.0.0 · 以简谱 PDF 印刷标题为准修正 37 首标题 + 18 个素材目录 + DB）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.0.0`** / **`android-v2.0.0-phone`**（指向 `8b0e3fa`）
 
 ## 当前
 
+- **2026-12-23 个人歌单「长按 5 秒排序」同步到 Windows（两端共用代码，v2.0.1）**：
+  Android 版 2026-12-21 的排序模式在 `MyPlaylistsPanel` 里有一处平台门控
+  （`_sortEnabledPlatform = Android || iOS`）导致 Windows 走不到 → **去掉该门控**
+  （`hymn_app/lib/widgets/panels/my_playlists_panel.dart`，并删 `dart:io` 依赖）；
+  交互与 Android 完全一致（鼠标左键按住 5 秒进排序态 → 右侧「☰」拖动 → 自动落库并同步播放队列；
+  单页 ≤ 35 首、多页弹「暂不支持排序」；门槛/搬动逻辑仍为共用纯函数 `models/playlist_sort.dart`）。
+  手册：Windows 侧 `user_manual_dialog.dart`「左侧栏（三个栏目）」增补该条（Android 手册 2026-12-21 已有）；
+  文档：`docs/Windows/UI_CONFIRMATION.md` §5.30 + §2 左栏行、`docs/Windows/CODE_REFERENCE.md` 面板表。
+  验证：`flutter analyze` 0 / `flutter test` 166/166；Windows release 构建见会话日志。
 - **2026-12-22 以「简谱 PDF 印刷标题」为准修正标题/目录/DB（v2.0.0）**：用户发现第 135 首 DB/目录写
   「為甚麼忙」而 PDF 印「為什麼忙?」（爬虫抓的源站 title 错）。全量扫描 474 首的 `*_简谱.pdf` 第 1 页印刷标题
   → **37 首标题修正**（17 首用字错：135 甚→什、209 我必當見主面→我必當面見主、316 主→王、335 我真希奇→
@@ -268,7 +277,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.0.0+25`（2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.0.1+26`（2026-12-23 个人歌单长按排序同步 Windows；上一版 `2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
 - **release 主体（2026-12-22 v2.0.0，commit `8b0e3fa`）**：
   `release/android/echohymn_android_20261222-214531_8b0e3fa/EchoHymn-full-v2.0.0-8b0e3fa.apk`（**54.7 MB**）
