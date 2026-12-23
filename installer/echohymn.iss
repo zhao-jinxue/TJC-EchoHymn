@@ -720,10 +720,19 @@ begin
       end;
     end;
 
-    { 升级安装：还原用户数据库（覆盖刚释放的出厂库） }
+    { 升级安装：还原用户数据库（旧库 → 覆盖刚释放的出厂库）。 }
     BakPath := ExpandConstant('{tmp}\user_db_keep.bak');
     if FileExists(BakPath) then
-      ForceCopy(BakPath, ExpandConstant('{app}\data\tjc_hymn.db'));
+    begin
+      { 2026-12-23：还原旧库**之前**先把出厂库另存一份 `tjc_hymn.release.db`。
+        旧库是上一版的数据（缺新列 / 旧标题 / 旧素材路径），整份还原后新数据就再也
+        到不了用户手上；改由应用启动时把出厂库的**内容表**并进用户库（`playlist_hymn`
+        个人歌单一字不动），成功后自删该副本。见 lib/services/desktop_db_sync.dart。 }
+      DbPath := ExpandConstant('{app}\data\tjc_hymn.db');
+      if FileExists(DbPath) then
+        ForceCopy(DbPath, ExpandConstant('{app}\data\tjc_hymn.release.db'));
+      ForceCopy(BakPath, DbPath);
+    end;
   end;
 end;
 

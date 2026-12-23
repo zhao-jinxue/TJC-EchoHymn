@@ -221,10 +221,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
   }
 
   /// 有效总时长（秒）：优先播放器上报，回退数据库 audio_durations
+  ///
+  /// 回退时**先取实际取文件的版本**（[AudioService.currentFileVersion]）——
+  /// 与 [_introSeconds] 同口径；缺口互补曲目（呈现 `人聲版`、实际播 `四部合唱版`）
+  /// 才不会拿「呈现版本」的时长（可能没有记录 → 落到别的版本的时长，与真实音频对不上）。
   double? _effectiveDuration(Hymn hymn) {
     final pd = _playerDur.inMilliseconds / 1000.0;
     if (pd > 5) return pd;
-    return hymn.durationOf(widget.audio.currentAudioVersion) ??
+    return hymn.durationOf(widget.audio.currentFileVersion) ??
+        hymn.durationOf(widget.audio.currentAudioVersion) ??
         (hymn.audioDurations.isEmpty
             ? null
             : hymn.audioDurations.values.first);

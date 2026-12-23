@@ -79,6 +79,9 @@ def decode(path, ffmpeg):
 
 def frame_feats(x):
     """返回 (rms_db, flat_1k_4k) —— 每帧一项。"""
+    if len(x) < W:
+        # 极短音频（< 64 ms，脏数据 / 截断文件）：补零到一帧，避免切片越界
+        x = np.pad(x, (0, W - len(x)))
     n = 1 + max(0, (len(x) - W) // H)
     idx = np.arange(W)[None, :] + H * np.arange(n)[:, None]
     fr = x[idx]
@@ -112,7 +115,7 @@ def detect_file(path, ffmpeg, thresh=None):
     if thresh is None:
         thresh = min(THRESH, max(0.02, (p50 * p90) ** 0.5))
     vocal = (flat > thresh) & act
-    k = int(round(WIN_S * fps))
+    k = round(WIN_S * fps)
     if len(vocal) > k:
         dens = np.convolve(vocal.astype(np.float32),
                            np.ones(k, dtype=np.float32) / k, mode='valid')
@@ -121,7 +124,7 @@ def detect_file(path, ffmpeg, thresh=None):
     intro = 0.0
     for i in range(len(dens)):
         if dens[i] >= 0.5:
-            j = min(len(dens) - 1, i + int(round(NEED_S * fps)))
+            j = min(len(dens) - 1, i + round(NEED_S * fps))
             if dens[j] >= 0.45:
                 intro = (i + k / 2) / fps
                 break
@@ -232,7 +235,7 @@ def cmd_debug(args, ffmpeg):
         vocal = (flat > thr) & act
         print('\n=== %s  dur=%.1f  检测前奏=%.1f s  vocal_frac=%.2f  floor=%.1f dB'
               % (os.path.basename(p), dur, intro, vf, floor))
-        step = int(round(1.0 * fps))
+        step = round(1.0 * fps)
         span = args.span
         print('   时间   人声帧占比  dB')
         for i in range(0, min(len(vocal), int(span * fps)), step):

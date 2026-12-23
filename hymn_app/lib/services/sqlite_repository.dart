@@ -10,6 +10,7 @@ import '../models/jianpu_grid.dart';
 import '../models/playlist.dart';
 import 'app_paths.dart';
 import 'db_bootstrap.dart';
+import 'desktop_db_sync.dart';
 import 'log_service.dart';
 import 'media_bootstrap.dart';
 
@@ -59,6 +60,10 @@ class SqliteRepository {
     // 移动端：先把打包进 APK 的内置库（474 首）装到应用私有目录；
     // 桌面端为 no-op（直接用安装目录 data/tjc_hymn.db）。见 DbBootstrap。
     await DbBootstrap.ensureDatabase();
+    // 桌面端：升级安装后把安装包随带的出厂库内容并进用户库（**保留个人歌单**）——
+    // 否则覆盖升级会一直沿用旧库，新列（audio_intros 等）与新数据永不生效。
+    // 移动端 no-op（那条路走 DbBootstrap 整库重拷 + 歌单快照回写）。见 DesktopDbSync。
+    DesktopDbSync.tryApply();
     // 移动端：再装内置音频样本（12 首，按变体裁剪）；桌面端 no-op。见 MediaBootstrap。
     await MediaBootstrap.ensureSamples();
     final path = AppPaths.databasePath ?? '';

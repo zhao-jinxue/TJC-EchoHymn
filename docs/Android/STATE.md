@@ -4,6 +4,20 @@
 
 ## 当前
 
+- **2026-12-23（七）代码审查 +「覆盖升级不换库」修复（v2.0.7）**：用户要求逐模块查「多次改动叠加的隐藏
+  问题」。**P1（真 bug）**：`installer/echohymn.iss` 的覆盖升级是「备份旧库 → 解包新库 → **还原旧库**」→
+  出厂库被旧库整份覆盖；实测本机已装 v2.0.5 的库只有 **31 列（无 `audio_intros`）** → 装 v2.0.6 后
+  仍是旧库 → 前奏功能恒退化（同理 v2.0.0 的标题/目录改名、v1.9.x 的 `chord_png_path` 对老用户一直没生效）。
+  修法：iss 在还原旧库**前**把出厂库另存 `data\tjc_hymn.release.db`；新增
+  `lib/services/desktop_db_sync.dart`（`SqliteRepository.open()` 调 `tryApply()`）把出厂库的**内容表**
+  （`tjc_hymn` / `hymn_category` / `jianpu_score` / `jianpu_row` / `jianpu_cell`）事务内
+  `DROP+CREATE+INSERT`（含索引重建）覆盖进用户库、**`playlist_hymn` 永不触碰**，成功删副本、失败留副本
+  下次重试、同步前留 `tjc_hymn.db.preSync.bak`。**P2**：`_effectiveDuration` 回退按「呈现版本」查时长
+  与 `_introSeconds`（实际文件版本）口径不一 → 改 `currentFileVersion` 优先。**P3**：
+  `detect_audio_intro.py` 短文件切片越界 + 3 处 ruff `RUF046`。
+  验证：`flutter analyze` 0 / `flutter test` **185/185**（+5：`desktop_db_sync_test`）＋**真实旧库端到端**
+  （v2.0.5 31 列库 + 出厂 32 列库 → 同步后 32 列 / 474 首 / 321703 格 / 索引重建 / 个人歌单保留）；
+  `verify_hymn_media_coverage.py` 474/474。文档：`docs/Windows/INSTALLER.md`、`CODE_REFERENCE.md`。
 - **2026-12-23（六）人声版前奏检测 + 歌词自动翻页扣前奏（v2.0.6）**：用户反馈「人声版音频有前奏
   （如第 11 首）→ 自动翻页**第一节提前翻页**」，要求先定「能否区分纯乐器前奏」再全量检测入库并改算法。
   **判据（确定性信号处理，无模型依赖）**：ffmpeg 解码 16 kHz 单声道 → 逐帧（64 ms / 20 ms）算

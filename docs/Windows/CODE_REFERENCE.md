@@ -186,6 +186,19 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 - **不变量**：桌面**向上查找只认「含 `tjc_hymn.db` 的 `data/`」**；发布包目录（`echohymn_win_*`）**禁止向上查找**。
 - **相关**：`SqliteRepository.open()`、`AudioService`。
 
+#### `DesktopDbSync`（`lib/services/desktop_db_sync.dart`）
+
+- **职责**：桌面端**升级安装后**把随包出厂库（`data\tjc_hymn.release.db`）的**内容表**覆盖进用户库，
+  解决「覆盖升级还原旧库 → 新列 / 新数据永不生效」。
+- **关键成员**：`tryApply({dbPathOverride})`（启动时调用，幂等）、
+  `applyFileSync({userDbPath, releaseDbPath})`（纯文件级、可单测）、`contentTables`
+  = `tjc_hymn / hymn_category / jianpu_score / jianpu_row / jianpu_cell`。
+- **不变量**：**`playlist_hymn`（个人歌单）永不触碰**；事务内逐表 `DROP + CREATE + INSERT`
+  并重建索引，失败整体回滚；成功后删除出厂副本，失败保留副本下次重试；同步前留存
+  `tjc_hymn.db.preSync.bak`。用户库缺失 → 直接用出厂副本顶替。
+- **相关**：`SqliteRepository.open()`（调用点）、`DbBootstrap`（移动端等价机制）、
+  `installer/echohymn.iss`（放置出厂副本）。
+
 #### `AppStateService` / `AppState`（`lib/services/app_state_service.dart`）
 
 - **职责**：`state.json` 持久化（便携：与 `echo_hymn.exe` 同级）。
@@ -204,7 +217,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 #### `AudioService`（`lib/services/audio_service.dart`）
 
 - **职责**：封装 `audioplayers`；管理播放列表、当前歌曲、音量/静音、系统音量双向同步。
-- **关键成员**：`instance`（全局引用）、`statusStream/positionStream/durationStream`、`volumeNotifier/mutedNotifier`（**UI 与快捷键共用的唯一数据源**）、`playlist/currentIndex/currentHymn`、`playHymn/loadHymn/setPlaylist/playAt/togglePlayPause/playNext/playPrev/seek/setVolume/changeVolume/toggleMute/loadSystemVolume`。
+- **关键成员**：`instance`（全局引用）、`statusStream/positionStream/durationStream`、`volumeNotifier/mutedNotifier`（**UI 与快捷键共用的唯一数据源**）、`playlist/currentIndex/currentHymn`、`currentAudioVersion`（呈现版本）/ `currentFileVersion`（**实际取文件的 DB 键**，缺口互补时才不同）、`playHymn/loadHymn/setPlaylist/playAt/togglePlayPause/playNext/playPrev/seek/setVolume/changeVolume/toggleMute/loadSystemVolume`。
 - **播放模型**：用 `DeviceFileSource(path)` 直传路径（规避中文路径 URI 编码）；`_volume` 即**系统音量**，播放器增益恒 `1.0`（防 v² 双重衰减）。
 - **不变量**：`_currentIndex` 应落在 `[0, _playlist.length)`；`_actualAudioVersion`（实际播放）与 `_currentAudioVersion`（用户记忆）分离，**降级不覆盖记忆**。
 - **并发**：`playAt` 250ms 防抖；流订阅在 `dispose` 取消。
@@ -231,7 +244,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 
 | 类 | 文件 | 职责 / 关键点 |
 | --- | --- | --- |
-| `Hymn` | `models/hymn.dart` | 诗歌实体（对应 `tjc_hymn`）；`lyricPages` 把「节 + 副歌」组织成翻页单位；`parseAudioVersions/Durations` 容错解析 JSON |
+| `Hymn` | `models/hymn.dart` | 诗歌实体（对应 `tjc_hymn`）；`lyricPages` 把「节 + 副歌」组织成翻页单位；`parseAudioVersions/Durations` 容错解析 JSON；`audioIntros` / `introOf(版本)` = 人声版**前奏秒数**（`tjc_hymn.audio_intros`，供自动翻页扣前奏） |
 | `LyricPage` | `models/hymn.dart` | 一页歌词 = 一节正歌 + 副歌；`lineCount`/`maxDisplayWidth` 供「铺满自适应字号」 |
 | `HymnCategory` | `models/hymn_category.dart` | 分类（`hymn_category`）；`hymns` 为 `[{标题:编号}]` |
 | `HymnRef` | `models/hymn_ref.dart` | 歌单成员 `typedef MapEntry<String,String>`；`hymnRefNumber` 归一化编号为字符串 |

@@ -27,6 +27,18 @@
 > `unins000.exe/.dat`；随后再释放新载荷（`ssPostInstall`）并还原数据库。
 > 效果 = **等价于「卸载旧版 + 安装新版」**，但个人歌单 / 设置 / 已解压素材一字不动、无需手工卸载。
 
+> **2026-12-23 升级后数据库内容同步（修「新数据到不了老用户」）**：
+> 覆盖升级时「备份旧库 → 解包新库 → 还原旧库」会让**出厂库被旧库整份覆盖** →
+> 数据库侧的更新（新列 `audio_intros` / `chord_png_path`、按简谱 PDF 修正的标题、
+> 改名后的素材路径…）对升级用户**静默失效**（老库 31 列，新库 32 列）。
+> 现在：还原旧库**之前**先把刚解包的出厂库另存为 `data\tjc_hymn.release.db`；
+> 应用启动（`SqliteRepository.open()` → `DesktopDbSync.tryApply()`）把出厂库的
+> **内容表**（`tjc_hymn` / `hymn_category` / `jianpu_score` / `jianpu_row` / `jianpu_cell`）
+> 整体覆盖进用户库，**`playlist_hymn`（个人歌单）一字不动**，成功后自删副本；
+> 同步失败则保留副本、下次启动重试（以旧库继续工作，不阻塞启动）。
+> 同步前还会把用户库整份留存为 `tjc_hymn.db.preSync.bak`。
+> 全新安装 / Android（走 `DbBootstrap` 整库重拷 + 歌单快照）不受影响。
+
 ### 静默安装（管理员/批量部署）
 
 ```
