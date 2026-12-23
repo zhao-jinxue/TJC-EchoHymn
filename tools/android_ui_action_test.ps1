@@ -16,7 +16,7 @@
       · lite  —— 无素材（无播放条 / 无模式行 / 28dp 浏览条）
       · piano —— 需已导入 piano + scores（J01 导入驱动见 `-ImportZip`）
       · vocal —— 需已导入 vocal（形态专项用例见 `vocal_ui_action_test_cases.md`）
-      · full  —— 需已导入 piano + vocal（+ scores）；通知链 / 双音源切换 / 版本栏恒定双按钮
+      · full  —— 需已导入 piano + vocal（+ scores）；通知链 / 双音源切换 / 版本栏单按钮（任意尺寸）
     某条用例在当轮不适用（如 E02/E03 需要扫描图包）会记为 `N/A` 并写明原因。
 
     dump 口径（2026-12-01 修正）：
@@ -2884,9 +2884,10 @@ function Case_L02 {
 }
 
 function Case_L03 {
-    # full 形态总览（2026-12-05 工单 0；2026-12-23 版本栏口径改为**全尺寸恒定双按钮**）：
+    # full 形态总览（2026-12-05 工单 0；2026-12-23 版本栏口径＝**任意尺寸都只有一个音频类型按钮**）：
     # full 与 piano/vocal 的核心差异项，一次断言完。
-    #   ① 版本栏「钢琴 / 人声」双按钮（原 <380dp 合并单按钮分支已移除，见 N01/N02）
+    #   ① 版本栏左组 = 单个音频类型按钮（显示当前版本「钢琴版 / 人声版」，点按循环切换；
+    #      2026-12-23 用户口径：不出现「钢琴 / 人声」双按钮）
     #   ② 播放条完整：播放 / 暂停 + 上一首 / 下一首 + 进度 SeekBar + 两个时间节点
     #   ③ 任何形态都不出现「曲谱」
     #   ④ 能力检测同一行 钢琴=true / 人声=true（full 的判定依据）
@@ -2897,8 +2898,10 @@ function Case_L03 {
     $form = Get-AudioForm
     Check ($form -eq 'full') "运行期形态 = full（实测 $(if ($form) { $form } else { '（日志未取到）' })）"
     $si = Get-ScreenInfo
-    Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
-        "版本栏出现「钢琴 / 人声」双按钮（full · 恒定双按钮 · 视口 $($si.DpW)dp）"
+    Check (@(Find-Ui '^(钢琴版|人声版)$').Count -eq 1) `
+        "版本栏为单个音频类型按钮（full · 单按钮 · 视口 $($si.DpW)dp）"
+    Check ((@(Find-Ui '^钢琴$').Count -eq 0) -and (@(Find-Ui '^人声$').Count -eq 0)) `
+        '不出现「钢琴 / 人声」双按钮（单按钮口径，任何尺寸）'
     Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条存在（播放 / 暂停 按钮）'
     Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '播放条含上一首 / 下一首'
     # 播放条的进度 / 总时长在语义树里是 SeekBar（desc「播放进度 X」）+ 两个独立时间节点
@@ -2942,11 +2945,13 @@ function Case_J07 {
         Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无「钢琴 / 人声」双按钮（vocal 左组为空）'
     }
     elseif ($expectForm -eq 'full') {
-        # full 形态：版本栏左组 = 「钢琴 / 人声」双按钮（2026-12-23 起**全尺寸恒定**：
-        # 原「<380dp 合并单按钮循环」分支已移除，避免不同手机/字号下形态不一致）
+        # full 形态：版本栏左组 = **单个音频类型按钮**（显示当前版本，点按循环切换）
+        # —— 2026-12-23 用户口径：任何屏宽 / 字号都只有这一个按钮，不出现「钢琴 / 人声」双按钮
         $si = Get-ScreenInfo
-        Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
-            "「钢琴 / 人声」双按钮出现（full · 恒定双按钮 · 视口 $($si.DpW)dp）"
+        Check (@(Find-Ui '^(钢琴版|人声版)$').Count -eq 1) `
+            "单个音频类型按钮出现（full · 单按钮 · 视口 $($si.DpW)dp）"
+        Check ((@(Find-Ui '^钢琴$').Count -eq 0) -and (@(Find-Ui '^人声$').Count -eq 0)) `
+            '不出现「钢琴 / 人声」双按钮（单按钮口径）'
         Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
     }
     else {

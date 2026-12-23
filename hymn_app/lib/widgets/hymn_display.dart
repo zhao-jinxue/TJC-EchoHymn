@@ -315,15 +315,16 @@ class _HymnDisplayState extends State<HymnDisplay> {
   }
 
   // ============ 版本栏 ============
-  /// 顶栏按钮行（2026-10-28 用户定稿，三条规则；2026-12-23 修订第 1 条）：
+  /// 顶栏按钮行（2026-10-28 用户定稿，三条规则；2026-12-23 用户最终口径）：
   ///
-  /// 1. **音频区**：**固定显示两个独立按钮**（钢琴 / 人声，选中高亮）——
-  ///    2026-12-23 用户反馈「我的手机合并、其他手机分开」→ 根因是旧实现按
-  ///    `constraints.maxWidth >= 380` 切换「双按钮 / 合并循环按钮」：360dp 窄屏手机或
-  ///    字号放大后画布变窄都会落进合并分支 → **不同手机形态不一致**。
-  ///    现去掉宽度阈值分支，全尺寸统一双按钮；空间不够由右组横向滚动兜底
-  ///    （左组两个按钮仅 ~120dp，任何手机屏宽都放得下）。
-  /// 2. **文案**：移动端「钢琴 / 人声」；桌面保留「钢琴版 / 人声版」。
+  /// 1. **音频区**：
+  ///    - **移动端（Android/iOS）恒为「单个音频类型按钮」**（显示当前版本：钢琴版 / 人声版，
+  ///      点一下在可播版本间循环切换）—— 2026-12-23 用户明确：音频类型切换不常用，
+  ///      早期设计就是**单按钮为主**，**任何尺寸都不出现双按钮**（旧实现按
+  ///      `constraints.maxWidth >= 380` 在「双按钮 / 合并单按钮」间切换，导致 360dp 手机与
+  ///      411dp 手机形态不一致；该阈值分支已删除，统一走单按钮）。
+  ///    - **桌面（Windows）保持两个独立按钮**「钢琴版 / 人声版」（选中高亮，v1.8.0 定稿）。
+  /// 2. **文案**：移动端单按钮显示「钢琴版 / 人声版」（当前版本）；桌面双按钮「钢琴版 / 人声版」。
   /// 3. **对齐**：移动端保持「左音频 / 右模式」两组分明（`spaceBetween`）。
   Widget _buildVersionBar(Hymn? hymn) {
     final isMobile = Platform.isAndroid || Platform.isIOS;
@@ -332,19 +333,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
     if (isMobile && !kHasAudio && !AudioCapability.hasScores) {
       return const SizedBox.shrink();
     }
-    // 2026-12-23：窄屏（<380dp，如 360dp 手机）收紧内边距 —— 恒定双音频按钮后
-    // 360dp 上「钢琴/人声 + 歌词/简谱/五线谱/和弦」六个按钮差 ~7dp，收紧后完整放下；
-    // 更窄（320dp/特大字号）时仍由右组横向滚动兜底。
-    // 注：`Transform.scale` 不改变 MediaQuery.size，故用「屏宽 ÷ 字号系数」= 实际布局宽。
-    final sc = AppFonts.scale;
-    final layoutWidth =
-        MediaQuery.sizeOf(context).width / (sc > 0 ? sc : 1.0);
-    final compact = layoutWidth < 380;
     return Container(
       height: 44,
       color: AppColors.versionBarBg,
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(
           // **两平台统一规则**（2026-10-28 用户澄清）：
           //   音频切换按钮组 → 靠左
@@ -353,36 +346,48 @@ class _HymnDisplayState extends State<HymnDisplay> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // ---- 左组：音频（**整组包成一个 child**）----
-            // 关键：若把两个音频按钮直接展开在外层 children，`spaceBetween` 会把
-            // 「钢琴版」推到最左、「人声版」推到中间/右侧（2026-10-28 实测就是这个现象）。
+            // 关键：若把按钮直接展开在外层 children，`spaceBetween` 会把音频按钮推散到两端。
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (kFullAudioVariant) ...[
-                  _versionBtn(
-                    label: isMobile ? '钢琴' : '钢琴版',
-                    icon: Icons.piano,
-                    dense: compact,
-                    active: hymn != null &&
-                        widget.audio.currentAudioVersion.contains('鋼琴'),
-                    onTap: hymn == null
-                        ? null
-                        : () => _switchVersion(hymn, '鋼琴版'),
-                  ),
-                  SizedBox(width: compact ? 4 : 6),
-                  _versionBtn(
-                    label: isMobile ? '人声' : '人声版',
-                    icon: Icons.record_voice_over,
-                    dense: compact,
-                    active: hymn != null &&
-                        !widget.audio.currentAudioVersion.contains('鋼琴'),
-                    onTap: hymn == null
-                        ? null
-                        : // 2026-12-06：按**类型**切换（不再取"首个可播人声版本"）——
-                          // 缺口互补（第 3 首 → `3_四部合唱版.m4a`）由 AudioService
-                          // 落到文件，呈现仍是「人声版」；按钮名称/高亮与切歌都不再跳变。
-                          () => _switchVersion(hymn, '人聲版'),
-                  ),
+                  if (isMobile)
+                    // **移动端恒单按钮**（2026-12-23 用户口径）：显示当前版本，点按循环切换
+                    _versionBtn(
+                      label: _voiceLabel(widget.audio.currentAudioVersion),
+                      icon: widget.audio.currentAudioVersion.contains('鋼琴')
+                          ? Icons.piano
+                          : Icons.record_voice_over,
+                      active: true,
+                      onTap: hymn == null
+                          ? null
+                          : () => _cycleAudioVersion(hymn),
+                    )
+                  else ...[
+                    // **桌面保持双按钮**（Windows 定稿）
+                    _versionBtn(
+                      label: '钢琴版',
+                      icon: Icons.piano,
+                      active: hymn != null &&
+                          widget.audio.currentAudioVersion.contains('鋼琴'),
+                      onTap: hymn == null
+                          ? null
+                          : () => _switchVersion(hymn, '鋼琴版'),
+                    ),
+                    const SizedBox(width: 6),
+                    _versionBtn(
+                      label: '人声版',
+                      icon: Icons.record_voice_over,
+                      active: hymn != null &&
+                          !widget.audio.currentAudioVersion.contains('鋼琴'),
+                      onTap: hymn == null
+                          ? null
+                          : // 2026-12-06：按**类型**切换（不再取"首个可播人声版本"）——
+                            // 缺口互补（第 3 首 → `3_四部合唱版.m4a`）由 AudioService
+                            // 落到文件，呈现仍是「人声版」；按钮名称/高亮与切歌都不再跳变。
+                            () => _switchVersion(hymn, '人聲版'),
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -425,17 +430,55 @@ class _HymnDisplayState extends State<HymnDisplay> {
     );
   }
 
-  // ⚠️ 2026-12-23：原「窄屏合并单按钮 → 点按循环切换」分支（`_cycleAudioVersion`）
-  // 随版本栏「恒定双按钮」（见 `_buildVersionBar` 规则 1 修订）一并移除 ——
-  // 避免同一功能在不同手机/字号下呈现不同形态（用户反馈：360dp 合并、411dp 分开）。
+  /// 合并（单）按钮：在该首的**可播**版本之间循环切换（2026-10-25 用户要求；
+  /// 2026-12-23 用户口径：**移动端任何尺寸都只显示这一个按钮**，不出现双按钮）。
+  ///
+  /// 原来的「鋼琴版 / 人聲版」两个 chip + 👥 占满一行；合并后点按钮即切，宽度省下约 80dp。
+  ///
+  /// ⚠️ 2026-10-25 实机 bug：此处原先用 [voiceVersions]（**只含人声版**，已滤掉
+  /// 鋼琴版）→ 长度恒为 1 → 命中 `length < 2` 直接 return，点按钮**毫无反应**。
+  /// 现改用 `AudioService.playableVersions`（全部**有文件**的版本，含鋼琴版）——
+  /// 不再纳入「DB 有记录但包内无文件」的版本（Android full 的合唱类），避免切到空版本。
+  void _cycleAudioVersion(Hymn hymn) {
+    final versions = widget.audio.playableVersions(hymn);
+    final current = widget.audio.currentAudioVersion;
+    if (versions.length < 2) {
+      // 只有一个版本时明确提示，避免"点了没反应"的错觉
+      final only = versions.isEmpty ? '鋼琴版' : versions.first;
+      LogService.instance.info(
+        LogTag.action,
+        '切换音频版本（合并按钮）：该首只有一个版本',
+        detail: '可用版本: ${versions.join(' / ')} / 当前: $current',
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('该首只有「${_voiceLabel(only)}」音频'),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    var idx = versions.indexOf(current);
+    if (idx < 0) {
+      // 记忆/实际版本不在列表里（降级替代、旧数据）→ 优先从人声版接着切
+      idx = versions.indexWhere((v) => !v.contains('鋼琴'));
+      if (idx < 0) idx = 0;
+    }
+    final next = versions[(idx + 1) % versions.length];
+    LogService.instance.info(
+      LogTag.action,
+      '切换音频版本（合并按钮）',
+      detail: '$current → $next（该首共 ${versions.length} 个版本）',
+    );
+    _switchVersion(hymn, next);
+  }
 
   Widget _versionBtn({
     required String label,
     required IconData icon,
     required bool active,
     VoidCallback? onTap,
-    // 窄屏（<380dp）再收紧左右内边距 8 → 6（2026-12-23，给恒定双按钮让 4dp）
-    bool dense = false,
   }) {
     return Material(
       color: active ? AppColors.primary : AppColors.controlBg,
@@ -451,8 +494,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
         onTap: onTap,
         child: Padding(
           // 2026-10-25 用户要求：按钮内除图标/文字外的留白尽量小
-          padding: EdgeInsets.symmetric(
-              horizontal: dense ? 6 : 8, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1312,7 +1354,12 @@ class _HymnDisplayState extends State<HymnDisplay> {
           children: [
             // 上层：进度条
             _buildProgress(),
-            SizedBox(height: isNarrow ? 2 : 6),
+            // 2026-12-23（Android 专属调整，不影响其他平台）：进度行与控制行之间的
+            // 间距收窄为现有的一半 —— 窄屏 2 → 1dp、宽屏 6 → 3dp（手机屏更紧凑）。
+            SizedBox(
+                height: (Platform.isAndroid || Platform.isIOS)
+                    ? (isNarrow ? 1.0 : 3.0)
+                    : (isNarrow ? 2.0 : 6.0)),
             // 下层：控制按钮 + 人声版本列表（>1 时显示）
             _buildControls(hymn),
           ],
@@ -1540,8 +1587,8 @@ class _HymnDisplayState extends State<HymnDisplay> {
                         ),
                       ),
                     ),
-                    if (layout.showSlider)
-                      SliderTheme(
+                    // 2026-12-23：滑轨**任何情况下都显示**（不再有隐藏分支）
+                    SliderTheme(
                         data: SliderThemeData(
                           activeTrackColor: AppColors.primary,
                           // 未激活轨道显式取调色板分隔线色：不依赖 Material 派生色，
