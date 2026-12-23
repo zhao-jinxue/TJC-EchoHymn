@@ -4,6 +4,14 @@
 
 ## 当前
 
+- **2026-12-23（四）音量滑轨按「平滑换算」定为 200px（v2.0.4）**：用户追问「137.5px 能否平滑换算」。
+  核查链路：`Slider.value` 连续 double（thumb = 起点 + value×轨长，线性）→ `setVolume` 只 clamp
+  → Windows 写 `SetMasterVolumeLevelScalar`（连续）→ 回读轮询仅偏差 >2% 才覆盖（不回弹）——
+  **无量化/取整台阶**；但 137.5px 下 1% = 1.375px（非整像素）、5% 键盘步进 = 6.875px，不与整像素对齐。
+  按用户「以能平滑换算为准」：**标准（最小）可见轨长 = 200px（1% = 2 逻辑 px、5% = 10px）**，
+  `kTrackPxPerPercent=2`、`kVolTrackVisual=200`、画布上限 `kVolSliderMaxW=240`（宽窗口即达，更宽不增长）；
+  空间不足先收百分比、再按可用宽收缩（恒 > 0）；137.5 保留为 `kLegacyMinTrackVisual` 推导依据。
+  单测 `test/playbar_layout_test.dart` 11 条（含「1% = 2px」换算断言）；Windows 实机宽窗口复核轨长 200px。
 - **2026-12-23（三）音量滑轨最小长度 137.5（恒定可见）+ Android 音频类型按钮改「恒定单按钮」+ Android 播放条间距减半（v2.0.3）**：
   用户三轮反馈定稿：
   ① **Windows 音量滑轨**：`kMinVisibleTrackVisual = 旧版默认 110 × 125% = 137.5`、画布上限
@@ -309,7 +317,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.0.3+28`（2026-12-23 三：滑轨最小 137.5 + Android 恒定单按钮 + 播放条间距减半；上一版 `2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.0.4+29`（2026-12-23 四：音量滑轨按平滑换算定 200px = 1%/2px；上一版 `2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
 - **release 主体（2026-12-22 v2.0.0，commit `8b0e3fa`）**：
   `release/android/echohymn_android_20261222-214531_8b0e3fa/EchoHymn-full-v2.0.0-8b0e3fa.apk`（**54.7 MB**）

@@ -8,34 +8,45 @@ import 'package:echo_hymn/widgets/playbar_layout.dart';
 /// 根因：音量区被「镜像占位（👥+自动/手动=118dp）」挤窄 → 滑轨画布被
 /// clamp 到下限 40dp，而 Slider 轨道两端内边距合计就是 40dp → 可见轨长 0。
 ///
-/// 定稿口径（用户 2026-12-23）：
+/// 定稿口径（用户 2026-12-23 四轮）：
 /// 1. **滑轨任何情况下都可见**（不再有隐藏分支）；
-/// 2. **最小可见轨道长度 = 旧版默认长度 110px × 125% = 137.5px**
-///    （`kMinVisibleTrackVisual`；宽窗口即达该值，更宽不再增长）；
-/// 3. 空间不足时先收起百分比（辅助信息），把剩余宽度全给滑轨；
-///    极端窄时按可用宽收缩但恒 > 0。
+/// 2. 旧版默认 110px → ×125% = 137.5px（第三轮）→ 因 1% = 1.375px 非整像素，
+///    第四轮「以能平滑换算为准」上调到 **200px（1% = 2 逻辑 px、5% = 10px）**；
+/// 3. 宽窗口取 200（更宽不再增长）；空间不足先收起百分比（辅助信息），
+///    再不足按可用宽收缩但恒 > 0。
 void main() {
-  group('常数（用户口径：现有长度 × 125%）', () {
-    test('最小可见轨长 = 110 × 1.25 = 137.5；画布上限 = 137.5 + 40 = 177.5', () {
+  group('常数（137.5 → 200：以平滑换算为准）', () {
+    test('历史值 110 × 1.25 = 137.5 保留；新标准轨长 200 = 100% × 2px；画布 240', () {
       expect(kLegacyVisibleTrackVisual, 110);
-      expect(kMinVisibleTrackVisual, 137.5);
+      expect(kLegacyMinTrackVisual, 137.5);
+      expect(kTrackPxPerPercent, 2);
+      expect(kVolTrackVisual, 200);
+      expect(kVolTrackVisual, greaterThan(kLegacyMinTrackVisual));
       expect(kSliderTrackPaddingVisual, 40);
-      expect(kVolSliderMaxW, 177.5);
+      expect(kVolSliderMaxW, 240);
+    });
+
+    test('平滑换算：每 1% 恰好 2 个逻辑 px（5% = 10px）', () {
+      // 宽窗口的可见轨长 ÷ 100 必须等于整倍率
+      expect(kVolTrackVisual / 100, kTrackPxPerPercent);
+      expect(visibleTrackLength(sliderW: kVolSliderMaxW, scale: 1.0) / 100,
+          kTrackPxPerPercent);
+      // 5% 键盘步进（Ctrl+↑/↓）= 整数 10px
+      expect(kTrackPxPerPercent * 5, 10);
     });
   });
 
   group('resolveVolumeLayout', () {
-    test('宽屏（默认字号）：滑轨达上限 177.5 → 可见轨长 = 最小值 137.5，百分比显示', () {
+    test('宽屏（默认字号）：滑轨达上限 240 → 可见轨长 200（1% = 2px），百分比显示', () {
       final r = resolveVolumeLayout(maxWidth: 400, scale: 1.0, isNarrow: false);
       expect(r.sliderW, kVolSliderMaxW);
       expect(r.showPercent, isTrue);
-      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0),
-          kMinVisibleTrackVisual);
+      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 200);
     });
 
     test('最小窗口 + 左栏展开（实测 maxWidth≈197）：收起百分比，滑轨仍可见', () {
       final r = resolveVolumeLayout(maxWidth: 197, scale: 1.0, isNarrow: false);
-      expect(r.showPercent, isFalse, reason: '197 放不下 177.5+38 的百分比版本');
+      expect(r.showPercent, isFalse, reason: '197 放不下 240+38 的百分比版本');
       expect(r.sliderW, 197 - 48); // 149
       expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 109);
       expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0),
@@ -64,18 +75,19 @@ void main() {
       }
     });
 
-    test('窄屏（<600dp）不显示百分比，滑轨仍尽量吃满', () {
+    test('窄屏（<600dp）不显示百分比，滑轨达标准轨长 200', () {
       final r = resolveVolumeLayout(maxWidth: 300, scale: 1.0, isNarrow: true);
       expect(r.showPercent, isFalse);
       expect(r.sliderW, kVolSliderMaxW);
+      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 200);
     });
 
-    test('字号缩放（s=1.6）：图标/百分比反向缩放；轨长不小于最小值 137.5', () {
+    test('字号缩放（s=1.6）：图标/百分比反向缩放；轨长不小于标准轨长 200', () {
       final r = resolveVolumeLayout(maxWidth: 197, scale: 1.6, isNarrow: false);
       expect(r.showPercent, isFalse);
       expect(r.sliderW, 197 - 48 / 1.6); // 167
       expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.6),
-          greaterThanOrEqualTo(kMinVisibleTrackVisual));
+          greaterThanOrEqualTo(kVolTrackVisual));
     });
   });
 
@@ -86,6 +98,7 @@ void main() {
     });
 
     test('画布 > 40/s 时轨长 = 画布×s − 40', () {
+      expect(visibleTrackLength(sliderW: 240, scale: 1.0), 200);
       expect(visibleTrackLength(sliderW: 177.5, scale: 1.0), 137.5);
       expect(visibleTrackLength(sliderW: 150, scale: 1.0), 110);
       expect(visibleTrackLength(sliderW: 60, scale: 1.0), 20);
