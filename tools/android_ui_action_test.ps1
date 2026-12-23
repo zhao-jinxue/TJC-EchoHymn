@@ -16,7 +16,7 @@
       · lite  —— 无素材（无播放条 / 无模式行 / 28dp 浏览条）
       · piano —— 需已导入 piano + scores（J01 导入驱动见 `-ImportZip`）
       · vocal —— 需已导入 vocal（形态专项用例见 `vocal_ui_action_test_cases.md`）
-      · full  —— 需已导入 piano + vocal（+ scores）；通知链 / 双音源切换 / 380dp 版本栏两分支
+      · full  —— 需已导入 piano + vocal（+ scores）；通知链 / 双音源切换 / 版本栏恒定双按钮
     某条用例在当轮不适用（如 E02/E03 需要扫描图包）会记为 `N/A` 并写明原因。
 
     dump 口径（2026-12-01 修正）：
@@ -2884,8 +2884,9 @@ function Case_L02 {
 }
 
 function Case_L03 {
-    # full 形态总览（2026-12-05 工单 0）：full 与 piano/vocal 的核心差异项，一次断言完。
-    #   ① ≥380dp → 版本栏「钢琴 / 人声」双按钮（<380dp 走合并单按钮，见 N01/K09/N06）
+    # full 形态总览（2026-12-05 工单 0；2026-12-23 版本栏口径改为**全尺寸恒定双按钮**）：
+    # full 与 piano/vocal 的核心差异项，一次断言完。
+    #   ① 版本栏「钢琴 / 人声」双按钮（原 <380dp 合并单按钮分支已移除，见 N01/N02）
     #   ② 播放条完整：播放 / 暂停 + 上一首 / 下一首 + 进度 SeekBar + 两个时间节点
     #   ③ 任何形态都不出现「曲谱」
     #   ④ 能力检测同一行 钢琴=true / 人声=true（full 的判定依据）
@@ -2896,9 +2897,8 @@ function Case_L03 {
     $form = Get-AudioForm
     Check ($form -eq 'full') "运行期形态 = full（实测 $(if ($form) { $form } else { '（日志未取到）' })）"
     $si = Get-ScreenInfo
-    Check ($si.DpW -ge 380) "视口宽度 ≥ 380dp（实测 $($si.DpW)dp = $($si.Width)x$($si.Height) @$($si.Density)）→ 走双按钮分支"
     Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
-        '版本栏出现「钢琴 / 人声」双按钮（full · 宽屏分支）'
+        "版本栏出现「钢琴 / 人声」双按钮（full · 恒定双按钮 · 视口 $($si.DpW)dp）"
     Check (@(Find-Ui '^(播放|暂停)$').Count -gt 0) '播放条存在（播放 / 暂停 按钮）'
     Check ((@(Find-Ui '^上一首$').Count -gt 0) -and (@(Find-Ui '^下一首$').Count -gt 0)) '播放条含上一首 / 下一首'
     # 播放条的进度 / 总时长在语义树里是 SeekBar（desc「播放进度 X」）+ 两个独立时间节点
@@ -2942,17 +2942,11 @@ function Case_J07 {
         Check (@(Find-Ui '^(钢琴|人声)$').Count -eq 0) '无「钢琴 / 人声」双按钮（vocal 左组为空）'
     }
     elseif ($expectForm -eq 'full') {
-        # full 形态：版本栏左组必须有版本切换入口 —— ≥380dp = 「钢琴 / 人声」双按钮；
-        # <380dp = 合并单按钮（标签为「钢琴版 / 人声版」，含「版」字）
+        # full 形态：版本栏左组 = 「钢琴 / 人声」双按钮（2026-12-23 起**全尺寸恒定**：
+        # 原「<380dp 合并单按钮循环」分支已移除，避免不同手机/字号下形态不一致）
         $si = Get-ScreenInfo
-        if ($si.DpW -ge 380) {
-            Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
-                "「钢琴 / 人声」双按钮出现（full · 视口 $($si.DpW)dp ≥ 380dp）"
-        }
-        else {
-            Check (@(Find-Ui '^(钢琴版|人声版)$').Count -eq 1) `
-                "窄屏合并为单版本按钮（full · 视口 $($si.DpW)dp < 380dp）"
-        }
+        Check ((@(Find-Ui '^钢琴$').Count -gt 0) -and (@(Find-Ui '^人声$').Count -gt 0)) `
+            "「钢琴 / 人声」双按钮出现（full · 恒定双按钮 · 视口 $($si.DpW)dp）"
         Check (@(Find-Ui '^曲谱$').Count -eq 0) '任何形态都不出现「曲谱」'
     }
     else {

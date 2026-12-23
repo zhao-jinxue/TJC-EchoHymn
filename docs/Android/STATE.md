@@ -4,6 +4,26 @@
 
 ## 当前
 
+- **2026-12-23（二）Windows 音量轨道消失修复 + Android 版本栏「恒定双按钮」（v2.0.2）**：
+  ① **Windows 音量滑轨消失**（用户截图：只剩蓝色圆点 + 百分比）根因 = `_buildControls` 左区
+  「与右簇等宽的镜像占位」在 2026-12-06 右簇加 👥 后变 118dp，窄窗口（最小 1216px@125% + 左栏展开）
+  把音量区挤到 ~107dp → `avail.clamp(40/s, 150)` 抬到下限 40dp，而 Slider 轨道两端内边距合计恰为
+  40/s → **可见轨长 0**。修法：去掉镜像占位（两侧 Expanded 等分本身已居中）+ 抽出纯函数
+  `lib/widgets/playbar_layout.dart`（`resolveVolumeLayout`/`visibleTrackLength`：空间不足先收起百分比保滑轨、
+  连 48px 最小可见轨道都放不下则隐藏滑轨；`inactiveTrackColor` 显式取 `AppColors.divider`）+
+  单测 `test/playbar_layout_test.dart`（8 条）；**Windows 实机实测**（最小窗口 + 左栏 + 👥 第 6 首）
+  修复前「只有圆点」→ 修复后轨长 71px 且百分比保留；中号 / 最大字号同样可见（最大字号自动收起百分比）。
+  ② **Android 版本栏「钢琴/人声」合并 vs 分开**（用户反馈：自己手机合并、其他手机分开）根因 =
+  `_buildVersionBar` 按 `constraints.maxWidth >= 380` 在「双按钮 / 合并循环按钮」间切换：
+  360dp 手机 / 字号放大（画布变窄）都落进合并分支。修法：**移除宽度阈值与合并分支**
+  （删 `_cycleAudioVersion`），`kFullAudioVariant` 恒显示双按钮；<380dp 仅收紧内边距
+  （栏左右 12→8、chip 8→6、间距 6→4）让 360dp 6 个按钮完整放下，320dp/特大字号由右组横向滚动兜底。
+  **模拟器实测**（full x64 包 + 前十首素材）：411dp / 360dp / 320dp 均双按钮、无 overflow
+  （360dp 六按钮完整；320dp「歌词」需左滑）。同步：`tools/android_ui_action_test.ps1`
+  （Case_L03 / Case_J07 改「恒定双按钮」断言）+ `full/piano/vocal_ui_action_test_cases.md`
+  + `docs/Android/UI_TEST_PROMPT_FULL.md` / `UI_TEST_NEXT_SESSIONS_PROMPT.md`（K09/K10 作废、N01/N02/N06 改口径）
+  + `docs/Windows/UI_CONFIRMATION.md` / `UI_DESIGN_TEMPLATE.md`（播放条结构）。
+  验证：`flutter analyze` 0 / `flutter test` **174/174**（+8）；Windows release 构建成功。
 - **2026-12-23 个人歌单「长按 5 秒排序」同步到 Windows（两端共用代码，v2.0.1）**：
   Android 版 2026-12-21 的排序模式在 `MyPlaylistsPanel` 里有一处平台门控
   （`_sortEnabledPlatform = Android || iOS`）导致 Windows 走不到 → **去掉该门控**
@@ -277,7 +297,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.0.1+26`（2026-12-23 个人歌单长按排序同步 Windows；上一版 `2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.0.2+27`（2026-12-23 二：Windows 音量轨道修复 + Android 版本栏恒定双按钮；上一版 `2.0.1+26` 同日 个人歌单长按排序同步 Windows、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
 - **release 主体（2026-12-22 v2.0.0，commit `8b0e3fa`）**：
   `release/android/echohymn_android_20261222-214531_8b0e3fa/EchoHymn-full-v2.0.0-8b0e3fa.apk`（**54.7 MB**）
@@ -444,7 +464,7 @@
   验证：`flutter analyze` 0 / `flutter test` **97/97**（新增 2 条：折行均衡、条件折行门槛）+ golden 4 条重录 +
   实机截图 `_shots/windows/fix3_score_big_lyric_2026-12-06.png`（第 1 首曲谱：歌词 +44%，4 块仍单行不折）
 - **下一步（新会话建议）**：① 真机补验 `K05` 跨应用焦点抢占 + `NG-7` 冷启动五线谱 ANR；② `C08` 歌单队列 / `M04` 播放中杀进程 /
-  `J03` 非法命名包 / `J06` 截断文件 / `I07`；③ 观察 1（特大字号使 411dp 版本栏降级为合并按钮）待定口径；
+  `J03` 非法命名包 / `J06` 截断文件 / `I07`；③ ~~观察 1（特大字号使 411dp 版本栏降级为合并按钮）~~（2026-12-23 已收口：合并分支移除，恒双按钮）；
   **NG-13 已于 2026-12-06 决定不修**（自检计数按导入记录条目，属文案口径，不影响完整性结论）
 - 其他待办：真机补验 `K05` 跨应用抢占 / `NG-7` 冷启动五线谱 / 「旧钢琴安装切人声」标题标记；Windows 实机复核 `👥`（数据齐全应原样）
 

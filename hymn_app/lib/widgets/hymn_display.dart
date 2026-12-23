@@ -21,6 +21,7 @@ import '../theme/app_palette.dart';
 import '../theme/lyric_scale.dart';
 import '../theme/score_display_prefs.dart';
 import 'jianpu_grid_view.dart';
+import 'playbar_layout.dart';
 import 'state_views.dart';
 
 /// 歌词显示模式
@@ -314,13 +315,16 @@ class _HymnDisplayState extends State<HymnDisplay> {
   }
 
   // ============ 版本栏 ============
-  /// 顶栏按钮行（2026-10-28 用户定稿，三条规则）：
+  /// 顶栏按钮行（2026-10-28 用户定稿，三条规则；2026-12-23 修订第 1 条）：
   ///
-  /// 1. **音频区**：宽屏显示**两个独立按钮**（钢琴 / 人声，选中高亮）；
-  ///    窄屏放不下才**自动合并**为单按钮循环切换 —— 按可用宽度自适应，不写死平台。
+  /// 1. **音频区**：**固定显示两个独立按钮**（钢琴 / 人声，选中高亮）——
+  ///    2026-12-23 用户反馈「我的手机合并、其他手机分开」→ 根因是旧实现按
+  ///    `constraints.maxWidth >= 380` 切换「双按钮 / 合并循环按钮」：360dp 窄屏手机或
+  ///    字号放大后画布变窄都会落进合并分支 → **不同手机形态不一致**。
+  ///    现去掉宽度阈值分支，全尺寸统一双按钮；空间不够由右组横向滚动兜底
+  ///    （左组两个按钮仅 ~120dp，任何手机屏宽都放得下）。
   /// 2. **文案**：移动端「钢琴 / 人声」；桌面保留「钢琴版 / 人声版」。
-  /// 3. **对齐**：桌面**全部左对齐**（连续排列，不用两端分布）；
-  ///    移动端保持「左音频 / 右模式」两组分明。
+  /// 3. **对齐**：移动端保持「左音频 / 右模式」两组分明（`spaceBetween`）。
   Widget _buildVersionBar(Hymn? hymn) {
     final isMobile = Platform.isAndroid || Platform.isIOS;
     // **纯文本歌词模式**（2026-11-17 用户要求）：移动端既无音频、也无扫描图时，
@@ -328,159 +332,110 @@ class _HymnDisplayState extends State<HymnDisplay> {
     if (isMobile && !kHasAudio && !AudioCapability.hasScores) {
       return const SizedBox.shrink();
     }
+    // 2026-12-23：窄屏（<380dp，如 360dp 手机）收紧内边距 —— 恒定双音频按钮后
+    // 360dp 上「钢琴/人声 + 歌词/简谱/五线谱/和弦」六个按钮差 ~7dp，收紧后完整放下；
+    // 更窄（320dp/特大字号）时仍由右组横向滚动兜底。
+    // 注：`Transform.scale` 不改变 MediaQuery.size，故用「屏宽 ÷ 字号系数」= 实际布局宽。
+    final sc = AppFonts.scale;
+    final layoutWidth =
+        MediaQuery.sizeOf(context).width / (sc > 0 ? sc : 1.0);
+    final compact = layoutWidth < 380;
     return Container(
       height: 44,
       color: AppColors.versionBarBg,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // 宽屏判定（< 380dp 视为窄屏 → 合并音频按钮）
-          final wide = constraints.maxWidth >= 380;
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              // **两平台统一规则**（2026-10-28 用户澄清）：
-              //   音频切换按钮组 → 靠左
-              //   歌词模式按钮组 → 靠右
-              // 中间自然留出空白，形成两个区域。（我上一轮把桌面改成"全部左对齐"是理解错了）
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+        child: Row(
+          // **两平台统一规则**（2026-10-28 用户澄清）：
+          //   音频切换按钮组 → 靠左
+          //   歌词模式按钮组 → 靠右
+          // 中间自然留出空白，形成两个区域。（我上一轮把桌面改成"全部左对齐"是理解错了）
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // ---- 左组：音频（**整组包成一个 child**）----
+            // 关键：若把两个音频按钮直接展开在外层 children，`spaceBetween` 会把
+            // 「钢琴版」推到最左、「人声版」推到中间/右侧（2026-10-28 实测就是这个现象）。
+            Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                // ---- 左组：音频（**整组包成一个 child**）----
-                // 关键：若把两个音频按钮直接展开在外层 children，`spaceBetween` 会把
-                // 「钢琴版」推到最左、「人声版」推到中间/右侧（2026-10-28 实测就是这个现象）。
-                Row(
+                if (kFullAudioVariant) ...[
+                  _versionBtn(
+                    label: isMobile ? '钢琴' : '钢琴版',
+                    icon: Icons.piano,
+                    dense: compact,
+                    active: hymn != null &&
+                        widget.audio.currentAudioVersion.contains('鋼琴'),
+                    onTap: hymn == null
+                        ? null
+                        : () => _switchVersion(hymn, '鋼琴版'),
+                  ),
+                  SizedBox(width: compact ? 4 : 6),
+                  _versionBtn(
+                    label: isMobile ? '人声' : '人声版',
+                    icon: Icons.record_voice_over,
+                    dense: compact,
+                    active: hymn != null &&
+                        !widget.audio.currentAudioVersion.contains('鋼琴'),
+                    onTap: hymn == null
+                        ? null
+                        : // 2026-12-06：按**类型**切换（不再取"首个可播人声版本"）——
+                          // 缺口互补（第 3 首 → `3_四部合唱版.m4a`）由 AudioService
+                          // 落到文件，呈现仍是「人声版」；按钮名称/高亮与切歌都不再跳变。
+                          () => _switchVersion(hymn, '人聲版'),
+                  ),
+                ],
+              ],
+            ),
+            // ---- 右组：模式（靠右） ----
+            // 2026-12-21：新增「和弦」后可多达 4~5 个模式按钮（手机 393dp 会挤）→
+            // 用 Flexible + 横向滚动兜底（不裁切、不溢出；内容不满时仍靠右）。
+            Flexible(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                reverse: true,
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (kFullAudioVariant) ...[
-                      if (!wide)
-                        // 窄屏：合并单按钮（点一下循环切换）
-                        _versionBtn(
-                          label: _voiceLabel(widget.audio.currentAudioVersion),
-                          icon:
-                              widget.audio.currentAudioVersion.contains('鋼琴')
-                                  ? Icons.piano
-                                  : Icons.record_voice_over,
-                          active: true,
-                          onTap: hymn == null
-                              ? null
-                              : () => _cycleAudioVersion(hymn),
-                        )
-                      else ...[
-                        // 宽屏：两个独立按钮，选中高亮
-                        _versionBtn(
-                          label: isMobile ? '钢琴' : '钢琴版',
-                          icon: Icons.piano,
-                          active: hymn != null &&
-                              widget.audio.currentAudioVersion.contains('鋼琴'),
-                          onTap: hymn == null
-                              ? null
-                              : () => _switchVersion(hymn, '鋼琴版'),
-                        ),
-                        const SizedBox(width: 6),
-                        _versionBtn(
-                          label: isMobile ? '人声' : '人声版',
-                          icon: Icons.record_voice_over,
-                          active: hymn != null &&
-                              !widget.audio.currentAudioVersion.contains('鋼琴'),
-                          onTap: hymn == null
-                              ? null
-                              : // 2026-12-06：按**类型**切换（不再取"首个可播人声版本"）——
-                                // 缺口互补（第 3 首 → `3_四部合唱版.m4a`）由 AudioService
-                                // 落到文件，呈现仍是「人声版」；按钮名称/高亮与切歌都不再跳变。
-                                () => _switchVersion(hymn, '人聲版'),
-                        ),
-                      ],
+                    _modeBtn('歌词', DisplayMode.lyrics, Icons.lyrics_outlined),
+                    const SizedBox(width: 2),
+                    // 「曲谱」**仅 Windows**（2026-11-17 收紧：Android/iOS/Linux/macOS 均不提供）
+                    if (Platform.isWindows) ...[
+                      _modeBtn('曲谱', DisplayMode.score, Icons.queue_music),
+                      const SizedBox(width: 2),
+                    ],
+                    // 「简谱 / 五线谱」：Windows 始终显示；移动端仅在**检测到扫描图**时显示
+                    // （2026-11-17：无扫描图时点开只会是"暂无"，故不显示）
+                    if (Platform.isWindows || AudioCapability.hasScores) ...[
+                      _modeBtn('简谱', DisplayMode.jianpu, Icons.music_note),
+                      const SizedBox(width: 2),
+                      _modeBtn('五线谱', DisplayMode.staff, Icons.graphic_eq),
+                    ],
+                    // 「和弦」：仅当该首有和弦谱图片（2026-12-21，来源「和弦数据包」）
+                    if (hymn != null && hymn.chordPngPath.isNotEmpty) ...[
+                      const SizedBox(width: 2),
+                      _modeBtn('和弦', DisplayMode.chord, Icons.library_music),
                     ],
                   ],
                 ),
-                // ---- 右组：模式（靠右） ----
-                // 2026-12-21：新增「和弦」后可多达 4~5 个模式按钮（手机 393dp 会挤）→
-                // 用 Flexible + 横向滚动兜底（不裁切、不溢出；内容不满时仍靠右）。
-                Flexible(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    reverse: true,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _modeBtn('歌词', DisplayMode.lyrics, Icons.lyrics_outlined),
-                        const SizedBox(width: 2),
-                        // 「曲谱」**仅 Windows**（2026-11-17 收紧：Android/iOS/Linux/macOS 均不提供）
-                        if (Platform.isWindows) ...[
-                          _modeBtn('曲谱', DisplayMode.score, Icons.queue_music),
-                          const SizedBox(width: 2),
-                        ],
-                        // 「简谱 / 五线谱」：Windows 始终显示；移动端仅在**检测到扫描图**时显示
-                        // （2026-11-17：无扫描图时点开只会是"暂无"，故不显示）
-                        if (Platform.isWindows || AudioCapability.hasScores) ...[
-                          _modeBtn('简谱', DisplayMode.jianpu, Icons.music_note),
-                          const SizedBox(width: 2),
-                          _modeBtn('五线谱', DisplayMode.staff, Icons.graphic_eq),
-                        ],
-                        // 「和弦」：仅当该首有和弦谱图片（2026-12-21，来源「和弦数据包」）
-                        if (hymn != null && hymn.chordPngPath.isNotEmpty) ...[
-                          const SizedBox(width: 2),
-                          _modeBtn('和弦', DisplayMode.chord, Icons.library_music),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          );
-        },
+          ],
+        ),
       ),
     );
   }
 
-  /// 合并按钮：在该首的**可播**版本之间循环切换（2026-10-25 用户要求）
-  ///
-  /// 原来的「鋼琴版 / 人聲版」两个 chip + 👥 占满一行；合并后点按钮即切，宽度省下约 80dp。
-  ///
-  /// ⚠️ 2026-10-25 实机 bug：此处原先用 [voiceVersions]（**只含人声版**，已滤掉
-  /// 鋼琴版）→ 长度恒为 1 → 命中 `length < 2` 直接 return，点按钮**毫无反应**。
-  /// 现改用 `AudioService.playableVersions`（全部**有文件**的版本，含鋼琴版）——
-  /// 不再纳入「DB 有记录但包内无文件」的版本（Android full 的合唱类），避免切到空版本。
-  void _cycleAudioVersion(Hymn hymn) {
-    final versions = widget.audio.playableVersions(hymn);
-    final current = widget.audio.currentAudioVersion;
-    if (versions.length < 2) {
-      // 只有一个版本时明确提示，避免"点了没反应"的错觉
-      final only = versions.isEmpty ? '鋼琴版' : versions.first;
-      LogService.instance.info(
-        LogTag.action,
-        '切换音频版本（合并按钮）：该首只有一个版本',
-        detail: '可用版本: ${versions.join(' / ')} / 当前: $current',
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('该首只有「${_voiceLabel(only)}」音频'),
-          duration: const Duration(seconds: 2),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-    var idx = versions.indexOf(current);
-    if (idx < 0) {
-      // 记忆/实际版本不在列表里（降级替代、旧数据）→ 优先从人声版接着切
-      idx = versions.indexWhere((v) => !v.contains('鋼琴'));
-      if (idx < 0) idx = 0;
-    }
-    final next = versions[(idx + 1) % versions.length];
-    LogService.instance.info(
-      LogTag.action,
-      '切换音频版本（合并按钮）',
-      detail: '$current → $next（该首共 ${versions.length} 个版本）',
-    );
-    _switchVersion(hymn, next);
-  }
+  // ⚠️ 2026-12-23：原「窄屏合并单按钮 → 点按循环切换」分支（`_cycleAudioVersion`）
+  // 随版本栏「恒定双按钮」（见 `_buildVersionBar` 规则 1 修订）一并移除 ——
+  // 避免同一功能在不同手机/字号下呈现不同形态（用户反馈：360dp 合并、411dp 分开）。
 
   Widget _versionBtn({
     required String label,
     required IconData icon,
     required bool active,
     VoidCallback? onTap,
+    // 窄屏（<380dp）再收紧左右内边距 8 → 6（2026-12-23，给恒定双按钮让 4dp）
+    bool dense = false,
   }) {
     return Material(
       color: active ? AppColors.primary : AppColors.controlBg,
@@ -496,7 +451,8 @@ class _HymnDisplayState extends State<HymnDisplay> {
         onTap: onTap,
         child: Padding(
           // 2026-10-25 用户要求：按钮内除图标/文字外的留白尽量小
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: EdgeInsets.symmetric(
+              horizontal: dense ? 6 : 8, vertical: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1382,33 +1338,27 @@ class _HymnDisplayState extends State<HymnDisplay> {
     // `四部合唱版` + `四部合唱-1..4部版`），若只按 `voices.length > 1` 判断，
     // 人声版/钢琴版形态会出现设计外的版本切换入口（NG-12，2026-12-04）。
     final showVoices = kFullAudioVariant && voices.length > 1;
-    // 右簇固定宽度 = 👥（可选）+ 自动/手动。
+    // 右簇固定内容 = 👥（可选）+ 自动/手动。
     // 2026-12-06（用户要求）：自动/手动从内容区右上角移入**播放条最右侧**，
     // 👥 放在它**左侧**（多版本人声切换保持可用）。
-    final clusterW =
-        _pagingBtnWidth + (showVoices ? _voiceBtnWidth + _clusterGap : 0.0);
     // v1.5.0 方案 B（音量百分比与上一首重叠的结构性根治）+ 2026-12-06 扩展：
     // **左右两侧都用 Expanded（各占 1 份剩余宽）** → 中间播放按钮组严格居中；
-    // 左区内部：音量控件（可伸缩）+ 与右簇等宽的空占位；右区内部：固定宽簇**右对齐**。
-    // （2026-12-06 二次修正：此前右侧用固定宽 SizedBox 吸收剩余宽 → 播放按钮组整体右偏，
-    //   用户截图反馈「组合按钮没有居中」。）
+    // 左区 = 音量控件（直接占满本区），右区 = 固定宽簇**右对齐**。
+    // ⚠️ 2026-12-23 缺陷修复（用户截图：Windows 音量轨道消失）：左区曾额外放
+    //   「与右簇等宽的镜像占位」，2026-12-06 右簇从 66dp 涨到 118dp（多了 👥）后，
+    //   音量区被挤到只剩 ~107dp → 滑轨画布被 clamp 到下限 40dp → 轨道长度 0（只剩滑块）。
+    //   镜像占位对「按钮组居中」毫无作用（两侧 Expanded 等宽已然居中）→ **删除**，
+    //   音量区直接拿满本区宽度；几何解算见 `playbar_layout.dart` + 单测
+    //   `test/playbar_layout_test.dart`。
     return Row(
       children: [
         // 左区：**Android/iOS 不显示音量控件**（2026-10-28 用户要求：
         // 四个变体都不要音量调节按钮与音量图标 —— 手机用系统音量键即可）。
         // 桌面保留音量滑轨；移动端用空占位，保证中间按钮组仍绝对居中。
         Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: (Platform.isAndroid || Platform.isIOS)
-                    ? const SizedBox.shrink()
-                    : _buildVolumeControl(),
-              ),
-              // 镜像配重：与右侧按钮簇等宽（使音量区与右簇左右对称）
-              SizedBox(width: clusterW),
-            ],
-          ),
+          child: (Platform.isAndroid || Platform.isIOS)
+              ? const SizedBox.shrink()
+              : _buildVolumeControl(),
         ),
         IconButton(
           icon: Icon(Icons.skip_previous, color: AppColors.textPrimary),
@@ -1541,10 +1491,16 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// 与按钮组由 Flex 布局天然隔离，百分比永不与上一首重叠——
   /// - 图标/百分比反向缩放（画布宽 = 48/系数、38/系数），**视觉恒为 48px/38px**，
   ///   不随字号挤占滑轨空间；
-  /// - 滑轨宽度 = 剩余可用画布，上限 150 画布（默认档保持 150 零回归），
-  ///   中/大档更宽更好拖；下限 40/系数 防极限窄场景 overflow；
+  /// - 滑轨宽度 = 剩余可用画布，上限 150 画布（默认档保持 150 零回归）；
   /// - 滑块/轨道经 SliderTheme 反向缩放（/系数），**视觉恒为 20px/4px**，
   ///   避免「轨道变短、滑块变大」的比例失调。
+  ///
+  /// ⚠️ 2026-12-23 缺陷修复（用户截图：Windows 上「音量调节的轨道消失」，只剩滑块
+  /// 圆点 + 百分比）：原 `avail.clamp(40 / s, 150)` 的下限 40/s 恰好等于 Slider 轨道
+  /// 两端内边距之和（overlayRadius 20/s × 2）→ 音量区被挤到下限时**可见轨长 = 0**。
+  /// 现改用 `playbar_layout.dart` 的 [resolveVolumeLayout] 纯函数解算：空间不足先
+  /// 收起百分比、优先保滑轨；连最小可见轨道都放不下就隐藏滑轨（不留孤点）。
+  /// 另：显式指定 `inactiveTrackColor`（原缺省取 M3 派生色，浅底对比过弱）。
   Widget _buildVolumeControl() {
     return ValueListenableBuilder<double>(
       valueListenable: widget.audio.volumeNotifier,
@@ -1556,19 +1512,14 @@ class _HymnDisplayState extends State<HymnDisplay> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 final s = AppFonts.scale;
-                final iconW = 48 / s; // 视觉恒 48
-                // 手机竖屏（ANDROID_PLAN §3.1 播放条）：不显示百分比，把 38 画布让给滑轨——
-                // 否则左 Expanded 仅 ~119dp，图标 48 + 滑轨下限 40 + 百分比 38 = 126 → Row 溢出 7.3px（实测）。
+                final iconW = kVolIconVisualW / s; // 视觉恒 48
+                // 手机竖屏（ANDROID_PLAN §3.1 播放条）：不显示百分比，把 38 画布让给滑轨。
                 final isNarrow = MediaQuery.sizeOf(context).width < 600;
-                final pctW = isNarrow ? 0.0 : 38 / s; // 视觉恒 38（桌面）
-                // 滑轨可用画布宽 = 左 Expanded 实分配宽 - 图标 - 百分比；
-                // 上限 150 画布（默认档保持 150 视觉零回归）。
-                // 方案 B 下限调整：旧下限 150/s（视觉恒≥150）在最大档
-                // 基座窗口下会超出 Expanded 分配宽导致 Row overflow
-                // （该场景滑轨物理上至多 ~147 视觉），改为 40/s 防溢出
-                // 兜底；默认/中/大档不受影响（预算核算均 ≥150 视觉）。
-                final avail = constraints.maxWidth - iconW - pctW;
-                final sliderW = avail.clamp(40 / s, 150).toDouble();
+                final layout = resolveVolumeLayout(
+                  maxWidth: constraints.maxWidth,
+                  scale: s,
+                  isNarrow: isNarrow,
+                );
                 return Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1589,30 +1540,34 @@ class _HymnDisplayState extends State<HymnDisplay> {
                         ),
                       ),
                     ),
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: AppColors.primary,
-                        thumbColor: AppColors.primary,
-                        // 滑块/轨道反向缩放 → 视觉恒 20px/4px，不随字号变形
-                        trackHeight: 4 / s,
-                        thumbShape:
-                            RoundSliderThumbShape(enabledThumbRadius: 10 / s),
-                        overlayShape:
-                            RoundSliderOverlayShape(overlayRadius: 20 / s),
-                      ),
-                      child: SizedBox(
-                        width: sliderW,
-                        child: Slider(
-                          value: effective,
-                          onChanged: (v) => widget.audio.setVolume(v),
-                          semanticFormatterCallback: (v) =>
-                              '音量 ${(v * 100).round()}%',
+                    if (layout.showSlider)
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: AppColors.primary,
+                          // 未激活轨道显式取调色板分隔线色：不依赖 Material 派生色，
+                          // 五套配色（含暗夜墨）下轨道都清晰可见。
+                          inactiveTrackColor: AppColors.divider,
+                          thumbColor: AppColors.primary,
+                          // 滑块/轨道反向缩放 → 视觉恒 20px/4px，不随字号变形
+                          trackHeight: 4 / s,
+                          thumbShape: RoundSliderThumbShape(
+                              enabledThumbRadius: 10 / s),
+                          overlayShape: RoundSliderOverlayShape(
+                              overlayRadius: 20 / s),
+                        ),
+                        child: SizedBox(
+                          width: layout.sliderW,
+                          child: Slider(
+                            value: effective,
+                            onChanged: (v) => widget.audio.setVolume(v),
+                            semanticFormatterCallback: (v) =>
+                                '音量 ${(v * 100).round()}%',
+                          ),
                         ),
                       ),
-                    ),
-                    if (!isNarrow)
+                    if (layout.showPercent)
                       SizedBox(
-                        width: pctW,
+                        width: kVolPctVisualW / s, // 视觉恒 38
                         child: Center(
                           child: Text(
                             '${(effective * 100).round()}%',
