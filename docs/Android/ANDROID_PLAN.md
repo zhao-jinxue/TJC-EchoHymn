@@ -126,8 +126,9 @@
 | 进度来源 | `AudioPlayer.onPositionChanged` → `_positionCtrl` | `lib/services/audio_service.dart`（L30 / L70~75） |
 | 对外接口 | `positionStream` / `durationStream` / `currentHymn` | 同上 |
 | 消费点 | 订阅为 `_pos` → `_applyAutoPage()` 重算页码 | `lib/widgets/hymn_display.dart` L194~205 |
-| 换算函数 | `autoPageIndexFor({position, totalSeconds, pageCount})`（**等分推算**） | `lib/models/hymn.dart`（契约见 `CODE_REFERENCE.md`） |
+| 换算函数 | `autoPageIndexFor({position, totalSeconds, pageCount, introSeconds})`（**扣前奏后等分**：每页 = `(总时长−前奏)/页数`，前奏内恒第 1 页） | `lib/models/hymn.dart`（契约见 `CODE_REFERENCE.md`） |
 | 总时长来源 | **优先取 DB 预存**：`hymn.durationOf(version)` ?? `audioDurations.values.first` | `hymn_display.dart` L186~190（`tjc_hymn.audio_durations`） |
+| 前奏来源 | `hymn.introOf(实际文件版本)`（`AudioService.currentFileVersion`，缺口互补也不落空）；`鋼琴版` 无记录 → 0 | `hymn_display.dart` `_introSeconds`（`tjc_hymn.audio_intros`，`tools/detect_audio_intro.py` 生成） |
 
 - `audioplayers` 是跨平台插件（Windows 走 Media Foundation、Android 走 ExoPlayer/MediaPlayer）⇒ **有音频变体的自动翻页在 Android 与 Windows 表现一致，零改动可用**。
 - **无音频版没有进度流**（不播放音频）⇒ 自动翻页采用**「虚拟进度」**方案：内部时钟按 DB `audio_durations` 的总时长推进，**复用同一个 `autoPageIndexFor`**；零新增数据、翻页节奏与有音频版一致；界面**不出现任何播放控件**，仅由翻页条的「手动 / 定时」开关控制。

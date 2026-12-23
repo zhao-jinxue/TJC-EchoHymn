@@ -31,7 +31,7 @@ class DbBootstrap {
   /// v4（2026-12-22）：以「简谱 PDF 印刷标题」为准修正 37 首标题 + 18 个素材目录改名（第 135 首
   /// `為甚麼忙` → `為什麼忙?` 等）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 4;
+  static const int assetVersion = 5;
 
   static const String _versionFileName = 'db_version.txt';
 

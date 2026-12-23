@@ -28,6 +28,14 @@ class Hymn {
 
   /// 各音频版本的时长（秒）：版本名 → seconds（`tjc_hymn.audio_durations`）
   final Map<String, double> audioDurations;
+
+  /// 各人声版本的前奏时长（秒）：版本名 → seconds（`tjc_hymn.audio_intros`）
+  ///
+  /// **前奏 = 只有乐器、没有人声**的那一段（`tools/detect_audio_intro.py` 用 1–4 kHz
+  /// 谱平坦度双峰判据检测）。自动翻页先扣掉前奏再等分（`autoPageIndexFor` 的
+  /// `introSeconds`），否则前奏会被算进第一节 → 第一节提前翻页。
+  /// 只记人声类版本（人聲版 / 四部合唱版 / 分部版）；鋼琴版是纯乐器、不参与。
+  final Map<String, double> audioIntros;
   final String downloadStatus;
   final String integrityStatus;
 
@@ -49,6 +57,7 @@ class Hymn {
     required this.audioVersionList,
     this.chorus = '',
     this.audioDurations = const {},
+    this.audioIntros = const {},
     required this.downloadStatus,
     required this.integrityStatus,
   });
@@ -95,6 +104,9 @@ class Hymn {
 
   /// 指定版本名的音频时长（秒）；无记录返回 null
   double? durationOf(String version) => audioDurations[version];
+
+  /// 指定版本名的前奏时长（秒）；无记录（如鋼琴版 / 旧库）返回 null
+  double? introOf(String version) => audioIntros[version];
 
   /// 副歌（已去首尾空白）
   String get chorusText => chorus.trim();
@@ -146,6 +158,8 @@ class Hymn {
       audioVersionList: parseVersionList(str('audio_version_list')),
       chorus: str('chorus').trim(),
       audioDurations: parseAudioDurations(str('audio_durations')),
+      // 与 audio_durations 同构（{版本: 秒}），复用同一个解析器
+      audioIntros: parseAudioDurations(str('audio_intros')),
       downloadStatus: str('download_status'),
       integrityStatus: str('integrity_status'),
     );
@@ -235,19 +249,32 @@ class LyricPage {
       (rune >= 0xFFE0 && rune <= 0xFFE6);
 }
 
-/// 自动翻页的页码换算：把音频总时长按页数等分，进度落在第几段就是第几页
+/// 自动翻页的页码换算：扣掉**前奏**后，把剩余时长按页数等分，进度落在第几段就是第几页
 ///
 /// 用户口径示例：一首歌 4 分钟、共 4 节 → 第 1 分钟第 1 节，进度到第 2 分钟切第 2 节。
+///
+/// **前奏校正**（[introSeconds]，来自 `tjc_hymn.audio_intros`）：有人声版音频的前奏是
+/// 只有乐器的纯音乐（如第 11 首 10.5 s），旧算法把前奏算进第一节 → 第一节会提前翻页。
+/// 现在「每页真实时长 = (总时长 − 前奏) ÷ 页数」；进度还在前奏里（`position ≤ 前奏`）
+/// 恒停在第 1 页。[introSeconds] <= 0 时与旧的等分算法完全一致。
+///
 /// 返回 0 基页码；[totalSeconds] <= 0 或 [pageCount] <= 1 时恒返回 0（不翻页）。
 int autoPageIndexFor({
   required Duration position,
   required double totalSeconds,
   required int pageCount,
+  double introSeconds = 0,
 }) {
   if (pageCount <= 1 || totalSeconds <= 0) return 0;
-  final per = totalSeconds / pageCount;
+  // 前奏非法（负 / ≥ 总时长）→ 当没有前奏，避免算出 ≤0 的每页时长
+  final intro = (introSeconds > 0 && introSeconds < totalSeconds)
+      ? introSeconds
+      : 0.0;
+  final per = (totalSeconds - intro) / pageCount;
   if (per <= 0) return 0;
-  final idx = (position.inMilliseconds / 1000.0 / per).floor();
+  final elapsed = position.inMilliseconds / 1000.0 - intro;
+  if (elapsed <= 0) return 0;
+  final idx = (elapsed / per).floor();
   return idx.clamp(0, pageCount - 1);
 }
 

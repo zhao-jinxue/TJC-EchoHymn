@@ -230,8 +230,24 @@ class _HymnDisplayState extends State<HymnDisplay> {
             : hymn.audioDurations.values.first);
   }
 
-  /// 自动模式下按「进度 / (总时长/页数)」重算当前页（**只改状态，不 setState**，
-  /// 由调用方统一 setState，避免嵌套 setState）
+  /// 前奏时长（秒）：`tjc_hymn.audio_intros`（`Hymn.audioIntros`，`tools/detect_audio_intro.py`
+  /// 检测的「只有乐器、没有人声」的开头段）
+  ///
+  /// 取值键 = **实际取文件的版本**（[AudioService.currentFileVersion]）：缺口互补曲目
+  /// （呈现 `人聲版`、实际播 `四部合唱版`）才有前奏记录 → 直接命中；`鋼琴版` 是纯乐器、
+  /// 没有前奏记录 → 返回 0（等分算法不变）。
+  double _introSeconds(Hymn hymn) {
+    final fileVer = widget.audio.currentFileVersion;
+    return hymn.introOf(fileVer) ??
+        hymn.introOf(widget.audio.currentAudioVersion) ??
+        0;
+  }
+
+  /// 自动模式下按「(进度 − 前奏) / ((总时长 − 前奏)/页数)」重算当前页
+  ///（**只改状态，不 setState**，由调用方统一 setState，避免嵌套 setState）
+  ///
+  /// 2026-12-23：扣掉前奏再等分 —— 有前奏的人声版音频（第 11 首前奏 10.5 s）旧算法
+  /// 把前奏算进第一节 → 第一节提前翻页；前奏期间恒停第 1 页。
   void _applyAutoPage() {
     if (!_auto) return;
     final hymn = widget.audio.currentHymn;
@@ -242,6 +258,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
       position: _pos,
       totalSeconds: _effectiveDuration(hymn) ?? 0,
       pageCount: pages,
+      introSeconds: _introSeconds(hymn),
     );
   }
 

@@ -51,6 +51,13 @@ class AudioService {
   String _currentAudioVersion = _variantDefaultVersion(); // 记忆版本（用户偏好，切歌选版本用）
   String _actualAudioVersion = _variantDefaultVersion(); // 实际播放版本（UI 高亮用，含降级场景）
 
+  /// 实际取文件的 DB 版本键（**与呈现版本区分**，见 `playHymn` 的 `fileVersion`）
+  ///
+  /// 与 [currentAudioVersion] 仅在「缺口互补 / 真替代」时不同（如呈现 `人聲版`、
+  /// 实际文件 `四部合唱版`）。歌词自动翻页取**前奏时长**（`tjc_hymn.audio_intros`）
+  /// 必须用这个键，否则互补曲目查不到前奏。
+  String _currentFileVersion = _variantDefaultVersion();
+
   /// 媒体会话（Android 通知栏/锁屏）；桌面为 null（D-2）
   EchoHymnAudioHandler? _mediaHandler;
 
@@ -213,6 +220,9 @@ class AudioService {
 
   /// 当前**实际播放**的音频版本（UI 版本栏高亮用；降级场景显示实际版本，C14）
   String get currentAudioVersion => _actualAudioVersion;
+
+  /// 当前**实际取文件**的版本键（`audio_versions` 的键；缺口互补 / 替代时与呈现版本不同）
+  String get currentFileVersion => _currentFileVersion;
 
   /// 该首在 [version] 下**是否真有可播文件**（`ANDROID_PLAN §1.4` ⑤）
   ///
@@ -402,6 +412,20 @@ class AudioService {
     return preferred;
   }
 
+  /// 实际取文件的 DB 版本键（与 [_resolveActualVersion] **同一套解析口径**）
+  ///
+  /// 只在「缺口互补（呈现本类型、文件用互补音源）」时与呈现版本不同：
+  /// 呈现 `人聲版` → 文件 `四部合唱版`；呈现 `鋼琴版` → 文件 `人聲版`。
+  String _resolveFileVersion(Hymn hymn, String preferred) {
+    if (_hasAudioFile(hymn, preferred)) return preferred;
+    final complement = complementFileVersion(preferred, hymn.hymnNumber);
+    if (complement != null && _hasAudioFile(hymn, complement)) return complement;
+    for (final v in AudioService.substitutionOrder(hymn)) {
+      if (v != preferred && _hasAudioFile(hymn, v)) return v;
+    }
+    return preferred;
+  }
+
   /// 仅加载诗歌（设置当前歌曲与上下文，**不播放**，进度条从 0 开始）。
   /// 用于应用重启后恢复上次状态但静默待播。
   /// [version] 指定音频版本（同时记忆为当前版本，供版本栏高亮）。
@@ -418,6 +442,7 @@ class AudioService {
       _actualAudioVersion =
           _resolveActualVersion(hymn, _currentAudioVersion);
     }
+    _currentFileVersion = _resolveFileVersion(hymn, _currentAudioVersion);
     onCurrentChanged?.call();
     await _player.stop(); // 停止旧源，确保进度归零
     _emitStatus(PlayerStatus.idle);
@@ -494,6 +519,7 @@ class AudioService {
       }
     }
 
+    _currentFileVersion = fileVersion;
     final rel = hymn.audioVersions[fileVersion];
     if (rel == null || rel.isEmpty) {
       lastError = '无音频文件';

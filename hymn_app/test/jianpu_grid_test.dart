@@ -780,6 +780,77 @@ void main() {
           0);
     });
 
+    test('前奏校正：先扣前奏再等分（第一节不再提前翻页）', () {
+      // 总 120 s、4 节、前奏 10 s → 每节真实时长 (120-10)/4 = 27.5 s
+      const total = 120.0;
+      const intro = 10.0;
+      int page(int sec) => autoPageIndexFor(
+            position: Duration(seconds: sec),
+            totalSeconds: total,
+            pageCount: 4,
+            introSeconds: intro,
+          );
+      expect(page(0), 0); // 前奏中
+      expect(page(9), 0);
+      expect(page(10), 0); // 刚开唱仍在第 1 节
+      expect(page(30), 0); // 旧算法这里已经翻到第 2 节（提前翻页）
+      expect(page(37), 0);
+      expect(page(38), 1); // 10 + 27.5 = 37.5 → 第 2 节
+      expect(page(65), 2); // 10 + 55 = 65
+      expect(page(93), 3); // 10 + 82.5 = 92.5
+      expect(page(119), 3); // 末节不越界
+      // 旧算法（不扣前奏）对照：30 s → 第 2 节
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 30),
+              totalSeconds: total,
+              pageCount: 4),
+          1);
+    });
+
+    test('前奏缺省 / 非法 → 与旧的等分算法完全一致', () {
+      const total = 240.0;
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 61),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: 0),
+          1);
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 61),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: -5),
+          1);
+      // 前奏 ≥ 总时长（脏数据）→ 当没有前奏
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 61),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: 999),
+          1);
+    });
+
+    test('audio_intros 解析：Hymn.introOf 取前奏秒数', () {
+      final hymn = Hymn.fromDbRow({
+        'id': 11,
+        'hymn_number': '11',
+        'title': '在主內頂快樂',
+        'audio_versions': '{"人聲版":"Hymn_Downloads/011/11_人聲版.mp3"}',
+        'audio_durations': '{"人聲版":119.203}',
+        'audio_intros': '{"人聲版":10.5}',
+      });
+      expect(hymn.introOf('人聲版'), 10.5);
+      expect(hymn.introOf('鋼琴版'), isNull);
+      // 旧库（无该列 / 空串）→ 空表，introOf 返回 null（自动翻页退化为等分）
+      final old = Hymn.fromDbRow({'id': 1, 'hymn_number': '1', 'title': '舊庫'});
+      expect(old.audioIntros, isEmpty);
+      expect(old.introOf('人聲版'), isNull);
+    });
+
     test('字号上限：高度按行数换算 / 宽度保证不换行', () {
       expect(lyricMaxFontByHeight(400, 4), 50);
       expect(lyricMaxFontByHeight(400, 0), 40);
