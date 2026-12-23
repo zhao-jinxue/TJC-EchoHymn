@@ -16,14 +16,17 @@ import 'package:echo_hymn/widgets/playbar_layout.dart';
 ///    再不足按可用宽收缩但恒 > 0。
 void main() {
   group('常数（137.5 → 200：以平滑换算为准）', () {
-    test('历史值 110 × 1.25 = 137.5 保留；新标准轨长 200 = 100% × 2px；画布 240', () {
+    test('历史值 110 × 1.25 = 137.5 保留；新标准轨长 200 = 100% × 2px；画布 230', () {
       expect(kLegacyVisibleTrackVisual, 110);
       expect(kLegacyMinTrackVisual, 137.5);
       expect(kTrackPxPerPercent, 2);
       expect(kVolTrackVisual, 200);
       expect(kVolTrackVisual, greaterThan(kLegacyMinTrackVisual));
-      expect(kSliderTrackPaddingVisual, 40);
-      expect(kVolSliderMaxW, 240);
+      // 2026-12-23：图标↔滑轨间隔减半 → 图标画布 24、overlay 15（内边距 30）
+      expect(kVolIconVisualW, 24);
+      expect(kSliderOverlayRadiusVisual, 15);
+      expect(kSliderTrackPaddingVisual, 30);
+      expect(kVolSliderMaxW, 230);
     });
 
     test('平滑换算：每 1% 恰好 2 个逻辑 px（5% = 10px）', () {
@@ -34,10 +37,11 @@ void main() {
       // 5% 键盘步进（Ctrl+↑/↓）= 整数 10px
       expect(kTrackPxPerPercent * 5, 10);
     });
+
   });
 
   group('resolveVolumeLayout', () {
-    test('宽屏（默认字号）：滑轨达上限 240 → 可见轨长 200（1% = 2px），百分比显示', () {
+    test('宽屏（默认字号）：滑轨达上限 230 → 可见轨长 200（1% = 2px），百分比显示', () {
       final r = resolveVolumeLayout(maxWidth: 400, scale: 1.0, isNarrow: false);
       expect(r.sliderW, kVolSliderMaxW);
       expect(r.showPercent, isTrue);
@@ -46,29 +50,29 @@ void main() {
 
     test('最小窗口 + 左栏展开（实测 maxWidth≈197）：收起百分比，滑轨仍可见', () {
       final r = resolveVolumeLayout(maxWidth: 197, scale: 1.0, isNarrow: false);
-      expect(r.showPercent, isFalse, reason: '197 放不下 240+38 的百分比版本');
-      expect(r.sliderW, 197 - 48); // 149
-      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 109);
+      expect(r.showPercent, isFalse, reason: '197 放不下 230+38 的百分比版本');
+      expect(r.sliderW, 197 - 24); // 173（图标画布 24）
+      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 143);
       expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0),
           greaterThan(0));
     });
 
-    test('收紧场景（150dp）：滑轨吃满剩余宽，轨长 62 > 0', () {
+    test('收紧场景（150dp）：滑轨吃满剩余宽，轨长 96 > 0', () {
       final r = resolveVolumeLayout(maxWidth: 150, scale: 1.0, isNarrow: false);
       expect(r.showPercent, isFalse);
-      expect(r.sliderW, 150 - 48); // 102
-      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 62);
+      expect(r.sliderW, 150 - 24); // 126
+      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 96);
     });
 
-    test('极窄（旧缺陷场景 107dp）：不隐藏滑轨（轨长 19 > 0）', () {
+    test('极窄（旧缺陷场景 107dp）：不隐藏滑轨（轨长 53 > 0）', () {
       final r = resolveVolumeLayout(maxWidth: 107, scale: 1.0, isNarrow: false);
       expect(r.showPercent, isFalse);
-      expect(r.sliderW, 107 - 48); // 59
-      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 19);
+      expect(r.sliderW, 107 - 24); // 83
+      expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.0), 53);
     });
 
     test('任何 > 图标宽的可用宽：滑轨画布恒 > 0（不再出现「只有滑块」）', () {
-      for (final w in [90.0, 107.0, 120.0, 150.0, 197.0, 300.0, 600.0]) {
+      for (final w in [60.0, 80.0, 107.0, 120.0, 150.0, 197.0, 300.0, 600.0]) {
         final r =
             resolveVolumeLayout(maxWidth: w, scale: 1.0, isNarrow: false);
         expect(r.sliderW, greaterThan(0), reason: 'maxWidth=$w');
@@ -85,23 +89,23 @@ void main() {
     test('字号缩放（s=1.6）：图标/百分比反向缩放；轨长不小于标准轨长 200', () {
       final r = resolveVolumeLayout(maxWidth: 197, scale: 1.6, isNarrow: false);
       expect(r.showPercent, isFalse);
-      expect(r.sliderW, 197 - 48 / 1.6); // 167
+      expect(r.sliderW, 197 - 24 / 1.6); // 182
       expect(visibleTrackLength(sliderW: r.sliderW, scale: 1.6),
           greaterThanOrEqualTo(kVolTrackVisual));
     });
   });
 
   group('visibleTrackLength', () {
-    test('画布 ≤ 40/s 时轨长为 0（旧缺陷判据）', () {
-      expect(visibleTrackLength(sliderW: 40, scale: 1.0), 0);
+    test('画布 ≤ 30/s 时轨长为 0（旧缺陷判据）', () {
+      expect(visibleTrackLength(sliderW: 30, scale: 1.0), 0);
       expect(visibleTrackLength(sliderW: 20, scale: 1.0), 0);
     });
 
-    test('画布 > 40/s 时轨长 = 画布×s − 40', () {
-      expect(visibleTrackLength(sliderW: 240, scale: 1.0), 200);
-      expect(visibleTrackLength(sliderW: 177.5, scale: 1.0), 137.5);
-      expect(visibleTrackLength(sliderW: 150, scale: 1.0), 110);
-      expect(visibleTrackLength(sliderW: 60, scale: 1.0), 20);
+    test('画布 > 30/s 时轨长 = 画布×s − 30', () {
+      expect(visibleTrackLength(sliderW: 230, scale: 1.0), 200);
+      expect(visibleTrackLength(sliderW: 177.5, scale: 1.0), 147.5);
+      expect(visibleTrackLength(sliderW: 150, scale: 1.0), 120);
+      expect(visibleTrackLength(sliderW: 60, scale: 1.0), 30);
     });
   });
 }

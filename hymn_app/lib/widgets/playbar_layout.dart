@@ -27,14 +27,23 @@
 /// 「距离 ↔ 百分比」就是整像素级的平滑换算。
 library;
 
-/// 静音图标画布宽（视觉恒 48px，随字号系数反向缩放）
-const double kVolIconVisualW = 48;
+/// 静音图标画布宽（视觉恒 24px = 图标本身宽，随字号系数反向缩放）
+///
+/// 2026-12-23（用户截图）：图标与滑轨之间的间隔**减半**——原来画布 48 比 24 的图标
+/// 多出 12px 空白 + IconButton 默认最小盒 40 → 可见间隔 ≈40px；现画布 = 图标宽 24、
+/// 按钮盒 shrinkWrap 到 24 → 间隔只剩「图标内空 ~2px + 轨道左内边距」。
+const double kVolIconVisualW = 24;
 
 /// 音量百分比文字画布宽（视觉恒 38px）
 const double kVolPctVisualW = 38;
 
-/// Slider 轨道两端内边距合计（`overlayRadius` 20 × 2 = 40，视觉恒定）
-const double kSliderTrackPaddingVisual = 40;
+/// Slider 的 overlay 半径（视觉 px）：2026-12-23 由 20 收到 **15**
+/// （滑块本体仍是 10 → 视觉不变；只是 hover 光圈与轨道两端内边距缩小，
+///  使「图标 → 滑轨」的可见间隔从 ~35px 减半到 ~17px）
+const double kSliderOverlayRadiusVisual = 15;
+
+/// Slider 轨道两端内边距合计（= `max(overlayRadius 15, thumbRadius 10)` × 2 = 30，视觉恒定）
+const double kSliderTrackPaddingVisual = kSliderOverlayRadiusVisual * 2;
 
 /// 旧版（v1.3.1 定稿）默认可见轨道长度（视觉 px = 画布 150 − 内边距 40）
 const double kLegacyVisibleTrackVisual = 110;
@@ -50,7 +59,7 @@ const double kTrackPxPerPercent = 2;
 /// （> 137.5，满足「在 137.5 基础上增加、以能够平滑换算为准」）
 const double kVolTrackVisual = 100 * kTrackPxPerPercent;
 
-/// 滑轨画布宽上限（逻辑 px）= 轨道 200 + 内边距 40 = **240**
+/// 滑轨画布宽上限（逻辑 px）= 轨道 200 + 内边距 30 = **230**
 const double kVolSliderMaxW = kVolTrackVisual + kSliderTrackPaddingVisual;
 
 /// 解算音量区块布局。

@@ -1559,7 +1559,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 final s = AppFonts.scale;
-                final iconW = kVolIconVisualW / s; // 视觉恒 48
+                final iconW = kVolIconVisualW / s; // 视觉恒 24（与图标等宽，无多余空白）
                 // 手机竖屏（ANDROID_PLAN §3.1 播放条）：不显示百分比，把 38 画布让给滑轨。
                 final isNarrow = MediaQuery.sizeOf(context).width < 600;
                 final layout = resolveVolumeLayout(
@@ -1574,9 +1574,16 @@ class _HymnDisplayState extends State<HymnDisplay> {
                       width: iconW,
                       height: 48,
                       child: Center(
+                        // 2026-12-23（用户截图）：图标与滑轨的间隔减半 —— 按钮盒
+                        // shrinkWrap 到图标本身（24 × 24），不再有默认 40 最小盒/画布留白。
                         child: IconButton(
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
+                          style: IconButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(24, 24),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           iconSize: 24 / s, // 视觉恒 24
                           icon: Icon(
                             muted ? Icons.volume_off : Icons.volume_up,
@@ -1599,8 +1606,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
                           trackHeight: 4 / s,
                           thumbShape: RoundSliderThumbShape(
                               enabledThumbRadius: 10 / s),
+                          // 2026-12-23：overlay 20 → 15（图标↔滑轨间隔减半；滑块本体不变）
                           overlayShape: RoundSliderOverlayShape(
-                              overlayRadius: 20 / s),
+                              overlayRadius: kSliderOverlayRadiusVisual / s),
                         ),
                         child: SizedBox(
                           width: layout.sliderW,

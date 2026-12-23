@@ -4,6 +4,13 @@
 
 ## 当前
 
+- **2026-12-23（五）Windows 音量「图标 ↔ 滑轨」间隔减半（v2.0.5）**：用户截图为音量控件，要求两个按钮
+  （静音图标按钮 ↔ 滑条）之间间隔缩为现在一半。实测当前间隔 **35.2 逻辑 px**（图标画布 48 里多出
+  12 空白 + IconButton 默认盒 + Slider 轨道左内边距 20）→ 修法：图标画布 48 → **24**（与图标等宽，
+  `IconButton` 样式 `minimumSize 24 + shrinkWrap`）、Slider `overlayRadius` 20 → **15**
+  （`kSliderOverlayRadiusVisual`，滑块本体仍 10）→ `kSliderTrackPaddingVisual` 40 → **30**、
+  `kVolSliderMaxW` 240 → **230**（可见轨仍恒 200 = 1%/2px）；**实测间隔 18.4 逻辑 px（≈52%）**、
+  轨道彩色像素 251 物理 ≈ 200 逻辑 ✓。单测 12 条同步；analyze 0 / test 177/177。
 - **2026-12-23（四）音量滑轨按「平滑换算」定为 200px（v2.0.4）**：用户追问「137.5px 能否平滑换算」。
   核查链路：`Slider.value` 连续 double（thumb = 起点 + value×轨长，线性）→ `setVolume` 只 clamp
   → Windows 写 `SetMasterVolumeLevelScalar`（连续）→ 回读轮询仅偏差 >2% 才覆盖（不回弹）——
@@ -317,7 +324,7 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.0.4+29`（2026-12-23 四：音量滑轨按平滑换算定 200px = 1%/2px；上一版 `2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.0.5+30`（2026-12-23 五：Windows 音量图标↔滑轨间隔减半；上一版 `2.0.4+29` 同日、`2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
 - **release 主体（2026-12-22 v2.0.0，commit `8b0e3fa`）**：
   `release/android/echohymn_android_20261222-214531_8b0e3fa/EchoHymn-full-v2.0.0-8b0e3fa.apk`（**54.7 MB**）
