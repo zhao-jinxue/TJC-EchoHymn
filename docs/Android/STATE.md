@@ -369,8 +369,20 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.0.7+32`（2026-12-24 七：代码审查 +「覆盖升级不换库」修复；上一版 `2.0.6+31` 2026-12-23 六、`2.0.5+30` 同日、`2.0.4+29` 同日、`2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.7`** + **`android-v2.0.7-phone`**（指向 `c2e1b7f`——`DesktopDbSync` + installer 出厂库副本 + 审查小修）；上一版 tag **`v2.0.6`** / **`android-v2.0.6-phone`**（指向 `925492e`——`audio_intros` 入库 + 扣前奏等分）；上一版 tag **`v2.0.5`** / **`android-v2.0.5-phone`**（指向 `095a30e`）；上一版 tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.0.8+33`（2026-12-25 八：逐节翻页时刻表 `audio_marks`；上一版 `2.0.7+32` 2026-12-24 七、`2.0.6+31` 2026-12-23 六、`2.0.5+30` 同日、`2.0.4+29` 同日、`2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.0.8`** + **`android-v2.0.8-phone`**（指向 `0e83938`——`detect_page_marks.py` + `audio_marks` + `autoPageIndexFor(pageMarks:)`）；上一版 tag **`v2.0.7`** / **`android-v2.0.7-phone`**（指向 `c2e1b7f`）；上一版 tag **`v2.0.6`** / **`android-v2.0.6-phone`**（指向 `925492e`）；上一版 tag **`v2.0.5`** / **`android-v2.0.5-phone`**（指向 `095a30e`）；上一版 tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
+- **release 主体（2026-12-25 v2.0.8，commit `0e83938`）**：
+  `release/android/echohymn_android_20261225-072930_0e83938/EchoHymn-full-v2.0.8-0e83938.apk`（**54.7 MB**）
+  + 同 commit 桌面产物 `release/windows/echohymn_win_20261225-072852_0e83938/`
+- **installer（Android，2026-12-25 v2.0.8）**：`installer/output/android/` —— `EchoHymn-v2.0.8.apk`（54.7 MB，
+  SHA256 `BB43D2A09A00C1A9FFAD16FA5FADED1E8A731FC35023EBFC3B2119FFB23944D8`；`-SkipPacks` 复用 6 个数据包）
+  + `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v2.0.7.apk` 已删除
+- **Windows installer（2026-12-25 v2.0.8，6 数据包）**：`installer/output/windows/` ——
+  `EchoHymn_Setup_v2.0.8.exe`（**89.1 MB**，SHA256 `4DB0027EE7F1CFE152259BF695960B7EA763410199A377CDD69A12859DA47A81`，
+  按同 commit release `echohymn_win_20261225-072852_0e83938` 重打主载荷）+ 6 个数据包 + `SHA256SUMS.txt`；
+  旧 `EchoHymn_Setup_v2.0.7.exe` 已删除
+- **云端**：`main` 已推送 origin（含 tag `v2.0.8` / `android-v2.0.8-phone`），见 2026-12-25 发布闭环
+- **v2.0.7 installer**：已被 v2.0.8 取代并删除（留档 SHA256 `A69939A9…`（APK） / `6EF27ACA…`（Setup））
 - **release 主体（2026-12-24 v2.0.7，commit `c2e1b7f`）**：
   `release/android/echohymn_android_20261224-075447_c2e1b7f/EchoHymn-full-v2.0.7-c2e1b7f.apk`（**54.7 MB**）
   + 同 commit 桌面产物 `release/windows/echohymn_win_20261224-075432_c2e1b7f/`
