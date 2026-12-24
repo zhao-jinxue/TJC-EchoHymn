@@ -136,7 +136,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 
 | 表 | 用途 | 关键列 |
 | --- | --- | --- |
-| `tjc_hymn` | 诗歌主表 | `id, hymn_number, title, lyricist, composer, source_info, verse_1..N, chorus, audio_versions(JSON), audio_version_list(JSON), audio_durations(JSON), audio_intros(JSON 前奏秒数，仅人声类版本), staff_img_path, numbered_img_path, staff_png_path, numbered_png_path` |
+| `tjc_hymn` | 诗歌主表 | `id, hymn_number, title, lyricist, composer, source_info, verse_1..N, chorus, audio_versions(JSON), audio_version_list(JSON), audio_durations(JSON), audio_intros(JSON 前奏秒数，仅人声类版本), audio_marks(JSON 逐节翻页时刻表，仅人声类版本), staff_img_path, numbered_img_path, staff_png_path, numbered_png_path` |
 | `hymn_category` | 默认歌单分类 | `id, category, subcategory, hymns(JSON [{标题:编号}])` |
 | `playlist_hymn` | 个人歌单（**单表**） | `id, name, hymns(JSON), created_at, updated_at` |
 | `jianpu_score` | 简谱曲目头 | `hymn_number, source, stanza_count` |
@@ -244,7 +244,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 
 | 类 | 文件 | 职责 / 关键点 |
 | --- | --- | --- |
-| `Hymn` | `models/hymn.dart` | 诗歌实体（对应 `tjc_hymn`）；`lyricPages` 把「节 + 副歌」组织成翻页单位；`parseAudioVersions/Durations` 容错解析 JSON；`audioIntros` / `introOf(版本)` = 人声版**前奏秒数**（`tjc_hymn.audio_intros`，供自动翻页扣前奏） |
+| `Hymn` | `models/hymn.dart` | 诗歌实体（对应 `tjc_hymn`）；`lyricPages` 把「节 + 副歌」组织成翻页单位；`parseAudioVersions/Durations` 容错解析 JSON；`audioIntros` / `introOf(版本)` = 人声版**前奏秒数**（`audio_intros`）、`audioMarks` / `marksOf(版本)` = **逐节翻页时刻表**（`audio_marks`） |
 | `LyricPage` | `models/hymn.dart` | 一页歌词 = 一节正歌 + 副歌；`lineCount`/`maxDisplayWidth` 供「铺满自适应字号」 |
 | `HymnCategory` | `models/hymn_category.dart` | 分类（`hymn_category`）；`hymns` 为 `[{标题:编号}]` |
 | `HymnRef` | `models/hymn_ref.dart` | 歌单成员 `typedef MapEntry<String,String>`；`hymnRefNumber` 归一化编号为字符串 |
@@ -376,7 +376,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 | 函数 | 参数 | 返回 | 边界 / 失败 | 副作用 |
 | --- | --- | --- | --- | --- |
 | `Hymn.lyricPages` | — | `List<LyricPage>` | 无正歌有副歌 → 单页副歌；两者皆空 → `[]` | 无（纯计算） |
-| `autoPageIndexFor({position,totalSeconds,pageCount,introSeconds=0})` | 进度、总时长、页数、前奏秒数（`tjc_hymn.audio_intros`） | `int`（0 基页） | `totalSeconds<=0` 或 `pageCount<=1` → 恒 `0`；每页时长 = `(totalSeconds-introSeconds)/pageCount`，`position<=introSeconds` → `0`；`introSeconds` 非法（≤0 或 ≥ 总时长）当 0（退化为等分） | 无 |
+| `autoPageIndexFor({position,totalSeconds,pageCount,introSeconds=0,pageMarks})` | 进度、总时长、页数、前奏秒数（`audio_intros`）、**翻页时刻表**（`audio_marks`，秒，长度=页数−1） | `int`（0 基页） | ① 时刻表合法（长度==页数−1 且严格递增）→ 返回「已过的时刻个数」（第 k 节唱完即翻）；② 否则退回等分：每页 = `(totalSeconds−introSeconds)/pageCount`，`position<=introSeconds` → `0`，`introSeconds` 非法当 0；`totalSeconds<=0` 或 `pageCount<=1` → 恒 `0` | 无 |
 | `lyricMaxFontByHeight(availH,lineCount)` | 可用高、行数 | `double` | `lineCount<=0` → `40.0` | 无 |
 | `lyricMaxFontByWidth(availW,maxDisplayWidth)` | 可用宽、最长行宽 | `double` | `maxDisplayWidth<=0` → `40.0` | 无 |
 | `JianpuScore.build({...firstVoiceOnly})` | 行数据等 | `JianpuScore` | 空行 → 空 score；`firstVoiceOnly` 过滤非第一声部；`stanzaCount` 由行数据推导（入参仅兜底） | 无 |

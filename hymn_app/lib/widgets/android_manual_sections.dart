@@ -54,7 +54,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       lines: [
         const GuideLine('点「歌词 / 简谱 / 五线谱 / 和弦」切换内容（「和弦」在该首有和弦谱时出现）。'),
         const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
-        const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页（前奏期间停在第 1 节，开唱后按剩余时长均分各节）。'),
+        const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页（翻页时刻与每一节唱完对齐，前奏与节间停顿期间不翻页）。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
         const GuideLine('和弦：和弦标记 + 简谱数字 + 歌词的图片（两页的诗歌已拼成一张）；同样可缩放拖动、双击复位。'),
       ],

@@ -248,11 +248,21 @@ class _HymnDisplayState extends State<HymnDisplay> {
         0;
   }
 
-  /// 自动模式下按「(进度 − 前奏) / ((总时长 − 前奏)/页数)」重算当前页
-  ///（**只改状态，不 setState**，由调用方统一 setState，避免嵌套 setState）
+  /// 翻页时刻表（秒）：`tjc_hymn.audio_marks`（`Hymn.audioMarks`）
   ///
-  /// 2026-12-23：扣掉前奏再等分 —— 有前奏的人声版音频（第 11 首前奏 10.5 s）旧算法
-  /// 把前奏算进第一节 → 第一节提前翻页；前奏期间恒停第 1 页。
+  /// 第 k 节唱完的时刻 → 翻到第 k+1 页。取值键与实际文件版本一致；没有记录 → null
+  /// （退回「扣前奏等分」）。
+  List<double>? _pageMarks(Hymn hymn) {
+    final fileVer = widget.audio.currentFileVersion;
+    return hymn.marksOf(fileVer) ?? hymn.marksOf(widget.audio.currentAudioVersion);
+  }
+
+  /// 自动模式下按「翻页时刻表」（首选）或「(进度 − 前奏) / ((总时长 − 前奏)/页数)」
+  /// 重算当前页（**只改状态，不 setState**，由调用方统一 setState，避免嵌套 setState）
+  ///
+  /// 2026-12-23：扣掉前奏再等分（修「前奏被算进第一节 → 第一节提前翻页」）。
+  /// 2026-12-24：**翻页时刻表优先** —— 等分会把节间停顿与尾奏摊进每页（实测每页晚
+  /// 约 1.5 s），时刻表把这些非唱段剔除，直接对齐「这一节唱完」。
   void _applyAutoPage() {
     if (!_auto) return;
     final hymn = widget.audio.currentHymn;
@@ -264,6 +274,7 @@ class _HymnDisplayState extends State<HymnDisplay> {
       totalSeconds: _effectiveDuration(hymn) ?? 0,
       pageCount: pages,
       introSeconds: _introSeconds(hymn),
+      pageMarks: _pageMarks(hymn),
     );
   }
 

@@ -36,6 +36,14 @@ class Hymn {
   /// `introSeconds`），否则前奏会被算进第一节 → 第一节提前翻页。
   /// 只记人声类版本（人聲版 / 四部合唱版 / 分部版）；鋼琴版是纯乐器、不参与。
   final Map<String, double> audioIntros;
+
+  /// 各人声版本的**翻页时刻表**（秒）：版本名 → [第 1 次翻页时刻, 第 2 次, …]
+  ///
+  /// 来源 `tjc_hymn.audio_marks`（`tools/detect_page_marks.py` 生成）。比「前奏 + 等分」
+  /// 更准：等分会把**节间停顿**与**尾奏**摊进每一页 → 每页晚约 1.5 s；时刻表把这些
+  /// 非唱段剔除，翻页点直接对齐「这一节唱完」。
+  /// 长度恒为 `页数 − 1`；**缺失或长度不符**（如歌词节数变了）→ 退回等分公式。
+  final Map<String, List<double>> audioMarks;
   final String downloadStatus;
   final String integrityStatus;
 
@@ -58,6 +66,7 @@ class Hymn {
     this.chorus = '',
     this.audioDurations = const {},
     this.audioIntros = const {},
+    this.audioMarks = const {},
     required this.downloadStatus,
     required this.integrityStatus,
   });
@@ -107,6 +116,9 @@ class Hymn {
 
   /// 指定版本名的前奏时长（秒）；无记录（如鋼琴版 / 旧库）返回 null
   double? introOf(String version) => audioIntros[version];
+
+  /// 指定版本名的翻页时刻表（秒，长度 = 页数−1）；无记录返回 null
+  List<double>? marksOf(String version) => audioMarks[version];
 
   /// 副歌（已去首尾空白）
   String get chorusText => chorus.trim();
@@ -160,6 +172,7 @@ class Hymn {
       audioDurations: parseAudioDurations(str('audio_durations')),
       // 与 audio_durations 同构（{版本: 秒}），复用同一个解析器
       audioIntros: parseAudioDurations(str('audio_intros')),
+      audioMarks: parseAudioMarks(str('audio_marks')),
       downloadStatus: str('download_status'),
       integrityStatus: str('integrity_status'),
     );
@@ -168,6 +181,28 @@ class Hymn {
   /// 解析 audio_version_list JSON 字符串 => List<String>（兼容旧字段名）
   static List<String> parseVersionList(String raw) =>
       parseAudioVersionList(raw);
+
+  /// 解析 audio_marks JSON（`{"人聲版": [33.6, 67.9]}`，秒）
+  static Map<String, List<double>> parseAudioMarks(String raw) {
+    if (raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final out = <String, List<double>>{};
+        decoded.forEach((k, v) {
+          if (v is List) {
+            final list = <double>[
+              for (final e in v)
+                if (e is num) e.toDouble(),
+            ];
+            if (list.isNotEmpty) out[k] = list;
+          }
+        });
+        return out;
+      }
+    } catch (_) {}
+    return const {};
+  }
 
   /// 解析 audio_durations JSON（`{"鋼琴版": 144.171, "人聲版": 167.163}`）
   static Map<String, double> parseAudioDurations(String raw) {
@@ -249,14 +284,19 @@ class LyricPage {
       (rune >= 0xFFE0 && rune <= 0xFFE6);
 }
 
-/// 自动翻页的页码换算：扣掉**前奏**后，把剩余时长按页数等分，进度落在第几段就是第几页
+/// 自动翻页的页码换算：**翻页时刻表优先**，没有时刻表时退回「扣前奏等分」
 ///
 /// 用户口径示例：一首歌 4 分钟、共 4 节 → 第 1 分钟第 1 节，进度到第 2 分钟切第 2 节。
 ///
-/// **前奏校正**（[introSeconds]，来自 `tjc_hymn.audio_intros`）：有人声版音频的前奏是
-/// 只有乐器的纯音乐（如第 11 首 10.5 s），旧算法把前奏算进第一节 → 第一节会提前翻页。
-/// 现在「每页真实时长 = (总时长 − 前奏) ÷ 页数」；进度还在前奏里（`position ≤ 前奏`）
-/// 恒停在第 1 页。[introSeconds] <= 0 时与旧的等分算法完全一致。
+/// **① 翻页时刻表**（[pageMarks]，来自 `tjc_hymn.audio_marks`）：
+/// `pageMarks[k-1]` = 第 k 节唱完、该翻到第 k+1 页的时刻（秒）。
+/// 等分会把**节间停顿 / 尾奏**摊进每一页（实测每页晚约 1.5 s），时刻表把这些非唱段剔除，
+/// 翻页点直接对齐「这一节唱完」——**这是首选路径**。
+/// 合法条件：长度恰为 `pageCount − 1` 且严格递增（否则视为脏数据 → 走 ②）。
+///
+/// **② 扣前奏等分**（[introSeconds]，来自 `tjc_hymn.audio_intros`）：旧算法把前奏算进
+/// 第一节 → 第一节提前翻页；现在「每页 = (总时长 − 前奏) ÷ 页数」，前奏内恒停第 1 页。
+/// [introSeconds] <= 0 时与最初版本完全一致。
 ///
 /// 返回 0 基页码；[totalSeconds] <= 0 或 [pageCount] <= 1 时恒返回 0（不翻页）。
 int autoPageIndexFor({
@@ -264,8 +304,32 @@ int autoPageIndexFor({
   required double totalSeconds,
   required int pageCount,
   double introSeconds = 0,
+  List<double>? pageMarks,
 }) {
   if (pageCount <= 1 || totalSeconds <= 0) return 0;
+  // ① 翻页时刻表（长度必须 = 页数−1、严格递增；否则忽略，退回等分）
+  if (pageMarks != null && pageMarks.length == pageCount - 1) {
+    var sorted = true;
+    for (var i = 1; i < pageMarks.length; i++) {
+      if (pageMarks[i] <= pageMarks[i - 1]) {
+        sorted = false;
+        break;
+      }
+    }
+    if (sorted) {
+      final t = position.inMilliseconds / 1000.0;
+      var page = 0;
+      for (final m in pageMarks) {
+        if (t >= m) {
+          page++;
+        } else {
+          break;
+        }
+      }
+      return page.clamp(0, pageCount - 1);
+    }
+  }
+  // ② 扣前奏等分
   // 前奏非法（负 / ≥ 总时长）→ 当没有前奏，避免算出 ≤0 的每页时长
   final intro = (introSeconds > 0 && introSeconds < totalSeconds)
       ? introSeconds

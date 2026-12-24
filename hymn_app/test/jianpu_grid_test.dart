@@ -808,6 +808,84 @@ void main() {
           1);
     });
 
+    test('翻页时刻表优先：按「第 k 节唱完」的时刻翻页', () {
+      const total = 119.2; // 第 11 首
+      const marks = [36.1, 61.4, 88.7];
+      int page(int ms) => autoPageIndexFor(
+            position: Duration(milliseconds: ms),
+            totalSeconds: total,
+            pageCount: 4,
+            introSeconds: 10.5,
+            pageMarks: marks,
+          );
+      expect(page(10000), 0); // 前奏里
+      expect(page(36099), 0); // 差 1 ms 还没到第 1 个时刻
+      expect(page(36100), 1);
+      expect(page(61400), 2);
+      expect(page(88700), 3);
+      expect(page(119000), 3); // 末页不越界
+      // 同一位置走「扣前奏等分」：36 s 还在第 1 页（等分点 37.7 s 更晚）
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 36),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: 10.5),
+          0);
+    });
+
+    test('时刻表非法（长度不符 / 非递增）→ 忽略时刻表，退回扣前奏等分', () {
+      const total = 120.0;
+      int fallback(int sec) => autoPageIndexFor(
+            position: Duration(seconds: sec),
+            totalSeconds: total,
+            pageCount: 4,
+            introSeconds: 10,
+          );
+      // 长度应为 3，给了 2 个
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 60),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: 10,
+              pageMarks: const [20.0, 40.0]),
+          fallback(60));
+      // 非递增
+      expect(
+          autoPageIndexFor(
+              position: const Duration(seconds: 60),
+              totalSeconds: total,
+              pageCount: 4,
+              introSeconds: 10,
+              pageMarks: const [40.0, 20.0, 60.0]),
+          fallback(60));
+    });
+
+    test('audio_marks 解析：Hymn.marksOf 取翻页时刻表', () {
+      final hymn = Hymn.fromDbRow({
+        'id': 11,
+        'hymn_number': '11',
+        'title': '在主內頂快樂',
+        'audio_versions': '{"人聲版":"Hymn_Downloads/011/11_人聲版.mp3"}',
+        'audio_marks': '{"人聲版":[36.1, 61.4, 88.7]}',
+      });
+      expect(hymn.marksOf('人聲版'), [36.1, 61.4, 88.7]);
+      expect(hymn.marksOf('鋼琴版'), isNull);
+      final old = Hymn.fromDbRow({'id': 1, 'hymn_number': '1', 'title': '舊庫'});
+      expect(old.audioMarks, isEmpty);
+      expect(old.marksOf('人聲版'), isNull);
+      // 脏数据（非数组 / 含非数字）→ 安全忽略
+      final bad = Hymn.fromDbRow({
+        'id': 2,
+        'hymn_number': '2',
+        'title': 'x',
+        'audio_marks': '{"人聲版":"oops","四部合唱版":[1,"a",2]}',
+      });
+      expect(bad.marksOf('人聲版'), isNull);
+      expect(bad.marksOf('四部合唱版'), [1.0, 2.0]);
+    });
+
     test('前奏缺省 / 非法 → 与旧的等分算法完全一致', () {
       const total = 240.0;
       expect(
