@@ -132,6 +132,27 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 | Dart→Native | `setSystemVolume` | `{volume,muted}` | 写系统音量（双向同步） |
 | Native→Dart | `onWindowMaximizedChanged` | `bool` | 推送最大化状态（切按钮图标） |
 
+#### 2.2.1 平台 MethodChannel —— `echo_hymn/audio_route`（蓝牙设备断开 → 自动暂停，2026-12-25）
+
+两端**同一通道名 + 同一方法名**（Dart 侧统一封装在 `lib/platform/audio_route_monitor.dart`；
+其它平台 / lite 形态不注册，`start` 直接返回）：
+
+| 方向 | Method | 参数 | 说明 |
+| --- | --- | --- | --- |
+| Dart→Native | `startAudioRouteMonitor` | — | 开始监听蓝牙输出设备断开（`AudioService._init` 且 `kHasAudio` 时调用） |
+| Dart→Native | `stopAudioRouteMonitor` | — | 停止监听（`AudioService.dispose`） |
+| Native→Dart | `onAudioOutputLost` | `{reason, deviceName, platform}` | 蓝牙输出设备已断开；Dart 侧 `AudioRoutePolicy.shouldPause` 判定后 `player.pause()` |
+
+原生实现与判定信号：
+
+| 平台 | 实现位置 | 信号 / 判据 |
+| --- | --- | --- |
+| Windows | `windows/runner/flutter_window.cpp`（`EvaluateAudioRoute`） | `IMMNotificationClient`（默认设备变化 / 设备状态变化 / 设备移除）→ 上次默认渲染端点是蓝牙（`PKEY_Device_EnumeratorName` 以 `BTH` 开头，实测该属性返回**父设备**枚举器：本机 `HDAUDIO`）且该端点**已不 ACTIVE** → `reason=bluetooth-device-disconnected` |
+| Android | `android/.../AudioRouteMonitor.kt`（应用级，挂 `applicationContext`） | ① `AudioDeviceCallback.onAudioDevicesRemoved` 移除的是蓝牙类型设备 → `bluetooth-device-removed`；② `ACTION_AUDIO_BECOMING_NOISY`（仅「此前连着蓝牙输出、此刻已无蓝牙输出」才算）→ `bluetooth-becoming-noisy` |
+
+**不变量**：只有「正在播放」才暂停；同一次断开的多路信号按 `AudioRoutePolicy.dedupeWindow`（2 秒）去重；
+**拔有线耳机、在 Windows 里手动切换输出设备都不暂停**（保持既有行为）。
+
 ### 2.3 数据契约 —— SQLite 表（`data/tjc_hymn.db`）
 
 | 表 | 用途 | 关键列 |
@@ -217,7 +238,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 #### `AudioService`（`lib/services/audio_service.dart`）
 
 - **职责**：封装 `audioplayers`；管理播放列表、当前歌曲、音量/静音、系统音量双向同步。
-- **关键成员**：`instance`（全局引用）、`statusStream/positionStream/durationStream`、`volumeNotifier/mutedNotifier`（**UI 与快捷键共用的唯一数据源**）、`playlist/currentIndex/currentHymn`、`currentAudioVersion`（呈现版本）/ `currentFileVersion`（**实际取文件的 DB 键**，缺口互补时才不同）、`playHymn/loadHymn/setPlaylist/playAt/togglePlayPause/playNext/playPrev/seek/setVolume/changeVolume/toggleMute/loadSystemVolume`。
+- **关键成员**：`instance`（全局引用）、`statusStream/positionStream/durationStream`、`volumeNotifier/mutedNotifier`（**UI 与快捷键共用的唯一数据源**）、`playlist/currentIndex/currentHymn`、`currentAudioVersion`（呈现版本）/ `currentFileVersion`（**实际取文件的 DB 键**，缺口互补时才不同）、`playHymn/loadHymn/setPlaylist/playAt/togglePlayPause/playNext/playPrev/seek/setVolume/changeVolume/toggleMute/loadSystemVolume`、**`handleAudioOutputLost`**（蓝牙输出设备断开 → 自动暂停，2026-12-25）。
 - **播放模型**：用 `DeviceFileSource(path)` 直传路径（规避中文路径 URI 编码）；`_volume` 即**系统音量**，播放器增益恒 `1.0`（防 v² 双重衰减）。
 - **不变量**：`_currentIndex` 应落在 `[0, _playlist.length)`；`_actualAudioVersion`（实际播放）与 `_currentAudioVersion`（用户记忆）分离，**降级不覆盖记忆**。
 - **并发**：`playAt` 250ms 防抖；流订阅在 `dispose` 取消。

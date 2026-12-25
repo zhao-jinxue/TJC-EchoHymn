@@ -49,6 +49,9 @@ class MainActivity : AudioServiceActivity() {
 
     private var packChannelRef: MethodChannel? = null
 
+    // 蓝牙输出设备断开 → 自动暂停（2026-12-25）：通道名（监听实现见 AudioRouteMonitor.kt）
+    private val audioRouteChannelName = "echo_hymn/audio_route"
+
     // 数据包（zip）导入
     private var packPickResult: MethodChannel.Result? = null
 
@@ -190,6 +193,24 @@ class MainActivity : AudioServiceActivity() {
                             runOnUiThread { result.success(report) }
                         }
                     }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // ---- 蓝牙输出设备断开 → 自动暂停（2026-12-25）----
+        // Dart 侧：platform/audio_route_monitor.dart（start / stop + onAudioOutputLost 回调）
+        // 监听实现见 AudioRouteMonitor.kt（应用级、挂 applicationContext）。
+        val arc = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, audioRouteChannelName)
+        arc.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startAudioRouteMonitor" -> {
+                    AudioRouteMonitor.start(applicationContext, arc)
+                    result.success(true)
+                }
+                "stopAudioRouteMonitor" -> {
+                    AudioRouteMonitor.stop(applicationContext)
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }

@@ -193,6 +193,7 @@ const List<({String title, List<GuideLine> lines})> _guideSections = [
     lines: [
       GuideLine('进度条可拖动跳转，两端显示播放位置与总时长。'),
       GuideLine('控制键（居中）：上一首 / 播放·暂停 / 下一首，列表内循环切换。'),
+      GuideLine('蓝牙耳机 / 蓝牙音箱断开连接时自动暂停播放（重新连接后点播放·暂停键继续）。'),
       GuideLine('右侧：多人声版本 👥（某首多于一个人声版本时出现）+ 最右端「自动 / 手动」翻页按钮。'),
       GuideLine('左侧音量控件：', [
         '点击图标：静音或取消；',

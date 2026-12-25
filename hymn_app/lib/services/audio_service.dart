@@ -7,11 +7,13 @@ import 'package:flutter/foundation.dart';
 
 import '../models/hymn.dart';
 import '../models/audio_complement.dart';
+import '../models/audio_route_policy.dart';
 import '../models/audio_version_whitelist.dart';
 import '../app_feature.dart';
 import 'app_paths.dart';
 import 'audio_handler.dart';
 import 'log_service.dart';
+import '../platform/audio_route_monitor.dart';
 import '../platform/window_controls.dart';
 
 /// 桌面系统能力（系统音量通道；Android 空实现）
@@ -202,6 +204,12 @@ class AudioService {
     _player.onPlayerComplete.listen((_) {
       playNext();
     });
+
+    // 蓝牙输出设备断开 → 自动暂停（2026-12-25；Windows / Android 全部带播放能力的形态）
+    // lite 无播放能力（kHasAudio == false）→ 不注册监视，不产生任何平台调用。
+    if (kHasAudio) {
+      unawaited(AudioRouteMonitor.start(handleAudioOutputLost));
+    }
   }
 
   // ---- 对外接口 ----
@@ -646,6 +654,49 @@ class AudioService {
     }
   }
 
+  /// 最近一次处理「输出设备丢失」事件的时刻（同一次断开的多路信号去重用）
+  DateTime? _lastOutputLostAt;
+
+  /// native 上报「蓝牙输出设备断开」→ **正在播放**则自动暂停（2026-12-25）
+  ///
+  /// 所有带播放能力的形态共用（Windows / Android；lite 不注册监视）。
+  /// 判定走纯函数 [AudioRoutePolicy.shouldPause]：
+  /// - 未在播放（已暂停 / 已停止 / 无当前曲目）→ 忽略（不产生副作用）；
+  /// - 同一次断开被多条原生信号先后上报 → 去重窗口内只处理第一条。
+  ///
+  /// 暂停走 `_player.pause()`：状态变化由既有 `onPlayerStateChanged` 监听
+  /// → `_emitStatus(paused)` → 媒体会话（通知栏/锁屏）与 UI 播放条同步刷新。
+  Future<void> handleAudioOutputLost(AudioOutputLostEvent event) async {
+    final now = DateTime.now();
+    if (!AudioRoutePolicy.shouldPause(
+      isPlaying: isPlaying,
+      now: now,
+      lastHandledAt: _lastOutputLostAt,
+    )) {
+      LogService.instance.info(
+        LogTag.play,
+        '输出设备断开事件已忽略',
+        detail: '原因: ${event.reason} / 正在播放: $isPlaying',
+      );
+      return;
+    }
+    _lastOutputLostAt = now;
+    final h = _currentHymn;
+    LogService.instance.info(
+      LogTag.play,
+      '蓝牙输出设备已断开 → 自动暂停播放',
+      detail: '第 ${h?.hymnNumber ?? '-'} 首《${h?.title ?? '-'}》'
+          ' / 原因: ${event.reason}'
+          '${event.deviceName.isEmpty ? '' : ' / 设备: ${event.deviceName}'}',
+    );
+    try {
+      await _player.pause();
+      lastError = null;
+    } catch (e, st) {
+      LogService.instance.exception('蓝牙断开自动暂停失败', e, st);
+    }
+  }
+
   /// 当前列表内循环切换：下一首
   Future<void> playNext() async {
     if (_playlist.isEmpty) return;
@@ -840,6 +891,7 @@ class AudioService {
     _disposed = true;
     if (instance == this) instance = null;
     _sysVolPollTimer?.cancel();
+    await AudioRouteMonitor.stop();
     volumeNotifier.dispose();
     mutedNotifier.dispose();
     await _player.dispose();

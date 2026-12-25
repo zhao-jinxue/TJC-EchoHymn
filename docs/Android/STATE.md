@@ -4,6 +4,34 @@
 
 ## 当前
 
+- **2026-12-25（十）蓝牙设备断开 → 自动暂停播放（v2.0.10，Windows + Android 全形态）**：用户要求
+  「播放设备是蓝牙设备时，蓝牙设备断开连接后自动暂停播放，适配所有版本程序」。新增统一平台能力
+  `lib/platform/audio_route_monitor.dart`（通道 **`echo_hymn/audio_route`**：Dart→Native
+  `start/stopAudioRouteMonitor`，Native→Dart `onAudioOutputLost {reason,deviceName,platform}`）+
+  纯逻辑 `lib/models/audio_route_policy.dart`（`AudioOutputLostEvent.fromMap` 入参容错 +
+  `AudioRoutePolicy.shouldPause`：**只在播放中暂停**、同一次断开多路信号 **2 s 去重**）+
+  `AudioService.handleAudioOutputLost`（`_init` 且 `kHasAudio` 时 `start`，`dispose` 时 `stop`；
+  暂停走 `_player.pause()` → 既有 `onPlayerStateChanged` → 通知栏/锁屏与播放条同步）。
+  **Windows**：`windows/runner/flutter_window.cpp` —— `IMMNotificationClient`（默认设备变化 / 设备状态变化 /
+  设备移除）→ `PostMessage` 回主线程 `EvaluateAudioRoute`；判据 = 默认渲染端点的
+  `PKEY_Device_EnumeratorName` 以 `BTH` 开头（**实测该属性返回父设备枚举器**：本机 Realtek/HDMI = `HDAUDIO`，
+  蓝牙 = `BTHENUM`/`BTHLE`）且该端点**已不 ACTIVE**（设备真的断开了）→ `bluetooth-device-disconnected`；
+  **手动切换输出设备（端点仍 ACTIVE）不暂停**；`runner/CMakeLists.txt` 加 `propsys.lib`。
+  **Android**：新 `android/.../AudioRouteMonitor.kt`（应用级 object、挂 `applicationContext`，
+  `MainActivity` 只留通道注册）—— ① `AudioDeviceCallback.onAudioDevicesRemoved` 移除蓝牙类型设备
+  （A2DP/SCO/BLE）→ `bluetooth-device-removed`；② `ACTION_AUDIO_BECOMING_NOISY`
+  （`RECEIVER_NOT_EXPORTED`，仅「此前连着蓝牙输出、此刻无蓝牙输出」才算）→ `bluetooth-becoming-noisy`；
+  **拔有线耳机不暂停**（既有行为不变）。
+  验证：`flutter analyze` 0 / `flutter test` **205/205**（+16：`test/audio_route_test.dart`）/
+  Windows `flutter build windows --release` 通过（`/W4 /WX`）+ 实机跑起日志「音频输出路由监视已启动」+
+  原生判定自测程序（13 项 PASS：前缀判定 / 真实默认端点=/非蓝牙 ACTIVE / 4 个 EvaluateAudioRoute 分支）/
+  Kotlin `:app:compileLiteReleaseKotlin` BUILD SUCCESSFUL + 模拟器（lite x64 自建包 + 第 1 首双音源 →
+  `→ full`）实测：`audio route monitor started (bluetoothOutputConnected=false)`、
+  播放 `PLAYING(3)` → `am broadcast -a android.media.AUDIO_BECOMING_NOISY` → receiver 收到
+  （日志 `wasBt=false nowBt=false`）且**播放不中断**（有线场景不变）；再以**临时强制触发**（已回退）
+  验证全链路：`PLAYING(3)` → `PAUSED(2)` + App 日志 `蓝牙输出设备已断开 → 自动暂停播放`。
+  手册两端（Windows「播放条与音量」/ Android「播放」）各加 1 条；`CODE_REFERENCE.md` 新增 §2.2.1 通道契约。
+  遗留：真机蓝牙耳机**实际断开**未实测（模拟器无蓝牙设备）；Windows 无蓝牙端点的实机也仅验到「非蓝牙分支」。
 - **2026-12-25（九）时刻表加置信度 + 存疑降级（v2.0.9）**：用户质疑「600 多首怎么这么快出逐节时刻表」——
   审计确认：**并不是逐首识别**，而是「两端实测（前奏/末次人声）+ 停顿长度估计」的模型（1637 个节界里
   29% 曾顶到 2 s 上限 = 假设值）。两项加固：① **停顿匹配改「起点离预期节界最近」**（原「窗口内最长」

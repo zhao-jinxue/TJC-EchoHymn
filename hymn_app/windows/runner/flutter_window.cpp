@@ -1,9 +1,11 @@
 #include "flutter_window.h"
 
+#include <atomic>
 #include <optional>
 
 #include <endpointvolume.h>
 #include <mmdeviceapi.h>
+#include <propsys.h>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "flutter/method_channel.h"
@@ -77,6 +79,187 @@ bool SetSystemVolume(double volume, bool muted) {
   if (need_uninit) ::CoUninitialize();
   return SUCCEEDED(hr);
 }
+
+// ================= 蓝牙输出设备断开 → 自动暂停（2026-12-25）=================
+//
+// 判据：默认渲染端点（eRender / eConsole）的 `PKEY_Device_EnumeratorName` 为蓝牙枚举器。
+//   实测该属性在音频端点上返回的是**父设备**的枚举器名（本机 Realtek 板载 → "HDAUDIO"，
+//   显示器音频 → "HDAUDIO"）；蓝牙音频端点为 "BTHENUM"（经典蓝牙）/ "BTHLE"（BLE）。
+//   因此 `BTH` 前缀即蓝牙输出设备，与系统语言无关。
+//
+// 事件：`IMMNotificationClient`（默认设备变化 / 设备状态变化 / 设备移除）→ 只
+//   `PostMessage` 回主线程（不在 COM 回调线程做任何查询）→ `EvaluateAudioRoute` 评估：
+//   - 记住「当前默认输出若是蓝牙端点」的 id；
+//   - 默认输出不再是它、且它**已不 ACTIVE**（断开/拔出）→ 通知 Dart 自动暂停；
+//   - 默认输出不再是它、但它仍 ACTIVE（用户在系统里手动切换输出）→ 不暂停。
+constexpr UINT kAudioRouteEvalMessage = WM_APP + 0x41;
+
+// 手写 PKEY（不引 functiondiscoverykeys_devpkey.h，避免 DEFINE_PROPERTYKEY 宏冲突）：
+//   PKEY_Device_EnumeratorName = {a45c254e-df1c-4efd-8020-67d146a850e0}, 24
+//   PKEY_Device_FriendlyName   = {a45c254e-df1c-4efd-8020-67d146a850e0}, 14
+const PROPERTYKEY kPkeyDeviceEnumeratorName = {
+    {0xa45c254e, 0xdf1c, 0x4efd,
+     {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}},
+    24};
+const PROPERTYKEY kPkeyDeviceFriendlyName = {
+    {0xa45c254e, 0xdf1c, 0x4efd,
+     {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}},
+    14};
+
+// s 是否以 prefix 开头（ASCII 大小写不敏感；避免 CRT 弃用告警，手写比较）
+bool StartsWithNoCase(const std::wstring& s, const wchar_t* prefix) {
+  if (prefix == nullptr) return false;
+  size_t i = 0;
+  for (; prefix[i] != L'\0'; ++i) {
+    if (i >= s.size()) return false;
+    const wchar_t a = s[i];
+    const wchar_t b = prefix[i];
+    const wchar_t la =
+        (a >= L'A' && a <= L'Z') ? static_cast<wchar_t>(a - L'A' + L'a') : a;
+    const wchar_t lb =
+        (b >= L'A' && b <= L'Z') ? static_cast<wchar_t>(b - L'A' + L'a') : b;
+    if (la != lb) return false;
+  }
+  return true;
+}
+
+// 读字符串属性（失败返回空串）
+std::wstring ReadStringProp(IPropertyStore* store, const PROPERTYKEY& key) {
+  std::wstring out;
+  if (store == nullptr) return out;
+  PROPVARIANT pv;
+  PropVariantInit(&pv);
+  if (SUCCEEDED(store->GetValue(key, &pv)) && pv.vt == VT_LPWSTR &&
+      pv.pwszVal != nullptr) {
+    out = pv.pwszVal;
+  }
+  PropVariantClear(&pv);
+  return out;
+}
+
+// 宽字符串 → UTF-8（传给 Dart 的字符串必须是 UTF-8）
+std::string WideToUtf8(const std::wstring& w) {
+  if (w.empty()) return std::string();
+  const int len = ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(),
+                                        static_cast<int>(w.size()), nullptr, 0,
+                                        nullptr, nullptr);
+  if (len <= 0) return std::string();
+  std::string out(static_cast<size_t>(len), '\0');
+  ::WideCharToMultiByte(CP_UTF8, 0, w.c_str(), static_cast<int>(w.size()),
+                        out.data(), len, nullptr, nullptr);
+  return out;
+}
+
+// 默认渲染端点快照
+struct RenderEndpointSnapshot {
+  bool valid = false;
+  bool is_bluetooth = false;
+  std::wstring id;
+  std::wstring name;
+};
+
+RenderEndpointSnapshot ReadDefaultRenderEndpoint(
+    IMMDeviceEnumerator* enumerator) {
+  RenderEndpointSnapshot snap;
+  if (enumerator == nullptr) return snap;
+  IMMDevice* device = nullptr;
+  if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device)) ||
+      device == nullptr) {
+    return snap;
+  }
+  LPWSTR id = nullptr;
+  if (SUCCEEDED(device->GetId(&id)) && id != nullptr) {
+    snap.id = id;
+    ::CoTaskMemFree(id);
+  }
+  IPropertyStore* store = nullptr;
+  if (SUCCEEDED(device->OpenPropertyStore(STGM_READ, &store)) &&
+      store != nullptr) {
+    const std::wstring enumerator_name =
+        ReadStringProp(store, kPkeyDeviceEnumeratorName);
+    snap.name = ReadStringProp(store, kPkeyDeviceFriendlyName);
+    snap.is_bluetooth = StartsWithNoCase(enumerator_name, L"BTH");
+    store->Release();
+  }
+  device->Release();
+  snap.valid = !snap.id.empty();
+  return snap;
+}
+
+// 该渲染端点是否仍 ACTIVE（设备断开 / 拔出 → false）
+bool IsRenderEndpointActive(IMMDeviceEnumerator* enumerator,
+                            const std::wstring& id) {
+  if (enumerator == nullptr || id.empty()) return false;
+  IMMDevice* device = nullptr;
+  if (FAILED(enumerator->GetDevice(id.c_str(), &device)) ||
+      device == nullptr) {
+    return false;
+  }
+  DWORD state = DEVICE_STATE_NOTPRESENT;
+  const bool ok = SUCCEEDED(device->GetState(&state));
+  device->Release();
+  return ok && state == DEVICE_STATE_ACTIVE;
+}
+
+// IMMNotificationClient：COM 回调线程里只做一件事 —— PostMessage 回窗口主线程。
+// （COM 要求引用计数；对象由 FlutterWindow 持有一个引用。）
+class AudioRouteNotificationClient : public IMMNotificationClient {
+ public:
+  AudioRouteNotificationClient(HWND window, UINT message)
+      : window_(window), message_(message) {}
+
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid,
+                                           void** object) override {
+    if (object == nullptr) return E_POINTER;
+    if (riid == __uuidof(IUnknown) ||
+        riid == __uuidof(IMMNotificationClient)) {
+      *object = static_cast<IMMNotificationClient*>(this);
+      AddRef();
+      return S_OK;
+    }
+    *object = nullptr;
+    return E_NOINTERFACE;
+  }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++refs_; }
+  ULONG STDMETHODCALLTYPE Release() override {
+    const ULONG refs = --refs_;
+    if (refs == 0) delete this;
+    return refs;
+  }
+
+  HRESULT STDMETHODCALLTYPE OnDefaultDeviceChanged(
+      EDataFlow flow, ERole /*role*/, LPCWSTR /*id*/) override {
+    if (flow == eRender) NotifyWindow();
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE OnDeviceAdded(LPCWSTR /*id*/) override {
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE OnDeviceRemoved(LPCWSTR /*id*/) override {
+    NotifyWindow();
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE OnDeviceStateChanged(LPCWSTR /*id*/,
+                                                 DWORD new_state) override {
+    if (new_state != DEVICE_STATE_ACTIVE) NotifyWindow();
+    return S_OK;
+  }
+  HRESULT STDMETHODCALLTYPE OnPropertyValueChanged(
+      LPCWSTR /*id*/, const PROPERTYKEY /*key*/) override {
+    return S_OK;
+  }
+
+ private:
+  void NotifyWindow() {
+    if (window_ != nullptr && message_ != 0) {
+      ::PostMessage(window_, message_, 0, 0);
+    }
+  }
+
+  std::atomic<ULONG> refs_{1};
+  HWND window_;
+  UINT message_;
+};
 
 }  // namespace
 
@@ -227,6 +410,27 @@ bool FlutterWindow::OnCreate() {
         }
       });
 
+  // MethodChannel：音频输出路由（蓝牙设备断开 → 通知 Dart 自动暂停，2026-12-25）
+  // 开关由 Dart 侧控制（AudioRouteMonitor.start / stop），Windows 只响应调用。
+  audio_route_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(), "echo_hymn/audio_route",
+          &flutter::StandardMethodCodec::GetInstance());
+  audio_route_channel_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                 result) {
+        if (call.method_name() == "startAudioRouteMonitor") {
+          this->StartAudioRouteMonitor();
+          result->Success(flutter::EncodableValue(true));
+        } else if (call.method_name() == "stopAudioRouteMonitor") {
+          this->StopAudioRouteMonitor();
+          result->Success(flutter::EncodableValue(true));
+        } else {
+          result->NotImplemented();
+        }
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -240,11 +444,100 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  // 注销 COM 设备通知回调（避免窗口销毁后仍被回调 / 泄漏）
+  StopAudioRouteMonitor();
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
 
   Win32Window::OnDestroy();
+}
+
+// ---- 蓝牙输出设备断开 → 自动暂停（2026-12-25）----
+
+void FlutterWindow::StartAudioRouteMonitor() {
+  if (audio_route_running_) return;
+  HRESULT hr = ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+  if (!SUCCEEDED(hr)) return;
+  audio_route_need_uninit_ = (hr == S_OK);
+
+  IMMDeviceEnumerator* enumerator = nullptr;
+  hr = ::CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                          IID_PPV_ARGS(&enumerator));
+  if (FAILED(hr) || enumerator == nullptr) {
+    if (audio_route_need_uninit_) {
+      ::CoUninitialize();
+      audio_route_need_uninit_ = false;
+    }
+    return;
+  }
+  audio_route_enumerator_ = enumerator;
+  audio_route_notifier_ =
+      new AudioRouteNotificationClient(GetHandle(), kAudioRouteEvalMessage);
+  enumerator->RegisterEndpointNotificationCallback(audio_route_notifier_);
+  audio_route_running_ = true;
+  // 初始化快照：若当前默认输出已是蓝牙端点则记住它（拔掉时才判定为「蓝牙断开」）
+  EvaluateAudioRoute();
+}
+
+void FlutterWindow::StopAudioRouteMonitor() {
+  if (!audio_route_running_) return;
+  audio_route_running_ = false;
+  if (audio_route_enumerator_ != nullptr) {
+    if (audio_route_notifier_ != nullptr) {
+      audio_route_enumerator_->UnregisterEndpointNotificationCallback(
+          audio_route_notifier_);
+      audio_route_notifier_->Release();
+      audio_route_notifier_ = nullptr;
+    }
+    audio_route_enumerator_->Release();
+    audio_route_enumerator_ = nullptr;
+  }
+  if (audio_route_need_uninit_) {
+    ::CoUninitialize();
+    audio_route_need_uninit_ = false;
+  }
+  last_bt_default_id_.clear();
+  last_bt_default_name_.clear();
+}
+
+// 评估「默认输出设备的蓝牙状态」变化（只在窗口主线程调用）
+void FlutterWindow::EvaluateAudioRoute() {
+  if (audio_route_enumerator_ == nullptr) return;
+  const RenderEndpointSnapshot now =
+      ReadDefaultRenderEndpoint(audio_route_enumerator_);
+
+  if (!last_bt_default_id_.empty()) {
+    const bool still_default_bluetooth =
+        now.valid && now.is_bluetooth && now.id == last_bt_default_id_;
+    if (!still_default_bluetooth) {
+      // 之前默认输出是蓝牙端点，现在不是它：只有该端点**不再 ACTIVE**
+      // （蓝牙设备断开 / 拔出）才通知 Dart；用户手动切换输出（端点仍 ACTIVE）不暂停。
+      if (!IsRenderEndpointActive(audio_route_enumerator_,
+                                  last_bt_default_id_)) {
+        if (audio_route_channel_) {
+          flutter::EncodableMap map;
+          map[flutter::EncodableValue("reason")] =
+              flutter::EncodableValue("bluetooth-device-disconnected");
+          map[flutter::EncodableValue("deviceName")] =
+              flutter::EncodableValue(WideToUtf8(last_bt_default_name_));
+          map[flutter::EncodableValue("platform")] =
+              flutter::EncodableValue("windows");
+          audio_route_channel_->InvokeMethod(
+              "onAudioOutputLost",
+              std::make_unique<flutter::EncodableValue>(map));
+        }
+      }
+    }
+  }
+
+  if (now.valid && now.is_bluetooth) {
+    last_bt_default_id_ = now.id;
+    last_bt_default_name_ = now.name;
+  } else {
+    last_bt_default_id_.clear();
+    last_bt_default_name_.clear();
+  }
 }
 
 LRESULT
@@ -262,6 +555,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case kAudioRouteEvalMessage:
+      // 音频设备变化 → 主线程评估「蓝牙输出是否已断开」（见 EvaluateAudioRoute）
+      EvaluateAudioRoute();
+      return 0;
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
