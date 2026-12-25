@@ -19,6 +19,10 @@ abstract final class AudioOutputLostReason {
   /// Android：`ACTION_AUDIO_BECOMING_NOISY`（蓝牙断开时的兜底信号，部分机型只发它）
   static const String bluetoothBecomingNoisy = 'bluetooth-becoming-noisy';
 
+  /// Android：播放中轮询兜底发现「蓝牙输出有→无」（2026-12-25 v2.1.0 加固：
+  /// 防个别 ROM 的设备回调 / 广播漏发）
+  static const String bluetoothDeviceGone = 'bluetooth-device-gone';
+
   /// Windows：默认输出原本是蓝牙设备，现该端点已断开（不再 ACTIVE）
   static const String bluetoothDeviceDisconnected = 'bluetooth-device-disconnected';
 
@@ -26,6 +30,7 @@ abstract final class AudioOutputLostReason {
   static const Set<String> all = {
     bluetoothDeviceRemoved,
     bluetoothBecomingNoisy,
+    bluetoothDeviceGone,
     bluetoothDeviceDisconnected,
   };
 }

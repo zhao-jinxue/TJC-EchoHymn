@@ -58,8 +58,9 @@ void main() {
       expect(
         AudioOutputLostReason.all,
         containsAll(<String>[
-          'bluetooth-device-removed', // MainActivity:onAudioDevicesRemoved
-          'bluetooth-becoming-noisy', // MainActivity:ACTION_AUDIO_BECOMING_NOISY
+          'bluetooth-device-removed', // AudioRouteMonitor:onAudioDevicesRemoved
+          'bluetooth-becoming-noisy', // AudioRouteMonitor:ACTION_AUDIO_BECOMING_NOISY
+          'bluetooth-device-gone', // AudioRouteMonitor:播放中轮询兜底（v2.1.0）
           'bluetooth-device-disconnected', // flutter_window.cpp:EvaluateAudioRoute
         ]),
       );
@@ -241,6 +242,29 @@ void main() {
           calls.where((c) => c.method == 'startAudioRouteMonitor').length;
       expect(starts, 1);
       expect(AudioRouteMonitor.isListening, isTrue);
+    });
+
+    test('setPlaybackActive：未监听时忽略；监听后转发 {active} 给 native', () async {
+      // 未监听 → 不发通道调用（省掉无意义的平台调用）
+      await AudioRouteMonitor.setPlaybackActive(true);
+      expect(calls, isEmpty);
+
+      await AudioRouteMonitor.start(received.add);
+      await AudioRouteMonitor.setPlaybackActive(true);
+      await AudioRouteMonitor.setPlaybackActive(false);
+      final actives = calls
+          .where((c) => c.method == 'setPlaybackActive')
+          .map((c) => (c.arguments as Map)['active'])
+          .toList();
+      expect(actives, [true, false]);
+      // 轮询兜底事件（bluetooth-device-gone）也能正常回调
+      await nativePush({
+        'reason': AudioOutputLostReason.bluetoothDeviceGone,
+        'deviceName': '',
+        'platform': 'android',
+      });
+      expect(received, hasLength(1));
+      expect(received.single.reason, 'bluetooth-device-gone');
     });
   });
 }

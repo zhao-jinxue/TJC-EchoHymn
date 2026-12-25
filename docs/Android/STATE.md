@@ -4,6 +4,25 @@
 
 ## 当前
 
+- **2026-12-25（十二）Android 真机蓝牙断开不暂停修复（v2.1.0）**：用户实测（**Redmi K70 Ultra /
+  HyperOS 4.0.2 / Android 17**）：手机断开蓝牙后播放自动切到手机功放继续播 —— **未暂停**（Windows 正常）。
+  排查/根因：**Android 17 的 `AudioDeviceInfo` 新增 3 个 BLE 音频类型**（`TYPE_BLE_HEARING_AID`=33 /
+  `TYPE_BLE_CENTRAL`=34 / `TYPE_BLE_CENTRAL_BROADCAST`=35，compileSdk 36 无符号，用 `javap` 从
+  `platforms/android-37.0/android.jar` 取数值确认）；原白名单只有 7/8/26/27/30 → LE 音频设备被过滤，
+  移除回调直接 `return`；叠加隐患：becoming-noisy 原条件要求「此刻已无蓝牙输出」，而广播常先于
+  设备列表更新到达 → 被误跳过。修法（重写 `AudioRouteMonitor.kt`）：① 白名单加 23/33/34/35，
+  未知类型再按 `AudioDeviceInfo.toString()` 的 `TYPE_BLUETOOTH*`/`TYPE_BLE*` 兜底；② becoming-noisy
+  只要「此前有蓝牙输出」（`bluetoothOutputConnected`）即算；③ 新增**播放中轮询兜底**
+  （Dart 在 `PlayerState.playing` 变化时发 `setPlaybackActive`，Android 每 700ms 查
+  `getDevices(GET_DEVICES_OUTPUTS)` 蓝牙输出「有→无」→ 新 reason `bluetooth-device-gone`）；
+  ④ `hasBluetoothOutput` 改 `Boolean?`（查询失败=未知，绝不当成已断开）；⑤ 设备增删/广播/轮询全部打
+  `Log.i(TAG=EchoHymn, …)` 便于下次 `adb logcat -s EchoHymn` 定位；Windows 侧 `setPlaybackActive` 空实现。
+  验证：`flutter analyze` 0 / `flutter test` **206/206**（+1：`setPlaybackActive` 通道与 `bluetooth-device-gone`）/
+  Windows release 构建通过；Kotlin 编译 + x64 包；**模拟器实测**：`audio route monitor started` +
+  `audio devices added: …` 回调日志、播放 `PLAYING(3)` 时 `am broadcast -a android.media.AUDIO_BECOMING_NOISY`
+  → `wasBt=false nowBt=false` 且**不误暂停**（有线场景不变）。
+  遗留：**Android 真机蓝牙断开仍需用户复测**（装 `v2.1.0` APK；若仍不暂停，请 USB 开调试，取
+  `adb logcat -s EchoHymn` 的 `audio devices removed` / `ACTION_AUDIO_BECOMING_NOISY` / `audio route poll` 行）。
 - **2026-12-25（十一）版本号 / tag 递增规则（0~10 逐级进位）**：用户定稿——tag 三段号 `v<A>.<B>.<C>`，
   **第 2、3 位只能在 0~10 之间**（禁止 11 及以上）；递增 `C+1`，`C` 已 =10 → `C=0` 且 `B+1`，
   `B` 已 =10 → `B=0` 且 `A+1`（`2.0.10 → 2.1.0`、`2.10.10 → 3.0.0`）；`pubspec` 同号、`+build` 每次 +1；
@@ -40,7 +59,8 @@
   **真机实测（Windows，用户 v2.0.10 安装版）**：蓝牙音箱 `CF-星际X9 Pro` 播放第 1 首人声版中
   拔断蓝牙 → 日志 `原生上报：蓝牙输出设备断开（原因: bluetooth-device-disconnected / 设备: 扬声器 (CF-星际X9 Pro) / 平台: windows）`
   → `蓝牙输出设备已断开 → 自动暂停播放`，之后无异常（`D:\Program Files\EchoHymn\logs\app_2026-12-25.log` 20:52:40）。
-  遗留：Android 真机蓝牙实际断开仍待实测（模拟器无蓝牙设备）。
+  遗留：Android 真机蓝牙实际断开仍待实测（模拟器无蓝牙设备）→ **用户实测（Redmi K70 Ultra / Android 17）
+  未暂停 → 见下条（十二）修复**。
 - **2026-12-25（九）时刻表加置信度 + 存疑降级（v2.0.9）**：用户质疑「600 多首怎么这么快出逐节时刻表」——
   审计确认：**并不是逐首识别**，而是「两端实测（前奏/末次人声）+ 停顿长度估计」的模型（1637 个节界里
   29% 曾顶到 2 s 上限 = 假设值）。两项加固：① **停顿匹配改「起点离预期节界最近」**（原「窗口内最长」

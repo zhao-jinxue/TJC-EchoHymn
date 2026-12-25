@@ -141,6 +141,7 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 | --- | --- | --- | --- |
 | Dart→Native | `startAudioRouteMonitor` | — | 开始监听蓝牙输出设备断开（`AudioService._init` 且 `kHasAudio` 时调用） |
 | Dart→Native | `stopAudioRouteMonitor` | — | 停止监听（`AudioService.dispose`） |
+| Dart→Native | `setPlaybackActive` | `{active: bool}` | 播放状态（`PlayerState.playing` 变化时）；Android 仅播放中启用轮询兜底，Windows 空实现 |
 | Native→Dart | `onAudioOutputLost` | `{reason, deviceName, platform}` | 蓝牙输出设备已断开；Dart 侧 `AudioRoutePolicy.shouldPause` 判定后 `player.pause()` |
 
 原生实现与判定信号：
@@ -148,9 +149,15 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 | 平台 | 实现位置 | 信号 / 判据 |
 | --- | --- | --- |
 | Windows | `windows/runner/flutter_window.cpp`（`EvaluateAudioRoute`） | `IMMNotificationClient`（默认设备变化 / 设备状态变化 / 设备移除）→ 上次默认渲染端点是蓝牙（`PKEY_Device_EnumeratorName` 以 `BTH` 开头，实测该属性返回**父设备**枚举器：本机 `HDAUDIO`）且该端点**已不 ACTIVE** → `reason=bluetooth-device-disconnected` |
-| Android | `android/.../AudioRouteMonitor.kt`（应用级，挂 `applicationContext`） | ① `AudioDeviceCallback.onAudioDevicesRemoved` 移除的是蓝牙类型设备 → `bluetooth-device-removed`；② `ACTION_AUDIO_BECOMING_NOISY`（仅「此前连着蓝牙输出、此刻已无蓝牙输出」才算）→ `bluetooth-becoming-noisy` |
+| Android | `android/.../AudioRouteMonitor.kt`（应用级，挂 `applicationContext`） | ① `AudioDeviceCallback.onAudioDevicesRemoved` 移除的是蓝牙设备 → `bluetooth-device-removed`；② `ACTION_AUDIO_BECOMING_NOISY`（**此前有蓝牙输出**即算）→ `bluetooth-becoming-noisy`；③ 播放中 700ms 轮询 `getDevices(GET_DEVICES_OUTPUTS)` 蓝牙输出「有→无」→ `bluetooth-device-gone` |
+
+**Android 蓝牙类型白名单（2026-12-25 v2.1.0）**：7 SCO / 8 A2DP / 23 HEARING_AID(ASHA) /
+26 BLE_HEADSET / 27 BLE_SPEAKER / 30 BLE_BROADCAST / **33 BLE_HEARING_AID / 34 BLE_CENTRAL /
+35 BLE_CENTRAL_BROADCAST（Android 17 新增，compileSdk 36 无符号 → 写数值）**；未知类型再按
+`AudioDeviceInfo.toString()` 含 `TYPE_BLUETOOTH*` / `TYPE_BLE*` 兜底。
 
 **不变量**：只有「正在播放」才暂停；同一次断开的多路信号按 `AudioRoutePolicy.dedupeWindow`（2 秒）去重；
+`hasBluetoothOutput` 查询失败（异常）按「未知」处理，绝不当作「已断开」；
 **拔有线耳机、在 Windows 里手动切换输出设备都不暂停**（保持既有行为）。
 
 ### 2.3 数据契约 —— SQLite 表（`data/tjc_hymn.db`）

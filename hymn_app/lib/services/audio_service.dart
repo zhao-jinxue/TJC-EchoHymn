@@ -186,6 +186,8 @@ class AudioService {
 
     // 状态
     _player.onPlayerStateChanged.listen((state) {
+      // 蓝牙断开监视：播放中才启用原生轮询兜底（Android；2026-12-25 v2.1.0 加固）
+      unawaited(AudioRouteMonitor.setPlaybackActive(state == PlayerState.playing));
       switch (state) {
         case PlayerState.playing:
           _emitStatus(PlayerStatus.playing);

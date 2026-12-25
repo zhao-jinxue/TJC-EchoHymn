@@ -426,6 +426,9 @@ bool FlutterWindow::OnCreate() {
         } else if (call.method_name() == "stopAudioRouteMonitor") {
           this->StopAudioRouteMonitor();
           result->Success(flutter::EncodableValue(true));
+        } else if (call.method_name() == "setPlaybackActive") {
+          // Windows 侧是事件驱动（IMMNotificationClient），无需播放态轮询 → 确认即可
+          result->Success(flutter::EncodableValue(true));
         } else {
           result->NotImplemented();
         }

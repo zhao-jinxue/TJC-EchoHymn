@@ -8,8 +8,10 @@ import '../services/log_service.dart';
 /// 音频输出路由监视（**蓝牙输出设备断开 → 自动暂停播放**，2026-12-25）
 ///
 /// 通道：`echo_hymn/audio_route`
-/// - **Android**：`MainActivity` —— `AudioDeviceCallback`（蓝牙输出设备被移除）+
-///   `ACTION_AUDIO_BECOMING_NOISY`（蓝牙断开的兜底广播，仅在此前连着蓝牙输出时才算）；
+/// - **Android**：实现见 `android/.../AudioRouteMonitor.kt` ——
+///   ① `AudioDeviceCallback.onAudioDevicesRemoved`（移除的是蓝牙设备，含 Android 17 新增的 BLE 类型）；
+///   ② `ACTION_AUDIO_BECOMING_NOISY`（此前连着蓝牙输出即算）；
+///   ③ 播放中轮询兜底（`getDevices(GET_DEVICES_OUTPUTS)` 蓝牙输出「有→无」）；
 /// - **Windows**：`windows/runner/flutter_window.cpp` —— `IMMNotificationClient`
 ///   （默认输出原本是蓝牙端点 → 端点不再 ACTIVE，即「蓝牙设备断开」）；
 /// - **其它平台 / lite 形态**：`start()` 直接返回（不注册、不产生任何副作用）。
@@ -82,6 +84,19 @@ class AudioRouteMonitor {
     }
     LogService.instance
         .warning(LogTag.play, '音频输出路由监视不可用（通道未就绪，蓝牙断开将不会自动暂停）');
+  }
+
+  /// 播放状态（Android 侧据此在**播放中**启用轮询兜底；不播放时零开销）
+  ///
+  /// 由 `AudioService` 在 `PlayerState.playing` 变化时调用；未支持平台 / 未监听时静默忽略。
+  static Future<void> setPlaybackActive(bool active) async {
+    if (!isSupportedPlatform || !_listening) return;
+    try {
+      await _channel
+          .invokeMethod<void>('setPlaybackActive', {'active': active});
+    } catch (_) {
+      // 平台未实现（旧版本 native / 其它平台）→ 忽略（不影响播放）
+    }
   }
 
   /// 停止监听并清空回调（`AudioService.dispose` 时调用；可重复调用）

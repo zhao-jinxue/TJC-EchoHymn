@@ -212,6 +212,11 @@ class MainActivity : AudioServiceActivity() {
                     AudioRouteMonitor.stop(applicationContext)
                     result.success(true)
                 }
+                "setPlaybackActive" -> {
+                    // 播放中才启用轮询兜底（省电）：Dart 侧 PlayerState.playing 变化时调用
+                    AudioRouteMonitor.setPlaybackActive(call.argument<Boolean>("active") == true)
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
