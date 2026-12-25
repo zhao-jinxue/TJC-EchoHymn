@@ -33,8 +33,10 @@ class DbBootstrap {
   /// v5（2026-12-23）：新增 `audio_intros`（人声版前奏秒数，自动翻页扣前奏）。
   /// v6（2026-12-24）：新增 `audio_marks`（逐节翻页时刻表，翻页对齐「这一节唱完」）。
   /// v7（2026-12-25）：`audio_marks` 改为 `{版本: {marks, conf}}`（带置信度；`conf < 0.5` 不用表）。
+  /// v8（2026-12-25）：`tools/refine_page_marks.py` 对齐校准 —— 16 个音频的 `audio_marks` 重算
+  /// （第 11 首 人聲版 36.7/62.7/89.5 → **33.0/55.6/78.5** 等；修「歌词比声音晚约 3 s」）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 7;
+  static const int assetVersion = 8;
 
   static const String _versionFileName = 'db_version.txt';
 

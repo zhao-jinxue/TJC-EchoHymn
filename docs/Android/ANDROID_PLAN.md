@@ -129,7 +129,7 @@
 | 换算函数 | `autoPageIndexFor({position, totalSeconds, pageCount, introSeconds, pageMarks})`（**翻页时刻表优先**；无表则**扣前奏后等分**：每页 = `(总时长−前奏)/页数`，前奏内恒第 1 页） | `lib/models/hymn.dart`（契约见 `CODE_REFERENCE.md`） |
 | 总时长来源 | **优先取 DB 预存**：`hymn.durationOf(version)` ?? `audioDurations.values.first` | `hymn_display.dart` L186~190（`tjc_hymn.audio_durations`） |
 | 前奏来源 | `hymn.introOf(实际文件版本)`（`AudioService.currentFileVersion`，缺口互补也不落空）；`鋼琴版` 无记录 → 0 | `hymn_display.dart` `_introSeconds`（`tjc_hymn.audio_intros`，`tools/detect_audio_intro.py` 生成） |
-| 时刻表来源 | `hymn.marksOf(实际文件版本)`：逐节「唱完时刻」（前奏 / 节间停顿 / 尾奏都不计入）→ 翻页与每节唱完对齐；**`conf < 0.5` 视为不可用**（`marksOf` 返回 null → 退回等分） | `hymn_display.dart` `_pageMarks`（`tjc_hymn.audio_marks` = `{版本: {marks, conf}}`，`tools/detect_page_marks.py` 生成；缺失/置信度不足/长度不符 → 退回等分） |
+| 时刻表来源 | `hymn.marksOf(实际文件版本)`：逐节「唱完时刻」（前奏 / 节间停顿 / 尾奏都不计入）→ 翻页与每节唱完对齐；**`conf < 0.5` 视为不可用**（`marksOf` 返回 null → 退回等分） | `hymn_display.dart` `_pageMarks`（`tjc_hymn.audio_marks` = `{版本: {marks, conf}}`，`tools/detect_page_marks.py` 生成；**旧表某节唱得过短/过长的疑点由 `tools/refine_page_marks.py` 用谱相似度对齐重算**（2026-12-25，16 个音频，如第 11 首 36.7/62.7/89.5 → 33.0/55.6/78.5）；缺失/置信度不足/长度不符 → 退回等分） |
 
 - `audioplayers` 是跨平台插件（Windows 走 Media Foundation、Android 走 ExoPlayer/MediaPlayer）⇒ **有音频变体的自动翻页在 Android 与 Windows 表现一致，零改动可用**。
 - **无音频版没有进度流**（不播放音频）⇒ 自动翻页采用**「虚拟进度」**方案：内部时钟按 DB `audio_durations` 的总时长推进，**复用同一个 `autoPageIndexFor`**；零新增数据、翻页节奏与有音频版一致；界面**不出现任何播放控件**，仅由翻页条的「手动 / 定时」开关控制。

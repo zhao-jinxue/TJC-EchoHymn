@@ -1389,9 +1389,12 @@ class _HymnDisplayState extends State<HymnDisplay> {
             _buildProgress(),
             // 2026-12-23（Android 专属调整，不影响其他平台）：进度行与控制行之间的
             // 间距收窄为现有的一半 —— 窄屏 2 → 1dp、宽屏 6 → 3dp（手机屏更紧凑）。
+            // 2026-12-25（用户要求「再缩小一半」）：Android/iOS 窄屏 1 → 0.5dp、宽屏 3 → 1.5dp；
+            // 同时把滑轨的上下留白与播放键的图标内边距各收窄（见 _buildProgress / _buildControls），
+            // 使「轨道底边 ↔ 播放按钮圆顶」的可见间隔由 ≈35dp 降到 ≈19dp（约一半）。
             SizedBox(
                 height: (Platform.isAndroid || Platform.isIOS)
-                    ? (isNarrow ? 1.0 : 3.0)
+                    ? (isNarrow ? 0.5 : 1.5)
                     : (isNarrow ? 2.0 : 6.0)),
             // 下层：控制按钮 + 人声版本列表（>1 时显示）
             _buildControls(hymn),
@@ -1452,6 +1455,12 @@ class _HymnDisplayState extends State<HymnDisplay> {
             final playing = status == PlayerStatus.playing;
             return IconButton(
               iconSize: 42,
+              // 2026-12-25（Android/iOS）：图标上下内边距 8 → 3dp —— 按钮盒 58 → 48dp（与上一首/下一首
+              // 同高，触控目标仍 ≥48dp；该按钮占位也决定整行高度）。配合滑轨留白收窄，
+              // 「轨道底边 ↔ 播放按钮圆顶」的可见间隔由 ≈35dp → ≈19dp（约一半）。
+              padding: (Platform.isAndroid || Platform.isIOS)
+                  ? const EdgeInsets.symmetric(horizontal: 8, vertical: 3)
+                  : null,
               icon: Icon(
                 playing
                     ? Icons.pause_circle_filled
@@ -1717,6 +1726,15 @@ class _HymnDisplayState extends State<HymnDisplay> {
                         fontSize: 12, color: AppColors.textSecondary)),
                 Expanded(
                   child: Slider(
+                    // 2026-12-25（Android/iOS，用户要求「进度条与下方按钮间隔再缩小一半」）：
+                    // 显式给上下留白 4dp —— 默认是「浮层高度（48dp）」，轨道上下各留 ~22dp 空白。
+                    // 指定后 Slider 高度按「拇指高度 20 + 上下 4」= 28dp 布局 → 轨道下方空白 22 → 12dp。
+                    // ⚠️ 一旦指定 padding，Flutter 会把滑轨的**水平内缩**也归零
+                    // （slider_parts.dart: `sliderTheme.padding == null ? max(overlay/2, thumb/2) : 0`）
+                    // → 必须显式补回 24dp（= 默认浮层半径 24），否则拇指会压到「0:00」文字上。
+                    padding: (Platform.isAndroid || Platform.isIOS)
+                        ? const EdgeInsets.symmetric(horizontal: 24, vertical: 4)
+                        : null,
                     value: dur.inMilliseconds > 0
                         ? pos.inMilliseconds
                             .clamp(0, dur.inMilliseconds)

@@ -4,6 +4,25 @@
 
 ## 当前
 
+- **2026-12-25（十三）翻页时刻表「对齐校准」（v2.1.1）+ 播放条「进度条↔按钮」间距再减半**：用户实测
+  第 11 首《在主內頂快樂》人聲版：0:58 时歌词还在第 2 节、实际已唱到第 3 节（**晚约 3 s**）；并要求
+  「进度条与下方播放按钮的间隔再缩小一半」。
+  ① **时刻表**：旧表（v2.0.8/2.0.9，「等分 + 停顿修正」）在这一首猜错停顿 —— 第 3 节只分到 6.2 s 人声。
+  新增 **`tools/refine_page_marks.py`**（24 带对数谱 80–4000 Hz / hop 50 ms → 相似度矩阵 → 第 1 节开头
+  `min(16s, 0.6·每节均长)` 模板全曲滑动对齐 → 第 2..N 节起点；起点前有停顿 → 翻页落在停顿起点）。
+  **三条闸门**才改写：旧表「每节人声活跃 最小/中位」< 0.72；对齐分 ≥ 旧 + 0.02 且峰 cos ≥ 0.55、新节
+  间距比 ≤ 1.25；新表均匀度 ≥ 旧 + 0.05。全库 **649** 音频扫出 **16 个**改写（第 11 首
+  36.7/62.7/89.5 → **33.0/55.6/78.5**、conf 0.70；四节「哈利路亚」乐句落在各节起点后
+  13.8/14.4/13.3/13.1 s，结构自洽）；`DbBootstrap.assetVersion` 7 → **8**；`data/tjc_hymn.db` 与
+  `assets/data/tjc_hymn.db` 同步。
+  ② **间距**（`hymn_display.dart`，Android/iOS）：`SizedBox` 1 → 0.5dp（宽屏 3 → 1.5）、`Slider` 显式
+  `padding: EdgeInsets.symmetric(horizontal: 24, vertical: 4)`（默认按浮层 48 高布局 → 改按拇指 20+4×2=28；
+  ⚠️ 指定 padding 会把滑轨**水平内缩**一起归零（`slider_parts.dart`），必须显式补回 24，否则拇指压住
+  「0:00」）、播放键 `IconButton` 上下 padding 8 → 3（盒 58 → 48dp，触控仍 ≥48）。**模拟器量测**：
+  轨道底边 → 按钮圆顶 **34.6 → 19.0 dp**（≈55%，水平位置不变）。
+  验证：`flutter analyze` 0 / `flutter test` **206/206**；`refine_page_marks.py` 干跑 + `--apply`（16 条）；
+  模拟器截图量测（`_shots/playbar_before.png` / `playbar_after2.png` + `_shots/measure_playbar.py`）。
+  遗留：真机复测第 11 首（v2.1.1）。
 - **2026-12-25（十二）Android 真机蓝牙断开不暂停修复（v2.1.0）**：用户实测（**Redmi K70 Ultra /
   HyperOS 4.0.2 / Android 17**）：手机断开蓝牙后播放自动切到手机功放继续播 —— **未暂停**（Windows 正常）。
   排查/根因：**Android 17 的 `AudioDeviceInfo` 新增 3 个 BLE 音频类型**（`TYPE_BLE_HEARING_AID`=33 /
