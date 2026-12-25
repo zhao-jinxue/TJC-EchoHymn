@@ -4,6 +4,12 @@
 
 ## 当前
 
+- **2026-12-25（十一）版本号 / tag 递增规则（0~10 逐级进位）**：用户定稿——tag 三段号 `v<A>.<B>.<C>`，
+  **第 2、3 位只能在 0~10 之间**（禁止 11 及以上）；递增 `C+1`，`C` 已 =10 → `C=0` 且 `B+1`，
+  `B` 已 =10 → `B=0` 且 `A+1`（`2.0.10 → 2.1.0`、`2.10.10 → 3.0.0`）；`pubspec` 同号、`+build` 每次 +1；
+  历史 tag 不改写。规则入 `.clinerules` + `RELEASE_RULES.md` 第 19 条；新工具 **`tools/next_version.ps1`**
+  （默认打印下一个版本 / `-Check` 校验 / `-Apply` 写回 pubspec+同步 app_version / `-SelfTest` 17 项 PASS）。
+  **下一个版本号 = `v2.1.0`**（2.0.10 已到 2.0 段上限）。
 - **2026-12-25（十）蓝牙设备断开 → 自动暂停播放（v2.0.10，Windows + Android 全形态）**：用户要求
   「播放设备是蓝牙设备时，蓝牙设备断开连接后自动暂停播放，适配所有版本程序」。新增统一平台能力
   `lib/platform/audio_route_monitor.dart`（通道 **`echo_hymn/audio_route`**：Dart→Native

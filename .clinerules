@@ -50,6 +50,20 @@
   生成器 `tools/make_ruanzhu_source.py` / `make_ruanzhu_manual.py`、迁移器 `tools/migrate_ruanzhu_docs.py`（版本随 `pubspec.yaml` 单源）。
   **禁止在仓库根或其他位置另建软著工作区 / 进度文件**（历史遗留的 `ruanzhu-workspace/` 已于 2026-09-24 迁入 `docs/ruanzhu/workspace/`）。
 
+## 版本号与 tag 规则（强制，2026-12-25 追加）
+
+- **格式**：三段号 `v<A>.<B>.<C>`（如 `v2.1.0`）；Android 配对 tag `android-v<A>.<B>.<C>-phone`；
+  `hymn_app/pubspec.yaml` 的 `version: <A>.<B>.<C>+<build>` 必须同号（版本号单源），`+build` 每次发版 **+1**。
+- **取值限定**：**第 2 位 B 与第 3 位 C 只能在 0~10 之间**（含 10 为上限）；第 1 位 A 从 1 起（无上限）。
+  **禁止出现 11 及以上**（如 `v2.0.11` 非法）。
+- **递增（逐级进位）**：C+1；C 已 =10 → C 归 0 且 B+1；B 已 =10 → B 归 0 且 A+1。
+  例：`2.0.9 → 2.0.10` · `2.0.10 → 2.1.0` · `2.1.10 → 2.2.0` · `2.10.10 → 3.0.0`。
+- **工具**：`tools/next_version.ps1` —— 不带参数 = 打印下一个版本号；`-Check` 校验当前 pubspec 合规；
+  `-Apply` 写回 pubspec（build+1）并同步 `lib/generated/app_version.dart`；`-SelfTest` 内置用例自测。
+  发版前 `-Check` 必须通过；打 tag 用 `-Apply` 给出的号（`v<X>` + `android-v<X>-phone` 同一 commit）。
+- 历史 tag 不改写（`v1.9.11` / `v2.0.10` 等既有保留），规则只对后续版本生效；
+  **下一个版本号 = `v2.1.0`**（2.0.10 已到 2.0 段上限）。
+
 ## 用户手册同步（强制，2026-12-06 追加）
 
 - **凡 UI 或操作动作有变更，必须在同一提交内同步更新用户手册**——包括：控件新增 / 删除 / 移位、

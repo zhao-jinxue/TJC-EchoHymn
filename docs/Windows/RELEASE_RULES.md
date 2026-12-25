@@ -1,6 +1,6 @@
-# 📐 EchoHymn 发布规则（18 条 · 定稿 2026-09）
+# 📐 EchoHymn 发布规则（19 条 · 定稿 2026-09，2026-12-25 追加第 19 条）
 
-> 本文件是 EchoHymn Windows 安装包的**发布规范基线**：第 1~8 条源自产品需求，第 9~18 条为专业发布者视角审核补全。
+> 本文件是 EchoHymn Windows 安装包的**发布规范基线**：第 1~8 条源自产品需求，第 9~19 条为专业发布者视角审核补全。
 > 每次制作/修订安装包时逐条核对；修订本文件须经与安装包工程（`installer/`）同步验证。
 > 配套文档：`docs/Windows/INSTALLER.md`（操作手册）；构建入口：`tools/build_installer.ps1`。
 
@@ -19,7 +19,7 @@
 | 7 | **加密使安装包不可被轻易破解** | 主载荷与外置素材载荷均为 **AES-256 + 加密头**（文件清单不可见，同一口令），密钥 XOR 混淆内嵌于向导代码（`DecodeKey`），拦截右键解压/解包工具。**能力边界**：安装包必须可被任何用户免密安装，故不宣称"不可破解"，定位为抬高门槛级防护 |
 | 8 | **提供可独立执行的卸载程序** | `unins000.exe` + 开始菜单"卸载 EchoHymn"+ 控制面板入口；卸载弹窗询问是否保留个人数据（歌单库 `tjc_hymn.db`/`state.json`/日志），**默认保留**，静默卸载=保留 |
 
-## 二、发布者补全规则（9~18）
+## 二、发布者补全规则（9~19）
 
 | # | 规则 | 实现载体 / 说明 |
 | --- | --- | --- |
@@ -29,10 +29,11 @@
 | 12 | **安装目录授权普通用户可写** | `[Run] icacls {app} /grant *S-1-5-32-545:(OI)(CI)M /T`——应用便携设计将 `state.json`/`logs/` 写在 exe 同级，Program Files 下不授权则状态保存 100% 失败（分发后致命项） |
 | 13 | **快捷方式体系完备** | 开始菜单组（启动 + 卸载）+ 桌面快捷方式（可选勾选）+ 图标与应用 exe 同源（`app_icon.ico` 构建时自动复制） |
 | 14 | **支持静默安装与安装日志** | `/SILENT` `/VERYSILENT` `/NORESTART` `/DIR=` `/TASKS=` `/LOG=`；静默属发布者/批量部署通道：**跳过誓言交互校验，环境检查仍生效**（规则 5 的唯一豁免通道，须知情使用） |
-| 15 | **版本号单源注入** | `hymn_app/pubspec.yaml` `version` → 构建脚本解析 → ISCC `/DAppVersion` → 安装包文件名/产品版本/注册表 DisplayVersion；禁止手工散落维护版本号（2026-09 曾发生 pubspec 落后两个大版本） |
+| 15 | **版本号单源注入** | `hymn_app/pubspec.yaml` `version` → 构建脚本解析 → ISCC `/DAppVersion` → 安装包文件名/产品版本/注册表 DisplayVersion；禁止手工散落维护版本号（2026-09 曾发生 pubspec 落后两个大版本）；**递增与取值规则见第 19 条**（`tools/next_version.ps1`） |
 | 16 | **发布附 SHA256 校验值** | 构建自动产出 `EchoHymn_Setup_v<版本>.exe.sha256` 与 `EchoHymn_Data_v<版本>.7z.sha256` 两份；对外分发时必须连同校验值一并提供（用户可验证下载完整性，防篡改/防损坏） |
 | 17 | **失败处理与回滚** | 解包异常捕获 → 明确报错并中止安装（提示核对 SHA256）；**运行中实例的占用必须由 `[Code]` 显式处理**（2026-09-24 修复）：`CloseApplications=yes` 只覆盖安装程序自身 `[Files]`/`[InstallDelete]`（Windows Restart Manager），主程序/素材由 `ExtractArchive` 释放、卸载由 `DelTree` 整树删除，均不在其感知范围——安装前 `PrepareToInstall`、卸载前 `InitializeUninstall` 双通道检测（互斥体 `EchoHymn_SingleInstanceMutex` + 窗口标题）→ 中文提示确认后 `taskkill /F /T` 结束进程（含托盘隐藏实例；静默模式免交互直结束）；卸载删除后**复核目录并报告残留**（绝不静默留下半截目录：否则 `unins000.exe` 与注册表项已删，用户无从再卸）。**不采用 `AppMutex`**：其官方交互允许「确定继续」，仍会留残留。磁盘满等 IO 错误由向导原生报错弹窗承载 |
 | 18 | **构建全程脚本化、可重复** | `tools/build_installer.ps1` 一键完成（版本→release 定位→语言文件→双暂存区 staging/staging_data→主/素材双加密载荷→ISCC 编译→双 SHA256），支持 `-SkipStaging/-SkipPayload` 增量与 **`-IssOnly`**（仅重编译安装程序：复用既有主载荷 + `output/` 素材载荷，改 `.iss` 后秒级迭代）；安装包**不并入** post-commit 自动发布（素材压缩耗时长，保持手动触发）；构建产物（payload.7z/EchoHymn_Data_v*.7z/staging//staging_data//output/）一律 .gitignore 排除 |
+| 19 | **版本号 / tag 递增规则（0~10 逐级进位，2026-12-25 追加）** | tag 为三段号 `v<A>.<B>.<C>`，**第 2、3 位只能在 0~10 之间**（含 10 为上限）；递增 C+1，C 已 =10 → C=0 且 B+1，B 已 =10 → B=0 且 A+1（`2.0.10 → 2.1.0`、`2.10.10 → 3.0.0`）；**禁止 11 及以上**（`v2.0.11` 非法）。`pubspec version: A.B.C+build` 与 tag 同号、`+build` 每次发版 +1；配对 tag `v<X>` + `android-v<X>-phone` 指向同一 commit。工具 `tools/next_version.ps1`（默认打印下一个版本 / `-Check` 校验当前 pubspec / `-Apply` 写回并同步 app_version / `-SelfTest` 内置用例自测）。历史 tag 不改写，规则只对后续生效（v2.0.10 之后 → **v2.1.0**） |
 
 ---
 
