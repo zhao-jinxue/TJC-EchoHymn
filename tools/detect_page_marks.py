@@ -27,9 +27,15 @@ mark_k = intro + k·S + Σ_{j<k} I_j      (k = 1..页数−1)
 ```
 `mark_k` = 第 k 节唱完、该翻到第 k+1 页的时刻（末尾再加 `TAIL_PAD` 让最后一个音收尾）。
 
+**停顿匹配**：取「**起点离预期节界最近**」的空档（不是「窗口内最长」——那会偏向长间奏、
+大量顶到 2 s 上限变成猜的）。
+**置信度 `conf`**：每处节界按停顿来源打分 —— 实测停顿 1.0 / 无停顿（= 该处用等分）0.6 /
+顶到 2 s 上限（= 假设值）0.2，取平均；**< `CONF_MIN`(0.5) 的时刻表 App 不使用**（退回等分）。
+
 ## 结果
 
-写 `data/tjc_hymn.db` 的 `tjc_hymn.audio_marks`（JSON `{版本: [秒, …]}`，长度 = 页数−1）。
+写 `data/tjc_hymn.db` 的 `tjc_hymn.audio_marks`
+（JSON `{版本: {"marks": [秒, …], "conf": 0.83}}`，`marks` 长度 = 页数−1）。
 **钢琴版不参与**；某首检不出（如整首纯乐器）→ 该版本不写 → App 退回等分公式。
 
 ## 用法
@@ -55,6 +61,7 @@ PIANO_VERSION = '鋼琴版'
 TAIL_PAD = 0.25          # 末尾留 0.25 s 让最后一个音唱完再翻页
 DROPOUT_MIN = 0.30       # 节间停顿最短 0.30 s
 DROPOUT_CAP = 2.0        # 节间停顿最长按 2.0 s 计
+CONF_MIN = 0.5           # 置信度门槛（App 侧同值：低于它就不用时刻表、退回「扣前奏等分」）
 FPS = SR / H
 
 
@@ -112,22 +119,25 @@ def analyze(path, ffmpeg):
 
 
 def build_marks(a, pages):
-    """由 (intro, tail, dropouts) 与页数生成 `pages-1` 个翻页时刻。"""
+    """由 (intro, tail, dropouts) 与页数生成 `pages-1` 个翻页时刻 + 置信度。
+
+    **匹配规则**：每处节界的停顿取「**起点离预期节界最近**」的空档（旧版取「窗口内最长」——
+    会偏向长间奏、大量顶到 2 s 上限变成"猜的"）。取起点是因为「一节的结束」= 停顿的起点。
+    """
     intro, tail = a['intro'], a['tail']
     span = tail - intro
     if pages <= 1 or span <= 0:
-        return [], dict(refined=False, I=[])
+        return [], dict(refined=False, I=[], conf=0.0)
     S0 = span / pages
-    # 每个预期节界 ±0.35·S0 内取**最长**空档作为该处的节间停顿（长度封顶 DROPOUT_CAP）
     Is = []
     for k in range(1, pages):
         target = intro + k * S0
-        best = 0.0
+        pick, best_d = 0.0, 1e9
         for (g0, g1) in a['dropouts']:
-            mid = (g0 + g1) / 2
-            if abs(mid - target) <= 0.35 * S0:
-                best = max(best, min(DROPOUT_CAP, g1 - g0))
-        Is.append(best)
+            d = abs(g0 - target)
+            if d <= 0.35 * S0 and d < best_d:
+                best_d, pick = d, min(DROPOUT_CAP, g1 - g0)
+        Is.append(pick)
     # 总和不超过唱段的 20%（避免个别长间奏误判把整张表拉飞）
     cap_sum = 0.2 * span
     if sum(Is) > cap_sum and sum(Is) > 0:
@@ -147,9 +157,20 @@ def build_marks(a, pages):
         ok = ok and all(marks[i + 1] - marks[i] >= 0.5 * S
                         for i in range(len(marks) - 1))
     if not ok:
-        return [], dict(refined=False, I=[])
+        return [], dict(refined=False, I=[], conf=0.0)
+    # 置信度：有实测停顿=1.0；无停顿（=按等分，靠谱但不精修）=0.6；顶到上限（=假设值）=0.2
+    bc = []
+    for v in Is:
+        if v >= DROPOUT_CAP - 1e-6:
+            bc.append(0.2)
+        elif v > 1e-9:
+            bc.append(1.0)
+        else:
+            bc.append(0.6)
+    conf = round(sum(bc) / len(bc), 2)
     return marks, dict(refined=any(v > 0 for v in Is),
-                       I=[round(v, 2) for v in Is], S=round(S, 2))
+                       I=[round(v, 2) for v in Is], S=round(S, 2), conf=conf)
+
 
 
 VERSE_COLS = ['verse_%d' % i for i in range(1, 11)]
@@ -202,7 +223,8 @@ def cmd_measure(args, ffmpeg):
                 fails.append((num, ver, err))
             else:
                 if marks:
-                    report.setdefault(num, {})[ver] = marks
+                    report.setdefault(num, {})[ver] = {
+                        'marks': marks, 'conf': d.get('conf', 0.0)}
                 diag['%s|%s' % (num, ver)] = {
                     'pages': pages, 'intro': round(a['intro'], 1),
                     'vocal_end': round(a['tail'], 1), 'dur': round(a['dur'], 1),
@@ -216,8 +238,9 @@ def cmd_measure(args, ffmpeg):
         json.dump(diag, f, ensure_ascii=False, indent=1, sort_keys=True)
     n_ok = sum(len(v) for v in report.values())
     n_ref = sum(1 for v in diag.values() if v.get('refined'))
-    print('已写报告: %s（%d 首 / %d 个音频；有节间停顿精修 %d 个）'
-          % (args.report, len(report), n_ok, n_ref))
+    n_conf = sum(1 for d in diag.values() if d.get('conf', 0) >= CONF_MIN)
+    print('已写报告: %s（%d 首 / %d 个音频；带停顿精修 %d 个；置信度 ≥%.1f 的 %d 个）'
+          % (args.report, len(report), n_ok, n_ref, CONF_MIN, n_conf))
     if fails:
         print('失败 %d 个：' % len(fails))
         for num, ver, err in fails[:20]:
@@ -256,7 +279,8 @@ def cmd_debug(args, ffmpeg):
         print('\n第 %s 首 %s 页数=%d 前奏=%.1f 末次人声=%.1f'
               % (num, ver, pages, a['intro'], a['tail']))
         print('  空档: %s' % [(round(x, 1), round(y, 1)) for x, y in a['dropouts']][:12])
-        print('  停顿 I=%s S=%s → marks=%s' % (d.get('I'), d.get('S'), marks))
+        print('  停顿 I=%s S=%s conf=%s → marks=%s'
+              % (d.get('I'), d.get('S'), d.get('conf'), marks))
 
 
 def main():

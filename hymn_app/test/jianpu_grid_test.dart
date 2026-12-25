@@ -886,6 +886,36 @@ void main() {
       expect(bad.marksOf('四部合唱版'), [1.0, 2.0]);
     });
 
+    test('audio_marks 新形态（含 conf）：低置信度时刻表自动作废', () {
+      // conf 0.83 ≥ 门槛 → 正常使用
+      final ok = Hymn.fromDbRow({
+        'id': 11,
+        'hymn_number': '11',
+        'title': '在主內頂快樂',
+        'audio_marks': '{"人聲版":{"marks":[36.1,61.4,88.7],"conf":0.83}}',
+      });
+      expect(ok.marksOf('人聲版'), [36.1, 61.4, 88.7]);
+      expect(ok.marksConfOf('人聲版'), 0.83);
+      // conf 0.2 < 门槛 → 视为不可用（App 退回「扣前奏等分」）
+      final weak = Hymn.fromDbRow({
+        'id': 457,
+        'hymn_number': '457',
+        'title': 'x',
+        'audio_marks': '{"人聲版":{"marks":[85.7,163.0],"conf":0.2}}',
+      });
+      expect(weak.marksOf('人聲版'), isNull);
+      expect(weak.marksConfOf('人聲版'), 0.2);
+      // 旧形态（数组）→ conf 默认 1.0，仍然可用
+      final legacy = Hymn.fromDbRow({
+        'id': 9,
+        'hymn_number': '9',
+        'title': 'y',
+        'audio_marks': '{"人聲版":[33.7,67.8]}',
+      });
+      expect(legacy.marksOf('人聲版'), [33.7, 67.8]);
+      expect(legacy.marksConfOf('人聲版'), 1.0);
+    });
+
     test('前奏缺省 / 非法 → 与旧的等分算法完全一致', () {
       const total = 240.0;
       expect(

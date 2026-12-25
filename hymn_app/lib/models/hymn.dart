@@ -44,6 +44,14 @@ class Hymn {
   /// 非唱段剔除，翻页点直接对齐「这一节唱完」。
   /// 长度恒为 `页数 − 1`；**缺失或长度不符**（如歌词节数变了）→ 退回等分公式。
   final Map<String, List<double>> audioMarks;
+
+  /// [audioMarks] 的**置信度**（`0~1`，缺失按 1.0）：实测停顿 1.0 / 无停顿（等分）0.6 /
+  /// 顶到 2 s 上限（假设值）0.2，取各节界平均。**低于 [kMarksConfMin] 的时刻表不使用**。
+  final Map<String, double> audioMarksConf;
+
+  /// 时刻表置信度门槛：低于它就不用时刻表 → 退回「扣前奏等分」
+  /// （与 `tools/detect_page_marks.py` 的 `CONF_MIN` 同值）
+  static const double kMarksConfMin = 0.5;
   final String downloadStatus;
   final String integrityStatus;
 
@@ -67,6 +75,7 @@ class Hymn {
     this.audioDurations = const {},
     this.audioIntros = const {},
     this.audioMarks = const {},
+    this.audioMarksConf = const {},
     required this.downloadStatus,
     required this.integrityStatus,
   });
@@ -117,8 +126,18 @@ class Hymn {
   /// 指定版本名的前奏时长（秒）；无记录（如鋼琴版 / 旧库）返回 null
   double? introOf(String version) => audioIntros[version];
 
-  /// 指定版本名的翻页时刻表（秒，长度 = 页数−1）；无记录返回 null
-  List<double>? marksOf(String version) => audioMarks[version];
+  /// 指定版本名的翻页时刻表（秒，长度 = 页数−1）
+  ///
+  /// **置信度低于 [kMarksConfMin] → 返回 null**（自动退回「扣前奏等分」）。
+  List<double>? marksOf(String version) {
+    final m = audioMarks[version];
+    if (m == null) return null;
+    return (audioMarksConf[version] ?? 1.0) >= kMarksConfMin ? m : null;
+  }
+
+  /// 指定版本名的时刻表置信度（诊断用）；无记录返回 null
+  double? marksConfOf(String version) =>
+      audioMarksConf[version] ?? (audioMarks.containsKey(version) ? 1.0 : null);
 
   /// 副歌（已去首尾空白）
   String get chorusText => chorus.trim();
@@ -152,6 +171,10 @@ class Hymn {
       for (var i = 1; i <= 10; i++) str('verse_$i'),
     ].where((v) => v.trim().isNotEmpty).toList();
 
+    // 翻页时刻表 + 置信度（同一次解析；旧库无该列 → 两张空表）
+    final marksConf = <String, double>{};
+    final marks = parseAudioMarks(str('audio_marks'), conf: marksConf);
+
     return Hymn(
       id: intVal('id'),
       hymnNumber: str('hymn_number'),
@@ -172,7 +195,8 @@ class Hymn {
       audioDurations: parseAudioDurations(str('audio_durations')),
       // 与 audio_durations 同构（{版本: 秒}），复用同一个解析器
       audioIntros: parseAudioDurations(str('audio_intros')),
-      audioMarks: parseAudioMarks(str('audio_marks')),
+      audioMarks: marks,
+      audioMarksConf: marksConf,
       downloadStatus: str('download_status'),
       integrityStatus: str('integrity_status'),
     );
@@ -182,21 +206,40 @@ class Hymn {
   static List<String> parseVersionList(String raw) =>
       parseAudioVersionList(raw);
 
-  /// 解析 audio_marks JSON（`{"人聲版": [33.6, 67.9]}`，秒）
-  static Map<String, List<double>> parseAudioMarks(String raw) {
+  /// 解析 audio_marks JSON（秒）
+  ///
+  /// - 新形态：`{"人聲版": {"marks": [36.1, …], "conf": 0.83}}`
+  /// - 旧形态：`{"人聲版": [36.1, …]}`（置信度按 1.0）
+  ///
+  /// [conf] 非空时把置信度一并写进去（键与返回值一致）。
+  static Map<String, List<double>> parseAudioMarks(
+    String raw, {
+    Map<String, double>? conf,
+  }) {
     if (raw.isEmpty) return const {};
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) {
         final out = <String, List<double>>{};
         decoded.forEach((k, v) {
+          List<dynamic>? rawMarks;
+          double c = 1.0;
           if (v is List) {
-            final list = <double>[
-              for (final e in v)
-                if (e is num) e.toDouble(),
-            ];
-            if (list.isNotEmpty) out[k] = list;
+            rawMarks = v;
+          } else if (v is Map<String, dynamic>) {
+            final m = v['marks'];
+            if (m is List) rawMarks = m;
+            final rawConf = v['conf'];
+            c = rawConf is num ? rawConf.toDouble() : 1.0;
           }
+          if (rawMarks == null) return;
+          final list = <double>[
+            for (final e in rawMarks)
+              if (e is num) e.toDouble(),
+          ];
+          if (list.isEmpty) return;
+          out[k] = list;
+          conf?[k] = c;
         });
         return out;
       }

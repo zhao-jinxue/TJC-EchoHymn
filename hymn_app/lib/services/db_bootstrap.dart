@@ -32,8 +32,9 @@ class DbBootstrap {
   /// `為甚麼忙` → `為什麼忙?` 等）。
   /// v5（2026-12-23）：新增 `audio_intros`（人声版前奏秒数，自动翻页扣前奏）。
   /// v6（2026-12-24）：新增 `audio_marks`（逐节翻页时刻表，翻页对齐「这一节唱完」）。
+  /// v7（2026-12-25）：`audio_marks` 改为 `{版本: {marks, conf}}`（带置信度；`conf < 0.5` 不用表）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 6;
+  static const int assetVersion = 7;
 
   static const String _versionFileName = 'db_version.txt';
 
