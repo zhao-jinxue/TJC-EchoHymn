@@ -78,6 +78,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('音量请用手机音量键调节。'),
         const GuideLine('播放时可在通知栏和锁屏上控制播放、暂停、上一首、下一首。'),
         const GuideLine('蓝牙耳机 / 蓝牙音箱断开连接时自动暂停播放（重新连接后点播放键继续）。'),
+        const GuideLine('蓝牙耳机 / 蓝牙音箱上的控制键（播放·暂停 / 上一首 / 下一首）可控制本应用。'),
       ],
     );
 

@@ -9,11 +9,13 @@ import '../models/hymn.dart';
 import '../models/audio_complement.dart';
 import '../models/audio_route_policy.dart';
 import '../models/audio_version_whitelist.dart';
+import '../models/media_control_policy.dart';
 import '../app_feature.dart';
 import 'app_paths.dart';
 import 'audio_handler.dart';
 import 'log_service.dart';
 import '../platform/audio_route_monitor.dart';
+import '../platform/media_control_monitor.dart';
 import '../platform/window_controls.dart';
 
 /// 桌面系统能力（系统音量通道；Android 空实现）
@@ -150,17 +152,26 @@ class AudioService {
   /// 把「当前曲目 + 播放状态 + 进度」推给系统（通知栏/锁屏/蓝牙）
   void _pushMediaSession() {
     final h = _mediaHandler;
-    if (h == null) return;
     final hymn = _currentHymn;
+    if (h != null) {
+      if (hymn != null) {
+        h.pushItem(
+          id: hymn.hymnNumber,
+          title: hymn.title,
+          artist: _actualAudioVersion,
+          duration: null,
+        );
+      }
+      h.pushState(playing: isPlaying, position: _lastPosition);
+    }
+    // Windows：把当前曲目 / 播放状态同步给系统媒体控件（SMTC，蓝牙设备控制用）
     if (hymn != null) {
-      h.pushItem(
-        id: hymn.hymnNumber,
+      unawaited(MediaControlMonitor.updateNowPlaying(
         title: hymn.title,
         artist: _actualAudioVersion,
-        duration: null,
-      );
+        playing: isPlaying,
+      ));
     }
-    h.pushState(playing: isPlaying, position: _lastPosition);
   }
 
   Future<void> _init() async {
@@ -211,6 +222,10 @@ class AudioService {
     // lite 无播放能力（kHasAudio == false）→ 不注册监视，不产生任何平台调用。
     if (kHasAudio) {
       unawaited(AudioRouteMonitor.start(handleAudioOutputLost));
+      // 蓝牙设备媒体控制（上一首 / 下一首 / 暂停 / 播放，2026-12-26）：
+      // Android 由既有 audio_service 媒体会话承载（本调用直接返回）；
+      // Windows 走 SMTC 通道（本调用注册系统媒体控件）。
+      unawaited(MediaControlMonitor.start(handleMediaControlAction));
     }
   }
 
@@ -699,6 +714,79 @@ class AudioService {
     }
   }
 
+  /// 蓝牙设备（耳机 / 音箱）媒体按键 → 播放控制（2026-12-26）
+  ///
+  /// Windows 走 `MediaControlMonitor`（SMTC）；Android 由 `audio_service` 媒体会话直接
+  /// 回调 `EchoHymnAudioHandler`（`audio_handler.dart`），两条路径最终执行同一套动作：
+  /// - 播放：恢复 / 重新开始当前曲目（已在播放则无操作）；无当前曲目时从列表首曲开始；
+  /// - 暂停：仅正在播放时暂停；已暂停 / 未播放 → 无操作（不产生副作用）；
+  /// - 上一首 / 下一首：既有 [playPrev] / [playNext]（列表内循环）。
+  Future<void> handleMediaControlAction(String action) async {
+    LogService.instance.info(
+      LogTag.action,
+      '蓝牙设备按键：${MediaControlPolicy.label(action)}',
+    );
+    try {
+      switch (action) {
+        case MediaControlAction.play:
+          await _playFromMediaButton();
+          break;
+        case MediaControlAction.pause:
+          await _pauseFromMediaButton();
+          break;
+        case MediaControlAction.toggle:
+          await togglePlayPause();
+          break;
+        case MediaControlAction.next:
+          await playNext();
+          break;
+        case MediaControlAction.previous:
+          await playPrev();
+          break;
+        default:
+          LogService.instance
+              .warning(LogTag.action, '未知的蓝牙设备按键动作，已忽略', detail: action);
+      }
+    } catch (e, st) {
+      LogService.instance.exception('蓝牙设备按键处理失败（不影响播放）', e, st);
+    }
+  }
+
+  /// 媒体按键「播放」：无当前曲目 → 列表首曲；已播放 → 无操作；暂停 → 恢复
+  Future<void> _playFromMediaButton() async {
+    final h = _currentHymn;
+    if (h == null) {
+      if (_playlist.isNotEmpty) {
+        await playAt(0);
+      } else {
+        LogService.instance.info(LogTag.play, '蓝牙设备按键：播放已忽略（列表为空）');
+      }
+      return;
+    }
+    if (isPlaying) return;
+    if (_player.state == PlayerState.stopped ||
+        _player.state == PlayerState.completed) {
+      LogService.instance
+          .info(LogTag.play, '蓝牙设备按键：重新播放第 ${h.hymnNumber} 首《${h.title}》');
+      await playHymn(h, index: _currentIndex);
+    } else {
+      await _player.resume();
+      LogService.instance
+          .info(LogTag.play, '蓝牙设备按键：继续播放第 ${h.hymnNumber} 首《${h.title}》');
+    }
+  }
+
+  /// 媒体按键「暂停」：仅正在播放时暂停（未播放 / 已暂停 → 无副作用）
+  Future<void> _pauseFromMediaButton() async {
+    if (!isPlaying) return;
+    await _player.pause();
+    final h = _currentHymn;
+    LogService.instance.info(
+      LogTag.play,
+      '蓝牙设备按键：暂停播放（第 ${h?.hymnNumber ?? '-'} 首《${h?.title ?? '-'}》）',
+    );
+  }
+
   /// 当前列表内循环切换：下一首
   Future<void> playNext() async {
     if (_playlist.isEmpty) return;
@@ -894,6 +982,7 @@ class AudioService {
     if (instance == this) instance = null;
     _sysVolPollTimer?.cancel();
     await AudioRouteMonitor.stop();
+    await MediaControlMonitor.stop();
     volumeNotifier.dispose();
     mutedNotifier.dispose();
     await _player.dispose();

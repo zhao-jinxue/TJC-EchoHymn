@@ -1,6 +1,7 @@
-# 🔵 蓝牙输出设备断开 → 自动暂停（实现 + 踩坑清单）
+# 🔵 蓝牙相关功能（断开自动暂停 + 设备媒体控制）实现 + 踩坑清单
 
 > 建立：2026-12-25（v2.0.10 首版 / v2.1.0 Android 修复 / v2.1.1 复验通过）。
+> 追加：2026-12-26 —— **蓝牙设备媒体控制**（蓝牙耳机 / 音箱的播放·暂停·上一首·下一首按键，v2.1.2），见 §七。
 > **新会话要动「蓝牙相关功能」前必须先读本文件**（踩过的坑全在这里，别再踩第二轮）。
 
 ## 一、现状（已实现并双端真机验证）
@@ -123,4 +124,69 @@ cd hymn_app; flutter build windows --release           # Windows（/W4 /WX）
   Android 章数受 UI 自动化 `A04` 断言：lite 9 节 / 音频形态 10 节）。
 - 手册 / 文档措辞只写「当前实态」，不写「新增 / v1.x / 新版」。
 - `CODE_REFERENCE.md §2.2.1` 是通道契约的权威记录，改通道必须同步它。
+
+
+## 七、蓝牙设备媒体控制（播放·暂停·上一首·下一首，v2.1.2，2026-12-26）
+
+> 需求：蓝牙耳机 / 音箱上的控制键可控制本应用。Windows + Android 全部带播放能力的形态
+> （full / piano / vocal）生效；**lite 不注册**；不改既有行为（拔有线耳机不暂停、Windows 手动
+> 切换输出设备不暂停、未播放不产生副作用）。
+
+| 项 | 位置 |
+| --- | --- |
+| 纯逻辑（动作白名单 / 日志名） | `hymn_app/lib/models/media_control_policy.dart` |
+| 平台通道封装（**仅 Windows**） | `hymn_app/lib/platform/media_control_monitor.dart`（通道 `echo_hymn/media_control`） |
+| 接入点 | `hymn_app/lib/services/audio_service.dart`（`_init` 里 `kHasAudio` 才 `start`；`handleMediaControlAction`；`dispose` 里 `stop`；`_pushMediaSession` 同步曲目 / 播放状态） |
+| Windows 原生 | `hymn_app/windows/runner/flutter_window.{h,cpp}`（SMTC `StartMediaControl` / `UpdateNowPlaying`）+ `runner/CMakeLists.txt`（`windowsapp.lib`） |
+| Android | 不新增通道 —— 既有 `audio_service` 媒体会话 `lib/services/audio_handler.dart`（`play / pause / skipToNext / skipToPrevious` + `click` 日志）承载 AVRCP |
+| 测试 | `hymn_app/test/media_control_test.dart`（11 条：入参容错 / 动作白名单 / 通道 start·stop·updateNowPlaying） |
+
+**通道契约** `echo_hymn/media_control`：`startMediaControl` / `stopMediaControl` /
+`updateNowPlaying {title, artist, playing}`；Native→Dart `onMediaButton {action}`，
+`action` ∈ `play / pause / toggle / next / previous`（白名单外丢弃）。权威记录：
+`docs/Windows/CODE_REFERENCE.md §2.2.2`。
+
+### Windows（SMTC）踩坑
+
+1. **必须用 SMTC，不能用 `WM_APPCOMMAND` 代替**：蓝牙 AVRCP 与媒体键盘在 Windows 上统一由
+   Shell 路由到「当前媒体会话」；只有注册了 `SystemMediaTransportControls` 会话的应用才能收到
+   （窗口在后台 / 最小化到托盘 / 暂停状态同样生效）。已实测：Win32 窗口 + SMTC 收到
+   Play / Pause / Next / Previous。
+2. **取 SMTC 的方式**：`RoGetActivationFactory(RuntimeClass_Windows_Media_SystemMediaTransportControls,
+   IID_PPV_ARGS(&interop))` → `ISystemMediaTransportControlsInterop::GetForWindow(hwnd, IID_PPV_ARGS(&smtc))`
+   （`<SystemMediaTransportControlsInterop.h>`，IID `ddb0472d-c911-4a1f-86d9-dc3d71a95f5a`）。
+3. **不要引 C++/WinRT**：runner 是 `/W4 /WX` + `_HAS_EXCEPTIONS=0`。用 **WinRT ABI 头
+   `<windows.foundation.h>` / `<windows.media.h>` + WRL**（`Microsoft::WRL::ComPtr` /
+   `Callback<ITypedEventHandler<...>>` / `Wrappers::HStringReference`），链接加 `windowsapp.lib`。
+   头文件里只放 `struct MediaControlState;` 前向声明（与音频输出路由同一约定）。
+4. **SMTC 激活时前台窗口仍会收到 `WM_APPCOMMAND`**（实测 Win32：按一次 `VK_MEDIA_NEXT_TRACK`
+   同时收到 `WM_APPCOMMAND cmd=11` 与 SMTC `ButtonPressed Next`）→ **不要再处理 `WM_APPCOMMAND`**，
+   否则一次按键触发两次（下一首跳两首 / 播放暂停等于没按）。
+5. `ButtonPressed` 回调线程任意 → 只 `PostMessage(hwnd, WM_APP+0x42, 动作码, 0)` 回主线程，
+   主线程再 `InvokeMethod("onMediaButton", {action})`（`WM_APP+0x41` 已被音频输出路由占用）。
+6. 开关顺序：`put_IsEnabled(TRUE)` → 四个 `IsPlayEnabled/IsPauseEnabled/IsNextEnabled/IsPreviousEnabled`
+   = TRUE（`IsStopEnabled` 保持 FALSE）→ `put_PlaybackStatus`（Playing / Paused）→ `add_ButtonPressed`。
+   `updateNowPlaying` 里先写 `PlaybackStatus` 再 `DisplayUpdater`（`Type=Music`、`Title`/`Artist`
+   要 UTF-16 HSTRING，Dart 传的是 UTF-8 → `MultiByteToWideChar`）。
+7. **键盘媒体键不会触发 Flutter 的 `LogicalKeyboardKey.media*`**（SMTC 生效时由 SMTC 统一派发；
+   实测本应用日志每次按键只有一条「原生上报」）→ `app.dart` 的媒体键分支在 Windows 上不参与
+   蓝牙控制（保留不动，其它平台/场景仍用）。
+8. 验证：`flutter build windows --release` 后跑 `build\windows\x64\runner\Release\echo_hymn.exe`
+   （把 `data\tjc_hymn.db` 与 `state.json` 放到 exe 同级；素材走 `%LOCALAPPDATA%\EchoHymn\data`），
+   用 `SendInput(VK_MEDIA_PLAY_PAUSE / NEXT / PREV)` 模拟 —— 日志应出现
+   `蓝牙设备控制已启动` → `原生上报：蓝牙设备按键（…）` → `蓝牙设备按键：…` → 播放/暂停/切歌生效
+   （2026-12-26 实测：播放 → 下一首（第 2 首）→ 上一首（第 1 首）→ 暂停 全部通过，无 WARN/ERROR）。
+
+### Android（audio_service 媒体会话）说明
+
+- **不要另建 MediaSession**：`audio_service`（0.18.19）已注册 `MediaSessionCompat` + `MediaButtonReceiver`
+  （manifest 里已有），AVRCP 的 play / pause / skipToNext / skipToPrevious 直接回调
+  `EchoHymnAudioHandler`（Dart）；`data.files` 里的按键走 `MediaSessionCompat.Callback.onMediaButtonEvent`
+  → `click(MediaButton)`（默认实现按 `playbackState.playing` 切换播放/暂停）→ 本次只补了日志。
+- `main.dart` 仅 `Platform.isAndroid && kHasAudio` 才 `AudioService.init` → **lite 形态没有媒体会话**
+  （无通知/无会话/蓝牙按键不注册）。
+- 模拟器验证：`adb shell cmd media_session dispatch play|pause|next|previous`
+  （等价于蓝牙 AVRCP 下发的 transport controls）；真机看 `adb logcat -s EchoHymn`（原生）+ App 日志。
+- 注意 `audio_service` 只在首次播放后 `setActive(true)` 并保持到下 `stop()`：**从未播放过的会话**
+  不接收蓝牙播放键（与「未播放不产生副作用」一致）。
 

@@ -14,6 +14,8 @@
 // COM 接口前向声明（完整定义在 flutter_window.cpp 内引入 mmdeviceapi.h）
 struct IMMDeviceEnumerator;
 struct IMMNotificationClient;
+// 蓝牙设备媒体控制（SMTC）状态（定义在 flutter_window.cpp，避免头文件引入 WinRT 头）
+struct MediaControlState;
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -35,6 +37,14 @@ class FlutterWindow : public Win32Window {
   void StartAudioRouteMonitor();
   void StopAudioRouteMonitor();
   void EvaluateAudioRoute();
+
+  // 蓝牙设备媒体控制（播放 / 暂停 / 上一首 / 下一首，2026-12-26）：
+  // 注册系统媒体控件（SMTC）接收蓝牙 AVRCP / 媒体键；同步当前曲目与播放状态。
+  bool StartMediaControl();
+  void StopMediaControl();
+  void UpdateNowPlaying(const std::string& title, const std::string& artist,
+                        bool playing);
+  void DispatchMediaButton(int code);
 
   // The project to run.
   flutter::DartProject project_;
@@ -58,6 +68,11 @@ class FlutterWindow : public Win32Window {
   // 上一次评估时「默认输出设备」若为蓝牙端点，记录其 id / 名称
   std::wstring last_bt_default_id_;
   std::wstring last_bt_default_name_;
+
+  // MethodChannel：蓝牙设备媒体控制（Windows = 系统媒体控件 SMTC）
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      media_control_channel_;
+  MediaControlState* media_control_ = nullptr;
 
   // 最近一次推送给 Dart 的最大化状态（避免 WM_SIZE 频繁重复推送）
   bool last_maximized_ = false;

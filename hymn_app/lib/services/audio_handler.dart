@@ -27,6 +27,24 @@ class EchoHymnAudioHandler extends BaseAudioHandler {
 
   // ============ 系统 → App ============
 
+  /// 蓝牙耳机 / 锁屏 / 媒体键的「播放暂停·上一首·下一首」单键（Android：
+  /// `MediaSessionCompat.Callback.onMediaButtonEvent` → `MediaButton`）。
+  ///
+  /// 语义沿用 audio_service 默认实现（按当前播放状态切换播放 / 暂停），这里只补日志
+  /// 便于真机定位（不改变既有行为）。
+  @override
+  Future<void> click([MediaButton button = MediaButton.media]) async {
+    LogService.instance.info(
+      LogTag.action,
+      '蓝牙设备按键（媒体键）：${switch (button) {
+        MediaButton.next => '下一首',
+        MediaButton.previous => '上一首',
+        MediaButton.media => '播放 / 暂停',
+      }}',
+    );
+    await super.click(button);
+  }
+
   @override
   Future<void> play() async {
     final a = _audio;

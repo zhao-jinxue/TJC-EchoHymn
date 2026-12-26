@@ -4,6 +4,35 @@
 
 ## 当前
 
+- **2026-12-26（十四）蓝牙设备媒体控制（蓝牙耳机 / 音箱的播放·暂停·上一首·下一首，v2.1.2）**：用户要求
+  「增加蓝牙设备的控制，上一首、下一首、暂停、播放」，Windows + Android 全部带播放能力的形态（full/piano/vocal）
+  生效、**lite 不注册**、不改既有行为（拔有线耳机不暂停、Windows 手动切换输出设备不暂停、未播放不产生副作用）。
+  **Android**：既有 `audio_service` 媒体会话已承载蓝牙按键（AVRCP play/pause/skipToNext/skipToPrevious +
+  媒体键 `onMediaButtonEvent`→`click(MediaButton)`）；`main.dart` 只在 `Platform.isAndroid && kHasAudio` 才
+  `AudioService.init`（lite 无会话）→ 本轮不另建 MediaSession，只补 `click()` 日志（语义不变）。
+  **Windows（新实现）= 系统媒体控件 SMTC**：`RoGetActivationFactory(Windows.Media.SystemMediaTransportControls,
+  ISystemMediaTransportControlsInterop)` → `GetForWindow(hwnd)` + `add_ButtonPressed`（Play/Pause/Next/Previous），
+  用 **WinRT ABI 头（`<windows.foundation.h>`/`<windows.media.h>`）+ WRL**（工程 `/W4 /WX` + `_HAS_EXCEPTIONS=0`
+  → 不引 C++/WinRT），链接 `windowsapp.lib`；蓝牙 AVRCP / 媒体键由 Shell 路由到当前媒体会话（**窗口后台 / 最小化 /
+  暂停状态都收到**）；回调线程只 `PostMessage(hwnd, WM_APP+0x42)` 回主线程 → 新通道 **`echo_hymn/media_control`**
+  （`startMediaControl` / `stopMediaControl` / `updateNowPlaying {title,artist,playing}`；Native→Dart
+  `onMediaButton {action}`，action ∈ `play/pause/toggle/next/previous`）。Dart：新
+  `models/media_control_policy.dart`（动作白名单 + 入参容错）+ `platform/media_control_monitor.dart`
+  （幂等 start / 重试 / 异常吞掉，**仅 Windows**）；`AudioService._init` 里 `kHasAudio` 才 `start`、
+  `handleMediaControlAction`（play→恢复/列表首曲；pause→仅播放中；next/previous→既有 playNext/playPrev）、
+  `_pushMediaSession` 同步 `updateNowPlaying` 给 SMTC、`dispose` 里 `stop`。
+  ⚠️ 实测踩坑：**SMTC 激活时前台窗口仍会收到 `WM_APPCOMMAND`**（同一按键，`cmd=11`）→ 只走 SMTC、
+  不处理该消息（否则一次按键两份动作）；模拟器上 `cmd media_session dispatch` 对 EchoHymn 会话无效 →
+  媒体键用 `adb shell input keyevent 85/126/127/87/88` 验证。
+  验证：`flutter analyze` 0 / `flutter test` **217/217**（+11：`test/media_control_test.dart`）/
+  `flutter build windows --release` 通过（`/W4 /WX`）/ `:app:compileLiteReleaseKotlin` SUCCESSFUL；
+  **Windows 实机**（release 包 + 真素材 + SendInput 媒体键）：播放→第 1 首播放成功 → 下一首→第 2 首《讚美聖父》→
+  上一首→第 1 首 → 暂停；每次按键仅 1 条「原生上报」、日志 60 行 0 WARN/ERROR，音频输出路由监视照常启动；
+  **Android 模拟器**（lite x64 包 + `AUDIO_VARIANT=full` + 第 1/2/3 首音频 → 检测 full）：`dumpsys media_session`
+  `com.echohymn.app.lite/media-session active=true state=PLAYING(3) actions=3670015`；媒体键 85（播放/暂停）→
+  `蓝牙设备按键（媒体键）：播放 / 暂停` → 播放成功；127 暂停 / 126 继续 / 87 下一首（第 2 首）/ 88 上一首（第 1 首）/
+  85 暂停 全部生效。手册两端各 +1 条；`CODE_REFERENCE.md` 新增 §2.2.2；`BLUETOOTH_AUDIO_ROUTE.md` 追加 §七。
+  遗留：Android 真机蓝牙耳机实体按键复测（模拟器无真实蓝牙设备）。
 - **2026-12-25（十三）翻页时刻表「对齐校准」（v2.1.1）+ 播放条「进度条↔按钮」间距再减半**：用户实测
   第 11 首《在主內頂快樂》人聲版：0:58 时歌词还在第 2 节、实际已唱到第 3 节（**晚约 3 s**）；并要求
   「进度条与下方播放按钮的间隔再缩小一半」。

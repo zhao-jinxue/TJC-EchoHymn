@@ -160,6 +160,43 @@ Windows 原生窗口能力（`native` 侧 `flutter_window.cpp` 注册）。Dart 
 `hasBluetoothOutput` 查询失败（异常）按「未知」处理，绝不当作「已断开」；
 **拔有线耳机、在 Windows 里手动切换输出设备都不暂停**（保持既有行为）。
 
+#### 2.2.2 平台 MethodChannel —— `echo_hymn/media_control`（蓝牙设备媒体控制，2026-12-26）
+
+**蓝牙耳机 / 蓝牙音箱的控制键（播放·暂停 / 上一首 / 下一首）控制本应用**。
+Dart 侧封装 `lib/platform/media_control_monitor.dart` + 纯逻辑 `lib/models/media_control_policy.dart`；
+`AudioService._init` 里 `kHasAudio` 才 `start`（**lite 不注册**），`dispose` 时 `stop`。
+**仅 Windows 使用本通道** —— Android 的同类按键由既有 `audio_service` 媒体会话
+（`services/audio_handler.dart` 的 `play / pause / skipToNext / skipToPrevious / click`）承载，不经过本通道。
+
+| 方向 | Method | 参数 | 说明 |
+| --- | --- | --- | --- |
+| Dart→Native | `startMediaControl` | — | 注册系统媒体控件（SMTC）按键回调（`AudioService._init` 且 `kHasAudio`） |
+| Dart→Native | `stopMediaControl` | — | 注销 SMTC 按键回调（`AudioService.dispose` / 窗口销毁） |
+| Dart→Native | `updateNowPlaying` | `{title, artist, playing}` | 同步当前曲目与播放状态（曲目 / 状态变化时发送） |
+| Native→Dart | `onMediaButton` | `{action}` | 蓝牙设备按键；`action` ∈ `play` / `pause` / `toggle` / `next` / `previous`（Dart 白名单外一律丢弃） |
+
+Windows 原生实现（`windows/runner/flutter_window.cpp`，`StartMediaControl` / `UpdateNowPlaying`）：
+
+- 取窗体的系统媒体控件：`RoGetActivationFactory(Windows.Media.SystemMediaTransportControls,
+  ISystemMediaTransportControlsInterop)` → `GetForWindow(hwnd)`；
+  用 **WinRT ABI 头（`<windows.foundation.h>` / `<windows.media.h>`）+ WRL**，不引 C++/WinRT；
+  链接 `windowsapp.lib`（`runner/CMakeLists.txt`）。
+- `add_ButtonPressed` 回调（任意线程）只 `PostMessage(hwnd, WM_APP+0x42, 动作码, 0)` →
+  主线程 `DispatchMediaButton` 推给 Dart（与音频输出路由 `WM_APP+0x41` 同一模式）；
+  SMTC 按键只开放 Play / Pause / Next / Previous（Stop / FF / Rewind 未开放 → 忽略）。
+- `updateNowPlaying` 写 `PlaybackStatus`（Playing / Paused）+ `DisplayUpdater`
+  （`MediaPlaybackType_Music`，`Title` / `Artist`，UTF-8 → UTF-16）→ 系统媒体浮层与蓝牙设备显示曲名。
+- 实测（2026-12-26，Win32 + 本应用 release）：SMTC 会话在**窗口在后台 / 暂停状态**下同样能收到媒体键
+  （蓝牙 AVRCP 与媒体键盘在 Windows 上统一由 Shell 路由到当前媒体会话）；此时前台窗口
+  **也会收到 `WM_APPCOMMAND`** → 本轮**不处理** `WM_APPCOMMAND`（由 SMTC 单一派发，避免一次按键两次动作）。
+
+Dart 动作语义（`AudioService.handleMediaControlAction`）：
+- `play`：恢复播放（无当前曲目 → 列表首曲；已在播放 → 无操作）；`pause`：仅正在播放时暂停（否则无操作）；
+- `toggle`：既有 `togglePlayPause()`；`next` / `previous`：既有 `playNext()` / `playPrev()`（列表内循环）。
+
+**不变量**：未播放时 `pause` 不产生任何副作用；通道入参不可信（`MediaControlPolicy.parseAction`
+缺字段 / 类型不符 / 未知动作 → `null` 丢弃）；lite 不注册（Dart 只在 `kHasAudio` 时 `start`）。
+
 ### 2.3 数据契约 —— SQLite 表（`data/tjc_hymn.db`）
 
 | 表 | 用途 | 关键列 |
