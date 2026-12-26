@@ -22,7 +22,7 @@
   轨道底边 → 按钮圆顶 **34.6 → 19.0 dp**（≈55%，水平位置不变）。
   验证：`flutter analyze` 0 / `flutter test` **206/206**；`refine_page_marks.py` 干跑 + `--apply`（16 条）；
   模拟器截图量测（`_shots/playbar_before.png` / `playbar_after2.png` + `_shots/measure_playbar.py`）。
-  遗留：真机复测第 11 首（v2.1.1）。
+  **Android 真机复测通过（用户，v2.1.1，2026-12-25）：自动翻页对齐正常（第 11 首不再晚约 3 s）** → 无遗留。
 - **2026-12-25（十二）Android 真机蓝牙断开不暂停修复（v2.1.0）**：用户实测（**Redmi K70 Ultra /
   HyperOS 4.0.2 / Android 17**）：手机断开蓝牙后播放自动切到手机功放继续播 —— **未暂停**（Windows 正常）。
   排查/根因：**Android 17 的 `AudioDeviceInfo` 新增 3 个 BLE 音频类型**（`TYPE_BLE_HEARING_AID`=33 /
@@ -40,8 +40,7 @@
   Windows release 构建通过；Kotlin 编译 + x64 包；**模拟器实测**：`audio route monitor started` +
   `audio devices added: …` 回调日志、播放 `PLAYING(3)` 时 `am broadcast -a android.media.AUDIO_BECOMING_NOISY`
   → `wasBt=false nowBt=false` 且**不误暂停**（有线场景不变）。
-  遗留：**Android 真机蓝牙断开仍需用户复测**（装 `v2.1.0` APK；若仍不暂停，请 USB 开调试，取
-  `adb logcat -s EchoHymn` 的 `audio devices removed` / `ACTION_AUDIO_BECOMING_NOISY` / `audio route poll` 行）。
+  **Android 真机复测通过（用户，v2.1.1，2026-12-25）：蓝牙断开后自动暂停生效** → 无遗留。
 - **2026-12-25（十一）版本号 / tag 递增规则（0~10 逐级进位）**：用户定稿——tag 三段号 `v<A>.<B>.<C>`，
   **第 2、3 位只能在 0~10 之间**（禁止 11 及以上）；递增 `C+1`，`C` 已 =10 → `C=0` 且 `B+1`，
   `B` 已 =10 → `B=0` 且 `A+1`（`2.0.10 → 2.1.0`、`2.10.10 → 3.0.0`）；`pubspec` 同号、`+build` 每次 +1；
