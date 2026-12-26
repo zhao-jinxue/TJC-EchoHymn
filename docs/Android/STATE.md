@@ -1,6 +1,6 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-24 ｜ **阶段**：**M5 发布（v2.0.7 · 代码审查 +「覆盖升级不换库」修复）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.0.7`** / **`android-v2.0.7-phone`**（指向 `c2e1b7f`）
+**更新**：2026-12-26 ｜ **阶段**：**M5 发布（v2.1.2 · 蓝牙设备媒体控制：播放·暂停·上一首·下一首）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.2`** / **`android-v2.1.2-phone`**（指向 `ec71212`）
 
 ## 当前
 
@@ -481,8 +481,18 @@
   另做了**谱面实证**：按 DB 前十首真实路径自造 `scores-probe.zip`（`kind=scores`，20 张 PNG）→
   导入 20 / 丢弃 0 → 模式行「歌词 / 简谱 / 五线谱」**免重启出现** → 进「简谱」语义树无「缩小 / 放大」、
   截图 `_shots/android/score_no_zoom_2026-12-06.png` 确认 ＋/－ 按钮已不在（收尾已复原 lite）。
-- **版本**：`pubspec 2.1.1+37`（2026-12-25 十三：翻页时刻表对齐校准 + 播放条间距再减半；上一版 `2.1.0+36` 同日十二：Android 真机蓝牙断开不暂停修复、`2.0.10+35` 同日十+十一：蓝牙断开自动暂停 + 版本号规则、`2.0.9+34` 同日九：时刻表置信度 + 存疑降级、`2.0.8+33` 同日、`2.0.7+32` 2026-12-24 七、`2.0.6+31` 2026-12-23 六、`2.0.5+30` 同日、`2.0.4+29` 同日、`2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.1.1`** + **`android-v2.1.1-phone`**（指向 `3da1afc`——时刻表对齐校准 + 播放条间距）；上一版 tag **`v2.1.0`** / **`android-v2.1.0-phone`**（指向 `c7dce4d`）；上一版 tag **`v2.0.10`** / **`android-v2.0.10-phone`**（指向 `69e0b92`）；上一版 tag **`v2.0.9`** / **`android-v2.0.9-phone`**（指向 `96f8857`）；上一版 tag **`v2.0.8`** / **`android-v2.0.8-phone`**（指向 `0e83938`）；上一版 tag **`v2.0.7`** / **`android-v2.0.7-phone`**（指向 `c2e1b7f`）；上一版 tag **`v2.0.6`** / **`android-v2.0.6-phone`**（指向 `925492e`）；上一版 tag **`v2.0.5`** / **`android-v2.0.5-phone`**（指向 `095a30e`）；上一版 tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
+- **版本**：`pubspec 2.1.2+38`（2026-12-26 十四：蓝牙设备媒体控制（Windows SMTC + Android 媒体会话）；上一版 `2.1.1+37` 2026-12-25 十三：翻页时刻表对齐校准 + 播放条间距再减半、`2.1.0+36` 同日十二：Android 真机蓝牙断开不暂停修复、`2.0.10+35` 同日十+十一：蓝牙断开自动暂停 + 版本号规则、`2.0.9+34` 同日九：时刻表置信度 + 存疑降级、`2.0.8+33` 同日、`2.0.7+32` 2026-12-24 七、`2.0.6+31` 2026-12-23 六、`2.0.5+30` 同日、`2.0.4+29` 同日、`2.0.3+28` 同日、`2.0.2+27` 同日、`2.0.1+26` 同日、`2.0.0+25` 2026-12-22 封板）；tag **`v2.1.2`** + **`android-v2.1.2-phone`**（指向 `ec71212`——蓝牙设备媒体控制）；上一版 tag **`v2.1.1`** / **`android-v2.1.1-phone`**（指向 `3da1afc`——时刻表对齐校准 + 播放条间距）；上一版 tag **`v2.1.0`** / **`android-v2.1.0-phone`**（指向 `c7dce4d`）；上一版 tag **`v2.0.10`** / **`android-v2.0.10-phone`**（指向 `69e0b92`）；上一版 tag **`v2.0.9`** / **`android-v2.0.9-phone`**（指向 `96f8857`）；上一版 tag **`v2.0.8`** / **`android-v2.0.8-phone`**（指向 `0e83938`）；上一版 tag **`v2.0.7`** / **`android-v2.0.7-phone`**（指向 `c2e1b7f`）；上一版 tag **`v2.0.6`** / **`android-v2.0.6-phone`**（指向 `925492e`）；上一版 tag **`v2.0.5`** / **`android-v2.0.5-phone`**（指向 `095a30e`）；上一版 tag **`v2.0.0`** + **`android-v2.0.0-phone`**（指向 `8b0e3fa`——
   以简谱 PDF 印刷标题为准修正标题/目录/DB）；上一版 1.9.23+24（tag `v1.9.23` → `9f297e5`）
+- **release 主体（2026-12-26 v2.1.2，commit `ec71212`）**：
+  `release/android/echohymn_android_20261226-184813_ec71212/EchoHymn-full-v2.1.2-ec71212.apk`（**54.8 MB**）
+  + 同 commit 桌面产物 `release/windows/echohymn_win_20261226-184802_ec71212/`
+- **installer（Android，2026-12-26 v2.1.2）**：`installer/output/android/` —— `EchoHymn-v2.1.2.apk`（54.8 MB，
+  SHA256 `2BFD725145470B84032D29DD4E33E1638FB9F888B9E59ED49BD44732EC1BF956`；`-SkipPacks` 复用 6 个数据包）
+  + `SHA256SUMS.txt` + `BUILD-INFO.txt`；旧 `EchoHymn-v2.1.1.apk` 已删除
+- **Windows installer（2026-12-26 v2.1.2，6 数据包）**：`installer/output/windows/` ——
+  `EchoHymn_Setup_v2.1.2.exe`（**89.2 MB**，SHA256 `FCE9FEADE75D0515C4DBAD78423976EDDD722A3D0B52FDF1E72E359E2D019BA9`）
+  + 6 个数据包 + `SHA256SUMS.txt`；旧 `EchoHymn_Setup_v2.1.1.exe` 已删除
+- **云端**：`main` 已推送 origin（含 tag `v2.1.2` / `android-v2.1.2-phone`）
 - **release 主体（2026-12-25 v2.1.1，commit `3da1afc`）**：
   `release/android/echohymn_android_20261225-223049_3da1afc/EchoHymn-full-v2.1.1-3da1afc.apk`（**54.8 MB**）
   + 同 commit 桌面产物 `release/windows/echohymn_win_20261225-223038_3da1afc/`
