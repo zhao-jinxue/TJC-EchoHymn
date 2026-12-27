@@ -4,6 +4,13 @@
 
 ## 当前
 
+- **2026-12-27（十九）安装包重建 + BUILD-INFO 和弦谱张数修正（480 → 472）**：
+  `tools/build_android_installer.ps1` 的包结构说明「和弦谱 … 480 张」→ **472 张**（实际 `chords-all` 472 条）；
+  随后**重建数据包**（`tools/build_android_media_packs.py`：scores 948 / piano 237+237 / vocal **398+261（659）** /
+  chords 472，6 包 + SHA256SUMS）与**双端安装包**：
+  Android `installer/output/android/` → `EchoHymn-v2.1.3.apk`（54.8 MB，SHA256 `004bfb98…`）+ 6 数据包 +
+  `SHA256SUMS.txt` + `BUILD-INFO.txt`（旧 `EchoHymn-v2.1.2.apk` 已删）；Windows `installer/output/windows/` →
+  `EchoHymn_Setup_v2.1.3.exe` + 6 数据包（见该目录 SHA256SUMS）。
 - **2026-12-27（十八）Windows 素材自检口径补「和弦谱」第 4 类**：`kDesktopPackExpectedCounts` 原只有
   scores/piano/vocal → 补 `'chords': 472`；`buildPackVerifyReport` 分类列表补 `chords`
   （与 Android `CATEGORY_META` 4 类对齐；此前 Windows 自检漏显示和弦谱、`expected` 落到 `?? 0`）。
