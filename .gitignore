@@ -51,6 +51,8 @@ assets/media/
 data/Hymn_Downloads/**
 !data/Hymn_Downloads/**/
 !data/Hymn_Downloads/**/*.json
+# 编号→目录名映射表（爬虫下载必备：downloader._find_hymn_dir 依赖；原 hymn_crawler 仓库亦纳入跟踪）
+!data/Hymn_Downloads/url_map.txt
 
 # 爬取断点续跑临时状态（放行 *.json 白名单之后，显式排除）
 data/Hymn_Downloads/step2_progress.json
@@ -89,3 +91,14 @@ installer/*.pid
 # Python 缓存（软著清洗工具）
 __pycache__/
 *.pyc
+
+# 测试/类型检查缓存（hymn_crawler 与各工具）
+.pytest_cache/
+.mypy_cache/
+
+# hymn_crawler 运行产物（每次运行重新生成；报告不入库）
+hymn_crawler/data/loudness_report.json
+
+# 第三方 APK 参考件（23.5 MB，歌词来源核对用，不入库；解压数据已入库为 data/tjc_hymn.db）
+data/*.apk
+

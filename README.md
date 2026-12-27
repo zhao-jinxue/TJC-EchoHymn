@@ -117,6 +117,10 @@ EchoHymn/
 │   ├── native/                             # ⚠️ C++ hymn_engine 历史可选组件（当前不经 dart:ffi 调用）
 │   └── test/                               # 单元测试 43 用例（含 golden 版式快照）+ v120~v151 实机测试/回归清单
 ├── data/                        # tjc_hymn.db（473 首 / 分类 13→47 / 曲谱网格 21.8k 行 / 个人歌单）+ Hymn_Downloads（约 3GB 音频与谱图素材）
+├── hymn_crawler/                # 🕷️ 爬虫模块（原独立仓库，2026-12-27 迁入）：crawler_core/（官网 API 客户端·下载·探针·
+│                                #    校验·DB 迁移·简谱与时长）+ crawler_api.py 统一入口（--step 1-14）+ tool/ + test/ +
+│                                #    config/ + legacy/ + docs/；结果写 data/Hymn_Downloads 与 data/tjc_hymn.db；
+│                                #    下载音频自动响度归一化（复用 tools/normalize_audio_loudness.py，目标 −15 LUFS）
 ├── installer/                   # 📦 Inno Setup 工程：echohymn.iss（三页向导+誓言+两段解包）、
 │                                #    prepare_staging.py / make_payload.py（主体+素材双载荷 AES-256）、
 │                                #    payload_manifest.txt、ChineseSimplified.isl（官方翻译固化）、app_icon.ico、output/（双产物）

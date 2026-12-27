@@ -50,6 +50,26 @@
   生成器 `tools/make_ruanzhu_source.py` / `make_ruanzhu_manual.py`、迁移器 `tools/migrate_ruanzhu_docs.py`（版本随 `pubspec.yaml` 单源）。
   **禁止在仓库根或其他位置另建软著工作区 / 进度文件**（历史遗留的 `ruanzhu-workspace/` 已于 2026-09-24 迁入 `docs/ruanzhu/workspace/`）。
 
+## hymn_crawler 爬虫模块（2026-12-27 迁入）
+
+- **位置** `hymn_crawler/`（原独立仓库 WSL `/home/zjx/hymn_crawler` 整体并入，改由本仓库管理）；
+  入口 `hymn_crawler/crawler_api.py`（`--step 1-14`：`10` 全量同步 / `4` 下载 / `11` 音频时长 /
+  `12` 简谱曲谱 / `13` PPT 简谱 / `14` 响度归一化）。
+- **数据落点唯一**：`data/tjc_hymn.db` + `data/Hymn_Downloads/`，由 `hymn_crawler/crawler_core/config.py`
+  的 `PATH_BASE` / `SAVE_ROOT` / `DB_PATH` 单源提供；库内路径 `Hymn_Downloads/<目录>/<文件>`、
+  **`/` 分隔**（`naming.db_rel_path`）。**禁止**在 `hymn_crawler/` 下再建 DB 或 `Hymn_Downloads/`。
+  `crawler_core/config.py` 另把 stdout/stderr 重配 UTF-8（Windows GBK 下 emoji 输出会崩）。
+- **音频归一化（强制）**：官网原始音频 ≈ −23 LUFS，App 内既有音频 ≈ −15 LUFS → 爬虫下载的音频**必须**
+  归一化。实现 = 复用 `tools/normalize_audio_loudness.py`（唯一口径，`--only <目录前缀>` 可增量），
+  适配层 `hymn_crawler/crawler_core/loudness.py`；下载步骤结束后**自动**对本次新下载目录做增量归一化，
+  原文件备份到 `_shots/audio_orig/`，已达标文件 |增益| < 0.3 dB 自动跳过（幂等）。
+- **测试**：`cd hymn_crawler; python -m pytest -c config/pytest.ini test -q`（221 用例）。
+  `hymn_crawler/test/conftest.py` 是护栏：测试期间 `data/tjc_hymn.db` 被改动即判失败 →
+  立刻 `git checkout -- data/tjc_hymn.db` 恢复（曾因用例漏 mock `run_step_scores` 真实解析
+  474 份 PDF 写入 `hymn_score*` 五表）。
+- **依赖**：`pip install -r hymn_crawler/config/requirements.txt`（本机 venv `E:\PythonEnv\.venv`）。
+- 详见 `docs/knowledge/PROJECT_LAYOUT.md` §五 与 `hymn_crawler/README.md` 顶部。
+
 ## 版本号与 tag 规则（强制，2026-12-25 追加）
 
 - **格式**：三段号 `v<A>.<B>.<C>`（如 `v2.1.0`）；Android 配对 tag `android-v<A>.<B>.<C>-phone`；

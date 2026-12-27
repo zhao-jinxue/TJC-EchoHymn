@@ -10,6 +10,7 @@
 | `hymn_app/` | **唯一的应用工程**（Flutter 多平台：Windows / Android / 未来 OHOS） | ✅ 源码 | 构建产物 `hymn_app/build/` 不入库 |
 | `data/` | **共享数据源**：`tjc_hymn.db`（474 首）+ `Hymn_Downloads/`（音频与素材） | DB ✅ / 大素材 ❌ | 两平台共用同一份数据 |
 | `tools/` | 构建、发布、生成器脚本 | ✅ | 见下方「发布脚本」 |
+| `hymn_crawler/` | **爬虫模块**（2026-12-27 由独立仓库 `hymn_crawler` 迁入）：官网 API 抓取 → 写 `data/Hymn_Downloads` + `data/tjc_hymn.db` | ✅ 源码 | 入口 `hymn_crawler/crawler_api.py`；下载音频自动响度归一化 → 见 §五 |
 | `installer/` | **Windows 专用**安装包工程（Inno Setup 6：`.iss` + 载荷打包） | 脚本 ✅ / 产物 ❌ | 仅 Windows，仅 tag 时产出 |
 | `release/` | **多平台发布产物**（按平台分层，见 `release/README.md`） | ❌（仅 README） | 自动重建，可随时删除 |
 | `docs/` | 文档，按平台归档（`Windows/` `Android/` `OpenHarmony/` `iOS/` `knowledge/` `sessions/` `ruanzhu/`） | ✅ | 软著材料唯一归档 `docs/ruanzhu/` |
@@ -89,7 +90,29 @@ lib/platform/                          ← 平台相关能力的唯一落点
   而是：Android → `release/android/` 内的 APK（必要时加 `tools/build_aab.ps1`）；
   鸿蒙 → `release/ohos/`。
 
-## 五、相关文档
+## 五、`hymn_crawler/` 边界（爬虫模块，2026-12-27 迁入）
+
+原为独立仓库（WSL `/home/zjx/hymn_crawler`，自管 git），2026-12-27 整体并入本仓库、改由本仓库管理。
+
+- **代码**：`crawler_core/`（API 客户端 · 下载 · 探针 · 校验 · DB 迁移 · 简谱/时长/响度）、
+  `crawler_api.py`（统一入口，`--step 1-14`）、`tool/`（数据处理工具）、`test/`（pytest，221 用例）、
+  `config/`（依赖与门禁配置）、`legacy/`（Selenium 保底入口）、`docs/`（爬虫自身文档）、
+  `data/`（爬虫产物 `probe_report.json` / `final_report.txt` / `loudness_report.json`）。
+- **数据落点（关键）**：`crawler_core/config.py` 是唯一真源 ——
+  `SAVE_ROOT=<repo>/data/Hymn_Downloads`、`DB_PATH=<repo>/data/tjc_hymn.db`、
+  库内路径基准 `PATH_BASE=<repo>/data`（库内存 `Hymn_Downloads/<目录>/<文件>`，**`/` 分隔**）。
+  **模块目录内不再放数据库与下载资源**（搬进仓库时未复制，避免两份）；离线/沙箱可用
+  环境变量 `CRAWL_DATA_ROOT` 覆盖基准目录。
+- **音频归一化**：官网原始音频 ≈ −23 LUFS，App 内既有音频已归一化到 ≈ −15 LUFS →
+  爬虫下载的音频必须归一化。实现 = 复用 `tools/normalize_audio_loudness.py`（唯一口径），
+  适配层 `crawler_core/loudness.py`，入口 `python -m crawler_core.loudness` 或 `crawler_api.py --step 14`；
+  下载步骤（Step 4 / 菜单 4、7 / Step 10）结束后**自动**对本次新下载音频所在目录做增量归一化，
+  原文件备份到 `_shots/audio_orig/`（与既有备份同址），已达标文件 |增益| < 0.3 dB 自动跳过（幂等）。
+- **测试**：`cd hymn_crawler; python -m pytest -c config/pytest.ini test -q`
+  （`test/conftest.py` 是隔离护栏：测试期间 `data/tjc_hymn.db` 被改动即判失败）。
+- **禁**：不要把 `hymn_crawler/Hymn_Downloads/`、`hymn_crawler/tjc_hymn.db` 再建回来（会与 `data/` 双份漂移）。
+
+## 六、相关文档
 
 - `release/README.md` —— 产物布局与保留策略
 - `docs/Android/STATE.md` —— Android 阶段与工单进度

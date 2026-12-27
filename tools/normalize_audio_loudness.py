@@ -40,20 +40,34 @@ RE_PEAK = re.compile(r'Peak:\s+(-?[\d.]+) dBFS')
 def find_ffmpeg(explicit):
     if explicit and os.path.isfile(explicit):
         return explicit
-    for cand in (r'_shots\ffmpeg\ffmpeg.exe', r'_shots/ffmpeg/ffmpeg.exe', 'ffmpeg'):
+    # 仓库自带的 ffmpeg 优先（按本文件位置定位 → 与 cwd 无关，hymn_crawler 侧调用也命中），再退回 PATH
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cands = (os.path.join(repo_root, '_shots', 'ffmpeg', 'ffmpeg.exe'),
+             r'_shots\ffmpeg\ffmpeg.exe', r'_shots/ffmpeg/ffmpeg.exe', 'ffmpeg')
+    for cand in cands:
         if os.path.isfile(cand) or shutil.which(cand):
             return cand
     raise SystemExit('找不到 ffmpeg（用 --ffmpeg 指定）')
 
 
-def list_audio(root):
+def match_only(rel, only):
+    """rel（相对 root，形如 `001_1頌讚獨一真神/1_鋼琴版.m4a`）是否命中 --only 的目录名前缀"""
+    if not only:
+        return True
+    top = rel.replace('\\', '/').split('/', 1)[0]
+    return any(top.startswith(p) for p in only)
+
+
+def list_audio(root, only=None):
     out = []
     for dp, _dn, fn in os.walk(root):
         for f in fn:
             ext = f.rsplit('.', 1)[-1].lower()
             if ext in ('m4a', 'mp3') and not f.startswith('.'):
                 full = os.path.join(dp, f)
-                out.append((os.path.relpath(full, root).replace('\\', '/'), full, ext))
+                rel = os.path.relpath(full, root).replace('\\', '/')
+                if match_only(rel, only):
+                    out.append((rel, full, ext))
     out.sort()
     return out
 
@@ -75,7 +89,7 @@ def measure_one(ffmpeg, path):
 
 
 def cmd_measure(args, ffmpeg):
-    files = list_audio(args.root)
+    files = list_audio(args.root, args.only)
     print('待测音频: %d 个' % len(files))
     report = {}
     done = 0
@@ -150,6 +164,8 @@ def cmd_apply(args, ffmpeg):
         report = json.load(fh)
     items = []
     for rel, info in report.items():
+        if not match_only(rel, args.only):
+            continue
         full = os.path.join(args.root, rel.replace('/', os.sep))
         if not os.path.isfile(full):
             continue
@@ -195,6 +211,8 @@ def main():
     ap.add_argument('--ffmpeg', default='')
     ap.add_argument('--backup', default=os.path.join('_shots', 'audio_orig'))
     ap.add_argument('--skip-below', type=float, default=0.3)
+    ap.add_argument('--only', nargs='*', default=None,
+                    help='只处理这些目录名前缀（如 001 389；省略=全库）')
     ap.add_argument('--limit', type=int, default=0)
     args = ap.parse_args()
     ffmpeg = find_ffmpeg(args.ffmpeg)
