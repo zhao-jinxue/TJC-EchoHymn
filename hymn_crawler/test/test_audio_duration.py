@@ -377,6 +377,48 @@ class TestDownloaderIntegration:
         assert set(json.loads(vl)) == set(json.loads(dur)) == set(versions)
         assert json.loads(dur)["鋼琴版"] == pytest.approx(MP3_SECONDS, abs=0.05)
 
+    def test_backfill_keeps_local_only_versions(self, tmp_path, monkeypatch):
+        """本地留档版本（官网已下架 / 公众号补录）不得被探测清单覆盖抹掉（2026-12-27 规则）
+
+        回归点：曾因 `clean_av` 只按 probe 条目重建，把 #3/#103/#107/#249/#305/#349 的
+        `人聲版` / `四部合唱版` 从库里抹掉（本地文件却还在）。
+        """
+        from crawler_core import audio_duration, config, downloader
+
+        save_root = tmp_path / "Hymn_Downloads"
+        hymn_dir = save_root / "001_1頌讚獨一真神"
+        hymn_dir.mkdir(parents=True)
+        _write_mp3(hymn_dir / "1_鋼琴版.mp3")
+        _write_mp3(hymn_dir / "1_人聲版.mp3")          # 本地留档（官网清单里没有）
+        db_path = _make_db(tmp_path, [("1", {})])
+        conn = sqlite3.connect(db_path)
+        conn.execute("UPDATE tjc_hymn SET audio_versions = ?, audio_version_list = ? "
+                     "WHERE hymn_number = '1'",
+                     (json.dumps({"人聲版": "Hymn_Downloads/001_1頌讚獨一真神/1_人聲版.mp3"},
+                                 ensure_ascii=False),
+                      json.dumps(["人聲版"], ensure_ascii=False)))
+        conn.commit()
+        conn.close()
+        map_file = save_root / "url_map.txt"
+        map_file.write_text("x|001_1頌讚獨一真神|https://e.org/hymn/1\n", encoding="utf-8")
+
+        monkeypatch.setattr(downloader, "SAVE_ROOT", str(save_root))
+        monkeypatch.setattr(config, "SCRIPT_DIR", str(tmp_path))
+        monkeypatch.setattr(config, "MAP_FILE", str(map_file))
+        monkeypatch.setattr(config, "DB_PATH", db_path)
+        monkeypatch.setattr(audio_duration, "SCRIPT_DIR", str(tmp_path))
+
+        downloader._backfill_paths_to_db([{
+            "hymn_number": "1", "staff_pdf": None, "numbered_pdf": None,
+            "audio_versions": {"鋼琴版": {"url": "https://e.org/a/1.mp3", "ext": "mp3"}},
+        }])
+
+        conn = sqlite3.connect(db_path)
+        vl = json.loads(conn.execute(
+            "SELECT audio_version_list FROM tjc_hymn WHERE hymn_number='1'").fetchone()[0])
+        conn.close()
+        assert set(vl) == {"鋼琴版", "人聲版"}
+
 
 class TestCrawlerApiWiring:
     def _summary(self, **over):

@@ -215,6 +215,28 @@ python -m mypy crawler_core crawler_api.py legacy/crawler_selenium.py
 
 ---
 
+## ⚖️ 数据差异处理规则（2026-12-27 定稿：官网 vs 本地库）
+
+官网会改诗（换版 / 改标题 / 改作者 / 清空源考 / 换 PDF / 下架音频）；本地库以**实体出版的诗歌本**为准绳。
+四类差异的处理口径：
+
+| 差异类型 | 规则 | 代码落点 |
+| --- | --- | --- |
+| **换版**（标题变化 或 首节歌词变化） | **不自动照搬** → 写进人工对账清单 `data/replacement_review.json`，人工比对实体书后再定；本轮不落库、不下载 | `sync.replacement_reasons` / `sync.write_replacement_review`；下载侧 `exclude_nos` |
+| 源考 / 作词 / 作曲 | 官网**替换或修改** → 同步；官网**清空** → 保留本地旧值 | `db.save_to_db` 的「空值不覆盖」守卫 |
+| 标题 | **以本地 PDF 为准**：库内已有标题永不被官网覆盖（仅库内为空才写）；改版标题同属换版，人工确认后手工改 | `db.save_to_db` 的 title 专属守卫 |
+| 音频 | 官网有、本地无 → 下载（+ 响度归一化、时长入库）；官网无、本地有 → 保留（`_site_removed` 留档） | `downloader.run_download` / `sync.pending_downloads` |
+
+配套机制：
+- **官网 URL 变化只报告不覆盖**：`sync.url_changes()` 列出「本地已有同名文件、官网 URL 变了」的条目（PDF / 音频），与换版清单一并人工看；
+- **`api_cache` 有有效期**（`API_CACHE_MAX_AGE_HOURS`，默认 24h；0 = 永不过期）：过期自动重抓，避免「增量同步看不到官网更新」；
+- **`_unavailable` 可复检**：`python -m crawler_core.probe --recheck-unavailable`（官网补回音频时用；实测 #62 人聲版由 404 恢复 206）；
+- **兼容汉字折叠**：官网标题可能混用 Kangxi 部首（#383「決⼼跟隨耶穌」的 `⼼` = U+2F3C）→ 入库/目录名前折叠为标准汉字；
+- **目录一致性**：`python -m crawler_core.verify --rebuild-map`（从 DB 重建 `url_map.txt`；目录被改名后必跑）；`--step check` 会报「url_map 有但磁盘无」；
+- **结构化元信息**：`youtube_urls`（470 首）/ `tags`（1 首）已落成独立列，`db.backfill_meta_columns()` 可从 `api_raw` 离线回填。
+
+---
+
 ## ✨ 流水线各阶段
 
 | 阶段 | 模块 / 脚本 | 说明 | 状态 |

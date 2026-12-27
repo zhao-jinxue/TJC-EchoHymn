@@ -19,23 +19,91 @@ from .config import DB_PATH
 
 
 def load_db_state():
-    """库内状态 → {no: {"api_raw", "updated_at", "verse_count", "has_chorus", "audio"}}"""
+    """库内状态 → {no: {"api_raw","updated_at","verse_count","has_chorus","audio","title","verse_1"}}"""
     conn = sqlite3.connect(DB_PATH)
     try:
         state = {}
-        for no, raw, vc, chorus, av in conn.execute(
-                "SELECT hymn_number, api_raw, verse_count, chorus, audio_version_list "
-                "FROM tjc_hymn"):
+        for no, raw, vc, chorus, av, title, v1 in conn.execute(
+                "SELECT hymn_number, api_raw, verse_count, chorus, audio_version_list, "
+                "title, verse_1 FROM tjc_hymn"):
             state[no] = {
                 "api_raw": raw or "",
                 "updated_at": api_client.api_updated_at(raw),
                 "verse_count": vc or 0,
                 "has_chorus": bool((chorus or "").strip()),
                 "audio": _loads_list(av),
+                "title": title or "",
+                "verse_1": v1 or "",
             }
         return state
     finally:
         conn.close()
+
+
+def replacement_reasons(rec, state):
+    """换版判定（2026-12-27 规则：换版必须人工对账，不自动照搬官网）
+
+    判据（任一命中即视为「换版候选」）：
+      - 标题与库内不同（库内非空）：官网改了标题 —— 可能是改版，也可能是整首换诗；
+      - 首节歌词与库内不同（库内非空）：整首歌词被替换。
+    返回 [] 表示普通更新（可自动落库）。
+    """
+    reasons = []
+    live_title = api_client.fold_compat_ideographs(str(rec.get("name") or "")).strip()
+    db_title = (state.get("title") or "").strip()
+    if live_title and db_title and live_title != db_title:
+        reasons.append(f"标题变化：{db_title} → {live_title}")
+    verses, _chorus = api_client.to_lyrics(rec)
+    live_v1 = ((verses[0] if verses else "") or "").strip()
+    db_v1 = (state.get("verse_1") or "").strip()
+    if live_v1 and db_v1 and live_v1 != db_v1:
+        reasons.append("首节歌词变化")
+    return reasons
+
+
+def url_changes(records, db_state):
+    """官网资源 URL 变化（本地已有文件、未自动覆盖）→ 供人工核对/换版判定
+
+    比对库内 `api_raw` 里的官网 URL 与本次 API 返回值：
+      - PDF：`sheet_score_pdf_url` / `num_score_pdf_url`
+      - 音频：同版本名下的 `file_url`
+    返回 [{"no", "kind", "db", "api"}, ...]
+    """
+    from . import naming
+
+    out = []
+    for rec in records or []:
+        no = str(rec.get("no") or "")
+        state = db_state.get(no)
+        if not state:
+            continue
+        raw = api_client.parse_api_raw(state.get("api_raw"))
+        if not raw:
+            continue
+        for key, label in (("sheet_score_pdf_url", "五线谱 PDF"), ("num_score_pdf_url", "简谱 PDF")):
+            old = str(raw.get(key) or "").strip()
+            new = str(rec.get(key) or "").strip()
+            if old and new and old != new:
+                out.append({"no": no, "kind": label, "db": old, "api": new})
+        old_audio = {}
+        for item in (raw.get("audio_files") or []):
+            if not isinstance(item, dict) or not item.get("file_url"):
+                continue
+            cat = item.get("audio_category") or {}
+            cname = (cat.get("name") if isinstance(cat, dict) else None) or "?"
+            old_audio[naming.audio_version_name(cname)] = item.get("file_url")
+        new_audio = {}
+        for item in (rec.get("audio_files") or []):
+            if not isinstance(item, dict) or not item.get("file_url"):
+                continue
+            cat = item.get("audio_category") or {}
+            cname = (cat.get("name") if isinstance(cat, dict) else None) or "?"
+            new_audio[naming.audio_version_name(cname)] = item.get("file_url")
+        for ver, old in old_audio.items():
+            new = new_audio.get(ver)
+            if new and new != old:
+                out.append({"no": no, "kind": f"音频 {ver}", "db": old, "api": new})
+    return out
 
 
 def _loads_list(value):
@@ -54,7 +122,7 @@ def plan(records, db_state):
         {"new": [no...], "changed": [{"no", "db", "api", "notes"}...],
          "same": [no...], "site_only": [no...], "watermark": W}
     """
-    result = {"new": [], "changed": [], "same": [], "site_only": [], "watermark": ""}
+    result = {"new": [], "changed": [], "replacement": [], "same": [], "site_only": [], "watermark": ""}
     api_nos = set()
 
     for rec in records or []:
@@ -79,8 +147,15 @@ def plan(records, db_state):
             result["changed"].append({"no": no, "db": "", "api": rec.get("updated_at") or "",
                                       "notes": notes + ["缺少 api_raw"]})
         elif api_client.is_newer(state["api_raw"], rec):
-            result["changed"].append({"no": no, "db": state["updated_at"],
-                                      "api": rec.get("updated_at") or "", "notes": notes})
+            item = {"no": no, "db": state["updated_at"],
+                    "api": rec.get("updated_at") or "", "notes": notes}
+            reasons = replacement_reasons(rec, state)
+            if reasons:
+                # 换版候选：不自动落库（人工对账，见 REPLACEMENT_REVIEW）
+                item["replacement"] = reasons
+                result["replacement"].append(item)
+            else:
+                result["changed"].append(item)
         else:
             result["same"].append(no)
 
@@ -90,11 +165,12 @@ def plan(records, db_state):
     return result
 
 
-def pending_downloads(records, db_state, probe_entries=None):
+def pending_downloads(records, db_state, probe_entries=None, exclude_nos=None):
     """API 可用音频版本 - 库内已有版本 → 待下载清单 [{no, version, url, filename}]
 
     `probe_entries`（probe_report 条目，缺省自动读取）用于排除**预检判定不可用**的资源
     （如 #62 人聲版 404、9 条 file_url=null）——它们不属期望集合，不该进下载队列。
+    `exclude_nos`：换版候选（人工对账中）→ 暂不下载（规则：换版由人工确认后再取）。
     """
     probe_map = {}
     if probe_entries is not None:
@@ -103,10 +179,13 @@ def pending_downloads(records, db_state, probe_entries=None):
         # 注意：_load_probe_entries() 返回 list，必须按编号建索引；
         # 直接赋值会让下面的 probe_map.get(no) 在 list 上抛 AttributeError（pyright 曾报此类型错）
         probe_map = {e.get("hymn_number"): e for e in _load_probe_entries() if isinstance(e, dict)}
+    skip_nos = {str(n) for n in (exclude_nos or ())}
 
     pending = []
     for rec in records or []:
         no = str(rec.get("no") or "")
+        if no in skip_nos:
+            continue
         have = set(db_state.get(no, {}).get("audio") or [])
         probed = (probe_map.get(no) or {}).get("audio_versions") or {}
         for ver, info in api_client.to_audio_versions(rec).items():
@@ -136,17 +215,21 @@ def _load_probe_entries() -> list:
 
 
 def report(records=None, db_state=None, use_cache=None):
-    """打印差异报表（不落库）→ 返回 {"plan": ..., "pending": [...]}"""
+    """打印差异报表（不落库）→ 返回 {"plan": ..., "pending": [...], "url_changes": [...]}"""
     records = api_client.fetch_all(use_cache=use_cache) if records is None else records
     db_state = load_db_state() if db_state is None else db_state
     diff = plan(records, db_state)
-    pending = pending_downloads(records, db_state)
+    # 换版候选（人工对账中）→ 暂不下载
+    replace_nos = [item["no"] for item in diff.get("replacement") or []]
+    pending = pending_downloads(records, db_state, exclude_nos=replace_nos)
+    changes = url_changes(records, db_state)
 
     print("\n" + "=" * 58)
     print("🔄 增量同步差异报表（API vs 本地 DB，未落库）")
     print("=" * 58)
     print(f"  API 记录: {len(records)} | DB 记录: {len(db_state)} | 水位 W = {diff['watermark'] or '—'}")
-    print(f"  新增: {len(diff['new'])} | 变更: {len(diff['changed'])} | "
+    print(f"  新增: {len(diff['new'])} | 变更(可自动落库): {len(diff['changed'])} | "
+          f"换版(需人工对账): {len(diff.get('replacement') or [])} | "
           f"未变: {len(diff['same'])} | 仅本地(官网已下架): {len(diff['site_only'])}")
     if diff["new"]:
         print(f"  新增编号: {diff['new'][:20]}{' …' if len(diff['new']) > 20 else ''}")
@@ -155,11 +238,85 @@ def report(records=None, db_state=None, use_cache=None):
         for item in diff["changed"][:20]:
             notes = f" | {'; '.join(item['notes'])}" if item["notes"] else ""
             print(f"    - #{item['no']} {item['db']} → {item['api']}{notes}")
+    for item in diff.get("replacement") or []:
+        print(f"  ⚠️ 换版待人工对账 #{item['no']}：{'；'.join(item['replacement'])}（本次不落库/不下载）")
     if diff["site_only"]:
         print(f"  仅本地编号（留档不删）: {diff['site_only']}")
+    if changes:
+        print(f"  📎 官网 URL 变化（本地已有同名文件，未自动覆盖 → 需人工/换版确认）: {len(changes)} 条")
+        for c in changes[:8]:
+            print(f"    - #{c['no']} {c['kind']}")
     if pending:
         print(f"  待下载资源: {len(pending)} 个（示例 {pending[0]['filename']}）")
-    return {"plan": diff, "pending": pending}
+    return {"plan": diff, "pending": pending, "url_changes": changes}
+
+
+def replacement_numbers(use_cache=None):
+    """当前「换版候选」编号集合（下载前排除用）"""
+    records = api_client.fetch_all(use_cache=use_cache, progress=False)
+    diff = plan(records, load_db_state())
+    return {item["no"] for item in diff.get("replacement") or []}
+
+
+def write_replacement_review(records, db_state, diff, changes=None):
+    """把换版候选写成人工对账清单（`config.REPLACEMENT_REVIEW`，JSON）
+
+    人工确认方式：拿本清单与**实体出版的诗歌本**逐首比对，确认后按需手工改库
+    （或把该编号从清单里删除并跑一次 `sync.run(apply=True)`）。
+    """
+    import time as _time
+
+    from . import naming
+    from .config import REPLACEMENT_REVIEW
+
+    by_no = {str(r.get("no") or ""): r for r in records or []}
+    items = []
+    for item in diff.get("replacement") or []:
+        no = item["no"]
+        rec = by_no.get(no) or {}
+        state = db_state.get(no) or {}
+        exp = api_client.to_db_record(rec) if rec else {}
+        verses = exp.get("verses") or [""]
+        api_audio = []
+        for a in (rec.get("audio_files") or []):
+            cat = a.get("audio_category") or {}
+            cname = (cat.get("name") if isinstance(cat, dict) else None) or "?"
+            if a.get("file_url"):
+                api_audio.append(naming.audio_version_name(cname))
+        items.append({
+            "no": no,
+            "reasons": item.get("replacement") or [],
+            "db": {
+                "title": state.get("title"),
+                "updated_at": state.get("updated_at"),
+                "verse_count": state.get("verse_count"),
+                "has_chorus": state.get("has_chorus"),
+                "verse_1": state.get("verse_1"),
+                "audio": state.get("audio"),
+            },
+            "api": {
+                "title": exp.get("title"),
+                "lyricist": exp.get("lyricist"),
+                "composer": exp.get("composer"),
+                "source_info": exp.get("source_info"),
+                "verse_count": exp.get("verse_count"),
+                "verse_1": verses[0] if verses else "",
+                "chorus": exp.get("chorus"),
+                "updated_at": rec.get("updated_at"),
+                "audio": api_audio,
+            },
+            "url_changes": [c for c in (changes or []) if c.get("no") == no],
+        })
+    payload = {"generated_at": _time.strftime("%Y-%m-%d %H:%M:%S"),
+               "note": "换版（官网整首替换/改标题）须人工对账实体书籍后再决定是否落库；"
+                       "本清单仅报告，不自动改库、不自动下载",
+               "count": len(items), "items": items}
+    os.makedirs(os.path.dirname(REPLACEMENT_REVIEW), exist_ok=True)
+    with open(REPLACEMENT_REVIEW, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    if items:
+        print(f"📝 换版人工对账清单已写出：{REPLACEMENT_REVIEW}（{len(items)} 首）")
+    return payload
 
 
 def run(apply=False, use_cache=None):
@@ -176,6 +333,7 @@ def run(apply=False, use_cache=None):
     db_state = load_db_state()
     result = report(records, db_state)
     diff = result["plan"]
+    write_replacement_review(records, db_state, diff, result.get("url_changes"))
 
     if not apply:
         print("\n  ℹ️ 当前为「仅报表」模式（未落库）；确认无误后再落库（run(apply=True)）。")
@@ -196,6 +354,9 @@ def run(apply=False, use_cache=None):
         updated += 1
     print(f"\n💾 增量落库完成：更新 {updated} 首"
           f"（新增 {len(diff['new'])} / 变更 {len(diff['changed'])}）")
+    if diff.get("replacement"):
+        print(f"   ⏭️ 换版 {len(diff['replacement'])} 首未落库（待人工对账）："
+              f"{[i['no'] for i in diff['replacement']]}")
 
     rebuild_hymn_category(records)
     result["updated"] = updated

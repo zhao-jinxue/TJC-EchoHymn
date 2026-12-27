@@ -744,41 +744,36 @@
     {
       "id": 388,
       "no": "383",
-      "name": "將有一天",
+      "name": "決⼼跟隨耶穌",
       "lyrics": [
         {
-          "text": "那裡有榮光照亮，那裡的鳥兒歌唱，\r\n那裡永不再悲傷，因我主在身旁。"
+          "text": "我已經決心要跟隨耶穌，我已經決心跟隨耶穌，\r\n我已經決心要跟隨耶穌，我要永遠跟隨耶穌。"
         },
         {
-          "text": "黑夜將不再籠罩，黎明已即將來到，\r\n榮耀主在至高處，召我回祂懷抱。"
+          "text": "雖無人同行，仍跟隨耶穌，雖無人同行，仍跟隨耶穌，\r\n雖無人同行，仍跟隨耶穌，我要永遠跟隨耶穌。"
         },
         {
-          "text": "那裡是美麗天堂，得見我救主臉龐，\r\n永享受救主恩光，同讚美齊頌揚。"
+          "text": "我要背十架，永跟隨耶穌，我要背十架，永跟隨耶穌，\r\n我要背十架，永跟隨耶穌，我要永遠跟隨耶穌。"
         }
       ],
-      "lyrics_chorus": "將有一天，我們要圍在主身邊，\r\n見祂容顏，永不離主面，歌頌主奇妙恩典。",
-      "sheet_score_pdf": "uploads/hymn/score/sheet/383.pdf",
+      "lyrics_chorus": "",
+      "sheet_score_pdf": "uploads/hymn/score/7c5b2bf80838148fe7195cce99f1b6aa.pdf",
       "sheet_score_images": "[]",
-      "num_score_pdf": "uploads/hymn/score/num/383.pdf",
+      "num_score_pdf": "uploads/hymn/score/327244b275dde3521c2cd80a59730d80.pdf",
       "num_score_xml": "",
-      "category_id": 27,
+      "category_id": 18,
       "created_at": "2022-07-09T16:00:00.000000Z",
-      "updated_at": "2023-07-25T08:38:34.000000Z",
+      "updated_at": "2026-11-10T07:53:29.000000Z",
       "status": "PUBLISHED",
-      "history": "<p>本詩另有二個標題，一為「Somewhere the Sun Is Shinging」，另一為「Beautiful Isle of Somewhere」。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>本詩作詞者是潔西（Jessie Brown Pounds, 1861-1921），出生於美國俄亥俄州。註2。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>本會讚美詩中，除本詩外，第 192首「十架領路」（The Way of the Cross Leads Home）與第 499首「祂大能手扶持我」（The Touch of His Hand on Mine）都是她的作品。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>　&nbsp; 本詩寫於1897年，潔西婚後數週，一個安息日早晨，她因身體不適，無法與先生前去教會，因此她待在家中，獨自一人靈修時，默想天堂，想到啟示錄中，最後寫到與主同住的光景時，這樣描寫：「以後再沒有咒詛；在城裏有　神和羔羊的寶座；他的僕人都要事奉他，也要見他的面。他的名字必寫在他們的額上。不再有黑夜；他們也不用燈光、日光，因為主　神要光照他們。他們要作王，直到永永遠遠。」（二十二章3 節）。因而得到靈感創作了此詩。</p>\r\n\r\n<p>　</p>\r\n\r\n<p>&nbsp;&nbsp;&nbsp; 作曲者費爾利斯（John Sylvester Fearis, 1867-1932），從小在身為學校合唱團老師的父親身旁，耳濡目染，很小的年齡便展現出對音樂的熱情，並學習彈奏管風琴，因此很快便在主日學與教會擔任司琴的事工。之後也負責帶領教會詩班，並與父親一樣教授音樂課程，十六歲便發表了第一首譜曲。本詩即為其創作之一。</p>",
-      "youtube_urls": [
-        {
-          "label": "383 - 將有一天",
-          "url": "https://www.youtube.com/watch?v=uQRMZSSFesw&list=PLye9rkov_g8CA_oaevJ0TasPUos5L3p_e&index=388&ab_channel=%E7%9C%9F%E8%80%B6%E7%A9%8C%E6%95%99%E6%9C%83"
-        }
-      ],
-      "sheet_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/383.pdf",
+      "history": null,
+      "youtube_urls": null,
+      "sheet_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/7c5b2bf80838148fe7195cce99f1b6aa.pdf",
       "sheet_score_images_url": [],
-      "num_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/383.pdf",
+      "num_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/327244b275dde3521c2cd80a59730d80.pdf",
       "num_score_xml_url": null,
       "category": {
-        "id": 27,
-        "name": "思慕天家",
+        "id": 18,
+        "name": "跟隨耶穌",
         "slug": null,
         "created_at": "2022-07-05T12:00:00.000000Z",
         "updated_at": "2022-07-05T12:00:00.000000Z"
@@ -786,23 +781,23 @@
       "tags": [],
       "composers": [
         {
-          "id": 302,
-          "name": "John Sylvester Fearis",
+          "id": 1047,
+          "name": "Traditional Indian Folk Song",
           "image": null,
           "introduction": "",
-          "created_at": "2022-07-05T12:00:00.000000Z",
-          "updated_at": "2022-07-05T12:00:00.000000Z",
+          "created_at": "2026-09-14T01:47:48.000000Z",
+          "updated_at": "2026-09-14T01:47:48.000000Z",
           "image_url": null,
           "pivot": {
             "hymn_song_id": 388,
-            "artist_id": 302
+            "artist_id": 1047
           }
         }
       ],
       "lyricists": [
         {
-          "id": 270,
-          "name": "Jessie Brown Pounds",
+          "id": 21,
+          "name": "Anonymous",
           "image": null,
           "introduction": "",
           "created_at": "2022-07-05T12:00:00.000000Z",
@@ -810,7 +805,7 @@
           "image_url": null,
           "pivot": {
             "hymn_song_id": 388,
-            "artist_id": 270
+            "artist_id": 21
           }
         }
       ],
@@ -818,28 +813,14 @@
         {
           "id": 782,
           "song_id": 388,
-          "file": "uploads/hymn/audio/45e6846ef605f5e71a4577ebaf946c22.m4a",
+          "file": "uploads/hymn/audio/97253e0a7ec4bc85768ebdb8632b9acb.mp3",
           "audio_category_id": 3,
           "created_at": "2022-10-20T02:40:39.000000Z",
-          "updated_at": "2023-03-08T00:57:58.000000Z",
-          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/45e6846ef605f5e71a4577ebaf946c22.m4a",
+          "updated_at": "2026-09-14T01:53:31.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/97253e0a7ec4bc85768ebdb8632b9acb.mp3",
           "audio_category": {
             "id": 3,
             "name": "鋼琴",
-            "slug": null
-          }
-        },
-        {
-          "id": 783,
-          "song_id": 388,
-          "file": "uploads/hymn/audio/2303957174a47e236262202de43446d2.mp3",
-          "audio_category_id": 4,
-          "created_at": "2022-10-20T02:40:39.000000Z",
-          "updated_at": "2022-10-20T02:40:39.000000Z",
-          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2303957174a47e236262202de43446d2.mp3",
-          "audio_category": {
-            "id": 4,
-            "name": "人聲",
             "slug": null
           }
         }

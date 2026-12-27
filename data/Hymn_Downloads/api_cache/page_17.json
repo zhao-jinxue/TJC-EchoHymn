@@ -102,6 +102,76 @@
             "name": "人聲",
             "slug": null
           }
+        },
+        {
+          "id": 1245,
+          "song_id": 161,
+          "file": "uploads/hymn/audio/aaa8a112a3e1130577da111e2696aeaf.mp3",
+          "audio_category_id": 6,
+          "created_at": "2026-12-24T02:53:19.000000Z",
+          "updated_at": "2026-12-24T02:53:19.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/aaa8a112a3e1130577da111e2696aeaf.mp3",
+          "audio_category": {
+            "id": 6,
+            "name": "四部合唱",
+            "slug": null
+          }
+        },
+        {
+          "id": 1246,
+          "song_id": 161,
+          "file": "uploads/hymn/audio/521e8a09476d766c229e2ff209d0233a.mp3",
+          "audio_category_id": 7,
+          "created_at": "2026-12-24T02:53:19.000000Z",
+          "updated_at": "2026-12-24T02:53:19.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/521e8a09476d766c229e2ff209d0233a.mp3",
+          "audio_category": {
+            "id": 7,
+            "name": "四部合唱-1部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1247,
+          "song_id": 161,
+          "file": "uploads/hymn/audio/9f23434dbbccf58c515e4ed8f537125a.mp3",
+          "audio_category_id": 8,
+          "created_at": "2026-12-24T02:53:19.000000Z",
+          "updated_at": "2026-12-24T02:53:19.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/9f23434dbbccf58c515e4ed8f537125a.mp3",
+          "audio_category": {
+            "id": 8,
+            "name": "四部合唱-2部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1248,
+          "song_id": 161,
+          "file": "uploads/hymn/audio/f2fc20ec22dffac99a23ea44386b373c.mp3",
+          "audio_category_id": 9,
+          "created_at": "2026-12-24T02:53:19.000000Z",
+          "updated_at": "2026-12-24T02:53:19.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f2fc20ec22dffac99a23ea44386b373c.mp3",
+          "audio_category": {
+            "id": 9,
+            "name": "四部合唱-3部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1249,
+          "song_id": 161,
+          "file": "uploads/hymn/audio/2a5e1f72e225aad345b0bf97873b8b65.mp3",
+          "audio_category_id": 10,
+          "created_at": "2026-12-24T02:53:19.000000Z",
+          "updated_at": "2026-12-24T02:53:19.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2a5e1f72e225aad345b0bf97873b8b65.mp3",
+          "audio_category": {
+            "id": 10,
+            "name": "四部合唱-4部",
+            "slug": null
+          }
         }
       ]
     },
@@ -127,9 +197,9 @@
       "num_score_xml": "",
       "category_id": 24,
       "created_at": "2022-07-09T16:00:00.000000Z",
-      "updated_at": "2023-04-07T05:46:15.000000Z",
+      "updated_at": "2026-10-22T02:38:18.000000Z",
       "status": "PUBLISHED",
-      "history": "<p>本詩源出《以賽亞書》51章3節：「耶和華已經安慰錫安，和錫安一切的荒場，使曠野像伊甸，使沙漠像耶和華的園囿。在其中必有歡喜，快樂，感謝，和歌唱的聲音。」此節經文如點燃我們信心的一盞明燈，因為神應許祂的安慰必滋潤我們乾涸的心靈，要使一切變得生意盎然。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>&nbsp;&nbsp;&nbsp; 標題名為「走在主路上」（Walking in the King&rsquo;s Highway），這是跟隨主腳蹤的基督徒所追求的一生。我們原和世人一般，生命中有苦有樂，有容易也有艱難。面對困阨、煎熬時，使我們與世人不同的是，在主裡有真正的平安。於主，無不可能，腐朽可化為神奇，沙漠亦成為神的花園。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>&nbsp;&nbsp;&nbsp; 走在主路上，意味著凡事尊主為大，以基督為絕對的價值。行路之間，主始終是我們最大的力量與扶持。堅持到底，至終得勝的人，必有歡呼，感謝的頌讚聲。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>&nbsp;&nbsp;&nbsp;&nbsp; 本詩歌的旋律輕鬆愉快，忽高忽低的樂音把吟唱者的心情推向高處；而一連串的八分音符，更似我們在主路上的輕盈腳步。曲子本身為歌詞的涵義，作恰當的表現，相信與主同行的美善要在我們歡喜、快樂、感謝的歌唱聲中展開。</p>",
+      "history": "<p>作詞者席勝魔人稱「席牧師」，1836年生於中國山西省臨汾縣，原為孔子學說的學者，改信基督教後自己取名為「勝魔」，並成為中國基督徒的一位領導人，建立許多所教會。由於他自己曾受鴉片癮之苦，所以信主後四處向吸食鴉片者傳福音，有不少人藉著他的禱告戒除吸食鴉片惡習或病得醫治。他也寫了無數中文的讚美詩歌，這些詩歌較由西方傳教士帶來的讚美詩更能讓中國地方人民所接受。本詩即為其一。可能因詞意切中本地之環境、民情，用字簡單且直接，很容易得到共鳴。1953年，普萊斯（Frank W. Price, 1885-1974）為美國長老教會的世界傳教教育機構選錄並翻譯了23首中文的讚美詩，收錄於 &ldquo;<em>Chinese Christian Hymns</em>&rdquo;，本詩亦收錄於其中。</p>\r\n\r\n<p>耶穌在《約翰福音》14章27節說：「我留下平安給你們，我將我的平安賜給你們，我所賜的不像世人所賜的，你們心裡不要憂愁，也不要膽怯。」在十九世紀的中國，當一個人決志放棄傳統的信仰而「信洋教」，跟隨耶穌，其所遭受的逼迫苦難，想必更甚於今日數倍。當時的基督徒卻能抓住主的應許，勇敢面對一切阻擋，這首短短的詩歌振奮起他們繼續堅持的決心，因在主裏才有真平安！</p>",
       "youtube_urls": [
         {
           "label": "159 - 主賜真平安",
@@ -204,6 +274,76 @@
           "audio_category": {
             "id": 4,
             "name": "人聲",
+            "slug": null
+          }
+        },
+        {
+          "id": 1250,
+          "song_id": 162,
+          "file": "uploads/hymn/audio/fb4e830ed5f04645b38130e5a5661f04.mp3",
+          "audio_category_id": 6,
+          "created_at": "2026-12-24T02:54:52.000000Z",
+          "updated_at": "2026-12-24T02:54:52.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/fb4e830ed5f04645b38130e5a5661f04.mp3",
+          "audio_category": {
+            "id": 6,
+            "name": "四部合唱",
+            "slug": null
+          }
+        },
+        {
+          "id": 1251,
+          "song_id": 162,
+          "file": "uploads/hymn/audio/7bd14a4204c995313e34790c5edbcf8d.mp3",
+          "audio_category_id": 7,
+          "created_at": "2026-12-24T02:54:52.000000Z",
+          "updated_at": "2026-12-24T02:54:52.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/7bd14a4204c995313e34790c5edbcf8d.mp3",
+          "audio_category": {
+            "id": 7,
+            "name": "四部合唱-1部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1252,
+          "song_id": 162,
+          "file": "uploads/hymn/audio/f60dd3233b26bbe2e9204474e9be5404.mp3",
+          "audio_category_id": 8,
+          "created_at": "2026-12-24T02:54:52.000000Z",
+          "updated_at": "2026-12-24T02:54:52.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f60dd3233b26bbe2e9204474e9be5404.mp3",
+          "audio_category": {
+            "id": 8,
+            "name": "四部合唱-2部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1253,
+          "song_id": 162,
+          "file": "uploads/hymn/audio/ef96a8b88beff00ca5bbbc0ddcd4eba7.mp3",
+          "audio_category_id": 9,
+          "created_at": "2026-12-24T02:54:52.000000Z",
+          "updated_at": "2026-12-24T02:54:52.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ef96a8b88beff00ca5bbbc0ddcd4eba7.mp3",
+          "audio_category": {
+            "id": 9,
+            "name": "四部合唱-3部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1254,
+          "song_id": 162,
+          "file": "uploads/hymn/audio/6492f56a3e9cb02fe43fb4b6093826df.mp3",
+          "audio_category_id": 10,
+          "created_at": "2026-12-24T02:54:52.000000Z",
+          "updated_at": "2026-12-24T02:54:52.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6492f56a3e9cb02fe43fb4b6093826df.mp3",
+          "audio_category": {
+            "id": 10,
+            "name": "四部合唱-4部",
             "slug": null
           }
         }
@@ -308,6 +448,76 @@
           "audio_category": {
             "id": 4,
             "name": "人聲",
+            "slug": null
+          }
+        },
+        {
+          "id": 1255,
+          "song_id": 163,
+          "file": "uploads/hymn/audio/f44b38983478b24b1bef40a197ed052f.mp3",
+          "audio_category_id": 6,
+          "created_at": "2026-12-24T02:56:20.000000Z",
+          "updated_at": "2026-12-24T02:56:20.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f44b38983478b24b1bef40a197ed052f.mp3",
+          "audio_category": {
+            "id": 6,
+            "name": "四部合唱",
+            "slug": null
+          }
+        },
+        {
+          "id": 1256,
+          "song_id": 163,
+          "file": "uploads/hymn/audio/ae75f8953d01c4db4976ad8f0c70cc05.mp3",
+          "audio_category_id": 7,
+          "created_at": "2026-12-24T02:56:20.000000Z",
+          "updated_at": "2026-12-24T02:56:20.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ae75f8953d01c4db4976ad8f0c70cc05.mp3",
+          "audio_category": {
+            "id": 7,
+            "name": "四部合唱-1部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1257,
+          "song_id": 163,
+          "file": "uploads/hymn/audio/f3861b61d23df88113a4a44e1f0251e7.mp3",
+          "audio_category_id": 8,
+          "created_at": "2026-12-24T02:56:20.000000Z",
+          "updated_at": "2026-12-24T02:56:20.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f3861b61d23df88113a4a44e1f0251e7.mp3",
+          "audio_category": {
+            "id": 8,
+            "name": "四部合唱-2部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1258,
+          "song_id": 163,
+          "file": "uploads/hymn/audio/4767220309ba408cc0f7e87670d761c3.mp3",
+          "audio_category_id": 9,
+          "created_at": "2026-12-24T02:56:20.000000Z",
+          "updated_at": "2026-12-24T02:56:20.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4767220309ba408cc0f7e87670d761c3.mp3",
+          "audio_category": {
+            "id": 9,
+            "name": "四部合唱-3部",
+            "slug": null
+          }
+        },
+        {
+          "id": 1259,
+          "song_id": 163,
+          "file": "uploads/hymn/audio/0fc3584110648559bb9949e34f2ff8d4.mp3",
+          "audio_category_id": 10,
+          "created_at": "2026-12-24T02:56:20.000000Z",
+          "updated_at": "2026-12-24T02:56:20.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0fc3584110648559bb9949e34f2ff8d4.mp3",
+          "audio_category": {
+            "id": 10,
+            "name": "四部合唱-4部",
             "slug": null
           }
         }

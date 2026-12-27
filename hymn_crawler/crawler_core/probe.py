@@ -38,10 +38,12 @@ from .config import (
 
 urllib3.disable_warnings()
 
-# URL 预检参数（§5.4：HEAD 失败再 GET Range，各重试 2 次）
-URL_CHECK_RETRIES = 2
-URL_CHECK_BACKOFF = 1.5
-URL_CHECK_TIMEOUT = 10
+# URL 预检参数（§5.4：HEAD 失败再 GET Range）
+# 2026-12-27：重试 2→3、退避 1.5→2.0（实测 1700 个 URL 并发预检会被站点短时限流，
+# 误把 6 个正常 PDF + #62 人聲版判成 404；限流一过同一 URL 即 200/206）。均可用环境变量覆盖。
+URL_CHECK_RETRIES = int(os.environ.get("URL_CHECK_RETRIES", "3"))
+URL_CHECK_BACKOFF = float(os.environ.get("URL_CHECK_BACKOFF", "2.0"))
+URL_CHECK_TIMEOUT = int(os.environ.get("URL_CHECK_TIMEOUT", "10"))
 
 
 # ================= 入口 =================
@@ -371,6 +373,82 @@ def _refresh_unavailable_summary(manifest):
             del entry["_unavailable"]
 
 
+def recheck_unavailable():
+    """复检 probe_report 里 `_unavailable` 的音频条目（2026-12-27 新增）
+
+    背景：`_unavailable` 不是永久判决 —— 官网可能把缺的音频补回来
+    （实测 #62 人聲版：2026-09 探测 404，2026-12 复检 206 可用，但报告里仍是 404，
+    导致 sync 的 pending 一直把它排除、也不会下载）。
+    本函数只复检这些条目（不碰其它 URL），恢复可用即写回正常字段；跨小时级的一次性运维入口。
+
+    用法：`python -m crawler_core.probe --recheck-unavailable`
+    """
+    report = load_probe_report()
+    if not report:
+        return {"checked": 0, "recovered": [], "still": 0}
+    # 优先用**最新 API 的 URL** 复检（官网会轮换哈希文件名：旧 `_url` 404、新 URL 200）
+    live = {}
+    try:
+        # 强制不走缓存：缓存里的哈希 URL 可能已过期（本轮实测 #62 就是缓存 404、实时 200）
+        live = {str(r.get("no") or ""): r
+                for r in api_client.fetch_all(use_cache=False, progress=False)}
+    except Exception:  # noqa: BLE001 - 取不到 API 就退回报告里的 _url
+        live = {}
+    targets = []
+    pdf_targets = []
+    for entry in report:
+        no = entry.get("hymn_number")
+        rec = live.get(no) or {}
+        live_audio = {}
+        for a in (rec.get("audio_files") or []):
+            if isinstance(a, dict) and a.get("file_url"):
+                cat = a.get("audio_category") or {}
+                cname = (cat.get("name") if isinstance(cat, dict) else None) or "?"
+                live_audio[naming.audio_version_name(cname)] = a["file_url"]
+        for ver, info in (entry.get("audio_versions") or {}).items():
+            if not naming.is_audio_version_key(ver) or not isinstance(info, dict):
+                continue
+            url = live_audio.get(ver) or info.get("_url") or info.get("url")
+            if info.get("_unavailable") and url:
+                targets.append((no, ver, url, info))
+        # PDF：被预检摘出（`staff_pdf=None`）但 `_pdf_status` 里有 `_url` 的也复检
+        for tag, api_key in (("staff", "sheet_score_pdf_url"), ("numbered", "num_score_pdf_url")):
+            st = (entry.get("_pdf_status") or {}).get(tag)
+            if isinstance(st, dict) and st.get("_url") and not entry.get(tag + "_pdf"):
+                url = str(rec.get(api_key) or "").strip() or st["_url"]
+                pdf_targets.append((no, tag, url, entry, st))
+    recovered = []
+    for no, tag, url, entry, st in pdf_targets:
+        result = check_url(url)
+        if result.get("ok"):
+            entry[tag + "_pdf"] = url
+            (entry.get("_pdf_status") or {}).pop(tag, None)
+            recovered.append(f"{no}_{tag}_pdf")
+        else:
+            st["_http_status"] = result.get("_http_status")
+            st["_error"] = result.get("_error")
+    for no, ver, url, info in targets:
+        result = check_url(url)
+        if result.get("ok"):
+            info["url"] = url
+            info["_http_status"] = result.get("_http_status") or 200
+            info["filename"] = url.rstrip("/").split("/")[-1]
+            info["ext"] = naming.normalize_audio_ext(info["filename"].rsplit(".", 1)[-1])
+            info.pop("_unavailable", None)
+            info.pop("_url", None)
+            info.pop("_error", None)
+            recovered.append(f"{no}_{ver}")
+        else:
+            info["_http_status"] = result.get("_http_status")
+            info["_error"] = result.get("_error")
+    _refresh_unavailable_summary(report)
+    _write_report(report)
+    print(f"🔁 `_unavailable` 复检：{len(targets)} 条 → 恢复 {len(recovered)} 条"
+          + (f"（{recovered}）" if recovered else ""))
+    return {"checked": len(targets), "recovered": recovered,
+            "still": len(targets) - len(recovered)}
+
+
 
 # ================= 本地目录映射 =================
 
@@ -520,3 +598,13 @@ def _print_summary(manifest):
             "audio_available": audio_total, "unavailable": unavailable}
 
     return manifest
+
+
+if __name__ == "__main__":
+    import sys as _sys
+
+    if "--recheck-unavailable" in _sys.argv:
+        recheck_unavailable()
+    else:
+        print("用法：python -m crawler_core.probe --recheck-unavailable"
+              "（完整探测请用 `python crawler_api.py --step 3`）")

@@ -9,11 +9,31 @@
   },
   {
     "file": "19_人聲版.mp3",
-    "sha256": "43b983f54626cc53e34bbdcf6477ee052a088d895fbfbb30ae30a006677eeee0"
+    "sha256": "ba1459aed9e23667b6f0ee508b3596c52fd2a98357e12b84f15b570fd3c4c568"
   },
   {
     "file": "19_和弦.png",
     "sha256": "bb6ffb879039a6679abcf38c49ebe682079e28669de88d84fd954d5f2d631639"
+  },
+  {
+    "file": "19_四部合唱-1部版.mp3",
+    "sha256": "8bf92896d56aa193a7c45882cfe60f4366a05a91555ea5833a501f7a2a867f4f"
+  },
+  {
+    "file": "19_四部合唱-2部版.mp3",
+    "sha256": "c68671183e9b27ec390c72646781ff68b5f525519ee120c815d32fd98e75f931"
+  },
+  {
+    "file": "19_四部合唱-3部版.mp3",
+    "sha256": "283b71adc88406b3eaeac0cd14889cfe1beee11a5e960019ffd15634e4999779"
+  },
+  {
+    "file": "19_四部合唱-4部版.mp3",
+    "sha256": "76d9bd42a7b41c5edb50282d0760746b354aa0775b4f267b950541091f16c986"
+  },
+  {
+    "file": "19_四部合唱版.mp3",
+    "sha256": "4f64a2d38fe0d1330151cd4fb8573d75bb66c48547a2322aff4e559b1e7fa5ee"
   },
   {
     "file": "19_简谱.pdf",

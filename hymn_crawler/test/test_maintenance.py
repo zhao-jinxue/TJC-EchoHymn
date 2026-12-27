@@ -33,8 +33,9 @@ EXPECTED_COLUMNS = (
     ["id", "hymn_number", "title", "lyricist", "composer", "source_info", "verse_count"]
     + [f"verse_{i}" for i in range(1, 11)]
     + ["chorus", "staff_img_path", "numbered_img_path", "staff_png_path", "numbered_png_path",
-       "audio_versions", "audio_version_list", "audio_durations", "api_raw", "download_status",
-       "integrity_status", "updated_at"]
+       "audio_versions", "audio_version_list", "audio_durations", "api_raw",
+       "youtube_urls", "tags",          # 2026-12-27 新增（P2：结构化元信息）
+       "download_status", "integrity_status", "updated_at"]
 )
 
 # 2026-09-13 之前真实库的形态：v5/v6/v7 列由 ALTER TABLE 追加 → 落在表尾
@@ -67,7 +68,9 @@ LEGACY_DDL = """CREATE TABLE tjc_hymn (
     integrity_status TEXT DEFAULT 'unchecked',
     chorus TEXT DEFAULT '',
     api_raw TEXT DEFAULT '',
-    audio_durations TEXT DEFAULT '{}'
+    audio_durations TEXT DEFAULT '{}',
+    youtube_urls TEXT DEFAULT '[]',
+    tags TEXT DEFAULT '[]'
 )"""
 
 

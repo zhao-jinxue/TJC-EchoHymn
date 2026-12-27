@@ -9,11 +9,31 @@
   },
   {
     "file": "104_人聲版.mp3",
-    "sha256": "da645027a8d37ca5f3bed84b6d3e732834af740a739a98779f49d43c4caade73"
+    "sha256": "ef3c95537ba28c300095a3a97393ade6d878efc15a54b3f95d3d16b9b96393b5"
   },
   {
     "file": "104_和弦.png",
     "sha256": "61ea3967a52adb152a1ce7380e299592b88a536590e6a0c7388c60f2ae845a82"
+  },
+  {
+    "file": "104_四部合唱-1部版.mp3",
+    "sha256": "dee79715f4f9c05daea91958e0d10bb296f1759f5ef2400572094d494e928092"
+  },
+  {
+    "file": "104_四部合唱-2部版.mp3",
+    "sha256": "b38eb2ca6bc09db12b934e5df53e235f434c013c2773add41a32126ecdd4219e"
+  },
+  {
+    "file": "104_四部合唱-3部版.mp3",
+    "sha256": "4e895e8a585d0e4c7ed829ca401122318c36b8fbf95503cf0d12167869c22abd"
+  },
+  {
+    "file": "104_四部合唱-4部版.mp3",
+    "sha256": "8f5e160f59052f361ebce7e12ae8f70c44b1c5c0ebc488aab021bd106643b8f7"
+  },
+  {
+    "file": "104_四部合唱版.mp3",
+    "sha256": "3a0c204ca987850e12142fdcc9b32e89105b5de8bbeeef72d16287775b62e298"
   },
   {
     "file": "104_简谱.pdf",

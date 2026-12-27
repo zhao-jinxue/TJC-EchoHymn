@@ -94,8 +94,10 @@ class Scanner:
             expected[no] = {"seq": idx, "dirname": api_client.to_dirname(idx, rec)}
 
         missing_dir = [no for no, e in expected.items()
-                       if e["dirname"] not in self.existing_dirs
+                       if e["dirname"] not in self.disk_dirs
                        and not os.path.isdir(os.path.join(SAVE_ROOT, e["dirname"]))]
+        # url_map 里有、磁盘上没有的目录（表/盘脱节 → downloader._find_hymn_dir 会返回 None 静默跳过）
+        map_missing_on_disk = sorted(self.map_dirs - self.disk_dirs)
         map_mismatch = []
         for line_no, (_id, dirname, url) in map_entries.items():
             no = url.strip("/").split("/")[-1].split("?")[0]
@@ -109,25 +111,35 @@ class Scanner:
             "map_lines": len(map_entries),
             "missing_dir": missing_dir,
             "map_mismatch": map_mismatch,
+            "map_missing_on_disk": map_missing_on_disk,
             "unexpected_map": sorted(set(expected) - map_nos),
         }
-        result["ok"] = not (missing_dir or map_mismatch or result["unexpected_map"])
+        result["ok"] = not (missing_dir or map_mismatch or map_missing_on_disk
+                            or result["unexpected_map"])
         return result
 
     # ---------- 目录 / 映射表（双引擎共用，语义不变） ----------
 
     def _load_existing(self):
-        existing = set()
+        """加载「已有目录」：磁盘实有目录 与 url_map.txt 记录**分开保存**
+
+        2026-12-27：此前两者混在一个集合里 → 表里有、磁盘没有的目录被当成“已存在”，
+        `check_api` 报不出缺失（实测 19 首 url_map 与磁盘不一致时全被掩盖）。
+        """
+        disk, mapped = set(), set()
         if os.path.exists(MAP_FILE):
             with open(MAP_FILE, 'r', encoding='utf-8') as f:
                 for line in f:
                     parts = line.strip().split('|')
                     if len(parts) >= 2:
-                        existing.add(parts[1])
+                        mapped.add(parts[1])
         for item in os.listdir(SAVE_ROOT):
             if os.path.isdir(os.path.join(SAVE_ROOT, item)) and item != ".git":
-                existing.add(item)
-        print(f"✅ 已加载 {len(existing)} 个已有目录")
+                disk.add(item)
+        self.disk_dirs = disk
+        self.map_dirs = mapped
+        existing = disk | mapped
+        print(f"✅ 已加载 {len(existing)} 个已有目录（磁盘 {len(disk)} / url_map {len(mapped)}）")
         return existing
 
     def _create_dir(self, song):
@@ -212,6 +224,8 @@ def check_file():
         print(f"   ⚠️ API 有但本地无目录: {result['missing_dir']}")
     for m in result["map_mismatch"]:
         print(f"   ⚠️ 第 {m['line']} 行 #{m['no']} 目录名与规则不符: {m['map']} ≠ {m['api_rule']}")
+    if result.get("map_missing_on_disk"):
+        print(f"   ⚠️ url_map 有但磁盘无目录（下载会被静默跳过）: {result['map_missing_on_disk']}")
     if result["unexpected_map"]:
         print(f"   ⚠️ url_map 有但 API 无: {result['unexpected_map']}")
     print(f"   {'✅ 完全一致' if result['ok'] else '❌ 存在差异'}")

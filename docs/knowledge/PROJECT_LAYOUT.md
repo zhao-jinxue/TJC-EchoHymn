@@ -111,6 +111,10 @@ lib/platform/                          ← 平台相关能力的唯一落点
   适配层 `crawler_core/loudness.py`，入口 `python -m crawler_core.loudness` 或 `crawler_api.py --step 12`；
   下载步骤（Step 4 / 菜单 4、7 / Step 10）结束后**自动**对本次新下载音频所在目录做增量归一化，
   原文件备份到 `_shots/audio_orig/`（与既有备份同址），已达标文件 |增益| < 0.3 dB 自动跳过（幂等）。
+- **数据差异规则（2026-12-27 定稿）**：换版（改标题 / 换整首歌词）**不自动照搬** → 只写
+  `hymn_crawler/data/replacement_review.json` 人工对账；源考 / 作词 / 作曲「官网改 → 同步、官网清空 → 保留」；
+  **标题以本地 PDF 为准**（库内已有标题不被官网覆盖）；音频「官网有本地无 → 下载（含归一化 + 时长），
+  官网无本地有 → 保留」。细则见 `hymn_crawler/README.md`「数据差异处理规则」。
 - **测试**：`cd hymn_crawler; python -m pytest -c config/pytest.ini test -q`
   （`test/conftest.py` 是隔离护栏：测试期间 `data/tjc_hymn.db` 被改动即判失败）。
 - **禁**：不要把 `hymn_crawler/Hymn_Downloads/`、`hymn_crawler/tjc_hymn.db` 再建回来（会与 `data/` 双份漂移）。

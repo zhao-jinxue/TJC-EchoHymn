@@ -9,11 +9,31 @@
   },
   {
     "file": "152_人聲版.mp3",
-    "sha256": "8bfd8e22f9133a406a0ab72e2d474f6fc287025d44eab8c91c4042c5d104e4ea"
+    "sha256": "83108b616ae6c28fb2b2b7af79f0b82abb139f0bbd466bd15f58f8f7c9ef3229"
   },
   {
     "file": "152_和弦.png",
     "sha256": "936d131cc4d7158462ebf6c8232d986d132553f9e67f5e5e36946f0ef7febc7b"
+  },
+  {
+    "file": "152_四部合唱-1部版.mp3",
+    "sha256": "646486a173e5ab4b3bb2ef99389cf2280e9d6588b8b4d75f87ecd6f6c3a6eeb6"
+  },
+  {
+    "file": "152_四部合唱-2部版.mp3",
+    "sha256": "34cc0388c86911ba1f03b174bb068d40a68a6a7d6a086195b5133f20d6924b6f"
+  },
+  {
+    "file": "152_四部合唱-3部版.mp3",
+    "sha256": "5d1ee06c999907416468a56d363f671070d4d2d926788d6cae6a62216f70100b"
+  },
+  {
+    "file": "152_四部合唱-4部版.mp3",
+    "sha256": "65d1a64d8c5fc1b89a45788546822955ec57231848770777ddef89ff97702d6b"
+  },
+  {
+    "file": "152_四部合唱版.mp3",
+    "sha256": "13cc35104bdce425c8c042d7248b3a3eb8e729c6a87ffe08e3985ae4e0b993ac"
   },
   {
     "file": "152_简谱.pdf",

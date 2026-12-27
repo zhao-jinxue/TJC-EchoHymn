@@ -238,6 +238,15 @@ def run_step_audio(db_path=None):
     return summary
 
 
+def _replacement_nos():
+    """换版待人工对账的编号（下载时排除；取不到就按空处理，不阻断下载）"""
+    try:
+        return sorted(sync.replacement_numbers(use_cache=True))
+    except Exception as e:  # noqa: BLE001 - 清单获取失败不应阻断主流程
+        print(f"   ⚠️ 换版清单获取失败（按空处理）：{type(e).__name__}: {e}")
+        return []
+
+
 def run_step_loudness(dirs=None, apply=True):
     """音频响度归一化（复用 EchoHymn `tools/normalize_audio_loudness.py`，目标 −15 LUFS）
 
@@ -259,7 +268,7 @@ def run_step10_full(engine, use_cache=True):
     run_step1(engine, use_cache=use_cache)
     run_step2(engine)
     report = run_probe(force=True, engine=engine)
-    audio_dirs = run_download(report) if report else []
+    audio_dirs = run_download(report, exclude_nos=_replacement_nos()) if report else []
     run_step4()
     run_step_audio()
     if audio_dirs:
@@ -280,7 +289,7 @@ def run_step10_incremental(engine, use_cache=True):
     audio_dirs = []
     if result["pending"] and _ask_yes_no("👉 是否存在新增音频待下载？[y/N] ", default="y"):
         run_probe_missing(engine=engine)
-        audio_dirs = run_download() or []
+        audio_dirs = run_download(exclude_nos=_replacement_nos()) or []
     run_step4()
     run_step_audio()  # 新增音频的时长补算（下载回写里已算过，这里兜底确保全覆盖）
     if audio_dirs:
@@ -410,11 +419,11 @@ def _dispatch(choice, engine, failed_count, use_cache):
         if choice == "7":
             if _ask_yes_no("👉 是否下载多媒体资源？[Y/n] "):
                 report = probe_report if isinstance(probe_report, list) and probe_report else None
-                audio_dirs = run_download(report) or []
+                audio_dirs = run_download(report, exclude_nos=_replacement_nos()) or []
             else:
                 print("⏭️ 跳过下载")
         else:
-            audio_dirs = run_download() or []
+            audio_dirs = run_download(exclude_nos=_replacement_nos()) or []
         if audio_dirs:  # 下载完新音频立刻归一化（增量、幂等）
             print("\n🎚️ 新下载音频 → 响度归一化（目标 −15 LUFS）...")
             run_step_loudness(audio_dirs)
@@ -503,7 +512,7 @@ def _run_single_step(step, engine, use_cache):
     elif step == "3":
         run_probe(force=True, engine=engine)
     elif step == "4":
-        audio_dirs = run_download() or []
+        audio_dirs = run_download(exclude_nos=_replacement_nos()) or []
         if audio_dirs:
             run_step_loudness(audio_dirs)
     elif step == "5":
@@ -516,7 +525,7 @@ def _run_single_step(step, engine, use_cache):
         run_step1(engine, use_cache=use_cache)
         run_step2(engine)
         report = run_probe(force=True, engine=engine)
-        audio_dirs = (run_download(report) if report else []) or []
+        audio_dirs = (run_download(report, exclude_nos=_replacement_nos()) if report else []) or []
         run_step4()
         run_step5()
         run_step7()

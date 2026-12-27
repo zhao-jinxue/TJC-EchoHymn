@@ -9,11 +9,31 @@
   },
   {
     "file": "112_人聲版.mp3",
-    "sha256": "0a3b7643791417c228c129cc1a8b4b88a6b9c630a0ee7dbf2a2cab2a4594180b"
+    "sha256": "ec0409bfd5ef88d0b0ed499e35c69173ea647994b922a872893ff0b44f85484c"
   },
   {
     "file": "112_和弦.png",
     "sha256": "c09481ab4745b672cc06ebf82860a8f67c23e3f7d2dec8d46c47d0022079edfe"
+  },
+  {
+    "file": "112_四部合唱-1部版.mp3",
+    "sha256": "8227d1b40e92567acc70f3c6353cf0a39f38d4aa77237bd4a66a645773eb63e2"
+  },
+  {
+    "file": "112_四部合唱-2部版.mp3",
+    "sha256": "01bc70b9ccbaff2541ca07a1984cbccadae7d80bd300d60980aa98b0d6fe841d"
+  },
+  {
+    "file": "112_四部合唱-3部版.mp3",
+    "sha256": "54480354c89a337c6d0a03915f131faf9d4214f849559afd9e4373140b914528"
+  },
+  {
+    "file": "112_四部合唱-4部版.mp3",
+    "sha256": "8ac6c44b3b4097b6b443d0a2a4fe3d4f51262e56ff942feb6c75051c4beb485c"
+  },
+  {
+    "file": "112_四部合唱版.mp3",
+    "sha256": "a8cf0e41648218ecf754a364045346e018a69fa422eaf00cc39ffeb5d33b2dba"
   },
   {
     "file": "112_简谱.pdf",

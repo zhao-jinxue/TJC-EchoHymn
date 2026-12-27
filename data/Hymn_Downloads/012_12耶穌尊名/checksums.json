@@ -9,11 +9,31 @@
   },
   {
     "file": "12_人聲版.mp3",
-    "sha256": "5d8a3da68ce66cf90702f6728424b40dcd4ded5c7b4ebeafb0bd00f1561c25a8"
+    "sha256": "89388a5993defb0f3b6640de0ca435847cfb3c48e1e532993fe9a2613372f283"
   },
   {
     "file": "12_和弦.png",
     "sha256": "efa5aed432f607326bd780c6e50a321c6919ee312c4251f95e89f58cce7fc234"
+  },
+  {
+    "file": "12_四部合唱-1部版.mp3",
+    "sha256": "af7ffc4979c81abeb83bd6cce4134217bc5c10f17c11f888bc588492835f861e"
+  },
+  {
+    "file": "12_四部合唱-2部版.mp3",
+    "sha256": "16c257c09a47e54a17fecd43d03195bd600b1b0d091e9b97a591447f085d745f"
+  },
+  {
+    "file": "12_四部合唱-3部版.mp3",
+    "sha256": "50103d1bbfa8e8cbbfb429a978692bd3aca7143a6e5a0336136daa9232a22747"
+  },
+  {
+    "file": "12_四部合唱-4部版.mp3",
+    "sha256": "9b98fc676f816e32071e7b06d400e1acb5af593ed894595a094833517059a883"
+  },
+  {
+    "file": "12_四部合唱版.mp3",
+    "sha256": "73c1ef5c68d81d60ed5be45b61b61ddde3241e8fab0c2d2d84439ada9b8939ef"
   },
   {
     "file": "12_简谱.pdf",

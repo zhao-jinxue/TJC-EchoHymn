@@ -10,6 +10,7 @@
 
 运行: /home/zjx/python_env/bin/python -m pytest test/test_db_v7.py -v
 """
+import json
 import os
 import sqlite3
 import subprocess
@@ -251,3 +252,93 @@ class TestEngineIsolation:
         out = subprocess.run([sys.executable, "-c", code], cwd=ROOT,
                              capture_output=True, text=True, check=True)
         assert out.stdout.strip() == "False"
+
+
+# ================= 2026-12-27 规则：换版人工对账 / 标题以 PDF 为准 / URL 变化 =================
+
+def _state_of(rec, **over):
+    """用一条 API 记录造「库内状态」（默认与 rec 一致）"""
+    state = {"api_raw": api_raw_json(rec), "updated_at": rec["updated_at"],
+             "verse_count": 2, "has_chorus": True, "audio": [],
+             "title": rec["name"], "verse_1": "第一節"}
+    state.update(over)
+    return state
+
+
+class TestReplacementClassification:
+    def test_title_change_is_replacement(self):
+        """标题变了（库内非空）→ 换版候选，不进 changed（不自动落库）"""
+        base = _api_rec("2")
+        new = _api_rec("2", name="新標題", updated_at="2024-01-01T00:00:00.000000Z")
+        result = sync.plan([new], {"2": _state_of(base)})
+        assert result["changed"] == []
+        assert [c["no"] for c in result["replacement"]] == ["2"]
+        assert any("标题变化" in r for r in result["replacement"][0]["replacement"])
+
+    def test_verse_change_is_replacement(self):
+        """首节歌词变了 → 换版候选"""
+        base = _api_rec("2")
+        new = _api_rec("2", lyrics=[{"text": "完全不同的一節"}],
+                       updated_at="2024-01-01T00:00:00.000000Z")
+        result = sync.plan([new], {"2": _state_of(base)})
+        assert [c["no"] for c in result["replacement"]] == ["2"]
+        assert "首节歌词变化" in result["replacement"][0]["replacement"]
+
+    def test_plain_update_stays_changed(self):
+        """标题/首节未变（例如只改了源考）→ 走普通 changed，可自动落库"""
+        base = _api_rec("2")
+        new = _api_rec("2", history="<p>源考被官网改写</p>",
+                       updated_at="2024-01-01T00:00:00.000000Z")
+        result = sync.plan([new], {"2": _state_of(base)})
+        assert result["replacement"] == []
+        assert [c["no"] for c in result["changed"]] == ["2"]
+
+    def test_pending_downloads_excludes_replacement(self):
+        """换版候选的待下载音频不进队列"""
+        rec = _api_rec("2", audio_files=[{"file_url": "https://e.org/a/2.mp3",
+                                          "audio_category": {"name": "鋼琴"}}])
+        state = {"2": {"api_raw": "", "updated_at": "", "verse_count": 2,
+                       "has_chorus": True, "audio": [], "title": "", "verse_1": ""}}
+        assert sync.pending_downloads([rec], state, probe_entries=[]) != []
+        assert sync.pending_downloads([rec], state, probe_entries=[], exclude_nos=["2"]) == []
+
+    def test_url_changes_detected(self):
+        rec = _api_rec("2")
+        state = _state_of(rec)
+        # 官网把 PDF URL 换成哈希名
+        new = _api_rec("2", sheet_score_pdf_url="https://e.org/score/9dbae3.pdf")
+        changes = sync.url_changes([new], {"2": state})
+        assert [(c["no"], c["kind"]) for c in changes] == [("2", "五线谱 PDF")]
+
+
+class TestTitleRule:
+    def test_existing_title_not_overwritten(self, tmp_path, monkeypatch):
+        """标题以 PDF 为准：库内已有标题 → 官网标题不得覆盖；库内为空才写"""
+        path = _fresh_db(tmp_path, monkeypatch)
+        pdf_title = api_client.to_db_record(_api_rec("1", name="PDF 修正標題"))
+        db.save_to_db(pdf_title)
+        assert _row(path, "1", ["title"])[0] == "PDF 修正標題"
+
+        db.save_to_db(api_client.to_db_record(_api_rec("1", name="官網新標題")))
+        assert _row(path, "1", ["title"])[0] == "PDF 修正標題"      # 不覆盖
+
+        conn = sqlite3.connect(path)
+        conn.execute("UPDATE tjc_hymn SET title = '' WHERE hymn_number = '1'")
+        conn.commit()
+        conn.close()
+        db.save_to_db(api_client.to_db_record(_api_rec("1", name="官網標題")))
+        assert _row(path, "1", ["title"])[0] == "官網標題"          # 空 → 允许写入
+
+    def test_youtube_and_tags_columns(self, tmp_path, monkeypatch):
+        """P2：youtube_urls / tags 落成结构化列（非空才覆盖）"""
+        path = _fresh_db(tmp_path, monkeypatch)
+        rec = _api_rec("1", youtube_urls=[{"label": "x", "url": "https://youtu.be/abc"}],
+                       tags=[{"name": "頌讚"}])
+        db.save_to_db(api_client.to_db_record(rec))
+        yt, tags = _row(path, "1", ["youtube_urls", "tags"])
+        assert json.loads(yt) == ["https://youtu.be/abc"]
+        assert json.loads(tags) == ["頌讚"]
+        # 官网清空 → 本地保留（与源考/作者同一守卫口径）
+        db.save_to_db(api_client.to_db_record(_api_rec("1")))
+        yt2, tags2 = _row(path, "1", ["youtube_urls", "tags"])
+        assert json.loads(yt2) == ["https://youtu.be/abc"]

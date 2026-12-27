@@ -50,6 +50,8 @@ PROBE_REPORT = os.path.join(DATA_DIR, "probe_report.json")
 FINAL_REPORT = os.path.join(DATA_DIR, "final_report.txt")
 # API 响应磁盘缓存（48 页 JSON ≈ 2.8 MB，纳入 git 跟踪，供离线对账/复现）
 API_CACHE_DIR = os.path.join(SAVE_ROOT, "api_cache")
+# 换版（整首诗被官网替换）的人工对账清单 —— sync/report 生成，人工确认后再处理
+REPLACEMENT_REVIEW = os.path.join(DATA_DIR, "replacement_review.json")
 
 
 def _env_int(name, default):
@@ -83,10 +85,13 @@ API_RETRIES = _env_int("API_RETRIES", 3)
 API_BACKOFF = _env_float("API_BACKOFF", 1.5)
 # 是否使用 api_cache/（True 时命中缓存不再请求；CLI --refresh-api-cache 可强制刷新）
 API_CACHE = _env_bool("API_CACHE", True)
+# 缓存有效期（小时）：超过则该页视为失效、自动重抓（2026-12-27 新增——曾因缓存过期
+# 而「增量同步看不到官网更新」，实测 2026-09 的缓存把 6 首更新报成 0 变更）。0 = 永不过期
+API_CACHE_MAX_AGE_HOURS = _env_float("API_CACHE_MAX_AGE_HOURS", 24)
 
 # ---- 资源 URL 预检参数（§5.4 / §5.9.3）----
 PROBE_URL_CHECK = _env_bool("PROBE_URL_CHECK", True)
-PROBE_URL_WORKERS = _env_int("PROBE_URL_WORKERS", 10)
+PROBE_URL_WORKERS = _env_int("PROBE_URL_WORKERS", 6)
 
 # ---- 下载重试参数（§5.9.5）----
 DOWNLOAD_RETRIES = _env_int("DOWNLOAD_RETRIES", 2)

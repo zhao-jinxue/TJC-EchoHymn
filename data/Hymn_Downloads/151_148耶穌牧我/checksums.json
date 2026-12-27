@@ -9,11 +9,31 @@
   },
   {
     "file": "148_人聲版.mp3",
-    "sha256": "72bd6394686ab3861a5ef52c15edb297b3a6608c33c0d30b55b8c0df910822e3"
+    "sha256": "4ad8b20512e68980e9063fc52ded7280caa1a262dc6dabf80958f00244766325"
   },
   {
     "file": "148_和弦.png",
     "sha256": "b9be597388dad00dd75f77ca38001e8823c44f3cf8a42e6dbd13ea69a9923b41"
+  },
+  {
+    "file": "148_四部合唱-1部版.mp3",
+    "sha256": "0d0e1d3a5402b5cac79e92398e395be7e01b2bbab17e25a14d9f52907cc85c54"
+  },
+  {
+    "file": "148_四部合唱-2部版.mp3",
+    "sha256": "d50272840c28b47dcc614f0a0021acd92cb048a667ceae72e71444a32f66f455"
+  },
+  {
+    "file": "148_四部合唱-3部版.mp3",
+    "sha256": "15b3f67bd090cabc51ecd59ab4128f48b655090546d59fd62556d7285d723e83"
+  },
+  {
+    "file": "148_四部合唱-4部版.mp3",
+    "sha256": "e458b6954499772a94d9f270dc0de01536627303b45fc29bb69fe68cb2b927f4"
+  },
+  {
+    "file": "148_四部合唱版.mp3",
+    "sha256": "5c8af87ec5bb55356d13a351b573baeb85acdbd7398f027bfbff567d6a62cb9b"
   },
   {
     "file": "148_简谱.pdf",

@@ -9,11 +9,31 @@
   },
   {
     "file": "110_人聲版.mp3",
-    "sha256": "3898ddf20aa93c49d883a29bd4afe065017a4fd9b6172cd64811b0c8aef256ad"
+    "sha256": "01ce32001fba154c408f1b627a79445cdad4b206c9ce1267a35a3f8f753cbddd"
   },
   {
     "file": "110_和弦.png",
     "sha256": "3ff3cfd7e948c9c3bf742b7b8bc8d0e8ac504a36fb499c0925dcb9e0d6bd96de"
+  },
+  {
+    "file": "110_四部合唱-1部版.mp3",
+    "sha256": "6ec58d75802d552accf654e02a9121367aac2f49df09a622958a49047eae3dda"
+  },
+  {
+    "file": "110_四部合唱-2部版.mp3",
+    "sha256": "06f9ad52643d8b71c1bae63c3d975b7d0b899137088d872564a68d1dbd1083b7"
+  },
+  {
+    "file": "110_四部合唱-3部版.mp3",
+    "sha256": "00795c7822dc6e49f3addb1205a9ce3acc99170d8052bc2f3be701beb348118a"
+  },
+  {
+    "file": "110_四部合唱-4部版.mp3",
+    "sha256": "04e20ee1317324c24af8354df332bbd77612568efa40fb7f4ffa19aab3673def"
+  },
+  {
+    "file": "110_四部合唱版.mp3",
+    "sha256": "7178bad0aac40827b028ea3a924d99c7c13b4a7164a0f4cd5f5f4c1177e2107c"
   },
   {
     "file": "110_简谱.pdf",

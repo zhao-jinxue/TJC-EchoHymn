@@ -203,6 +203,47 @@ def ensure_v7_fields(c):
     return False
 
 
+def ensure_meta_fields(c):
+    """幂等补「结构化元信息」两列（youtube_urls / tags，2026-12-27 新增，P2）
+
+    这两项官网一直有（youtube_urls 468 首、tags 1 首），此前只躺在 `api_raw` 里；
+    补成独立列便于 SQL 查询（不改变既有列顺序语义：追加在 api_raw 之后）。
+    """
+    c.execute("PRAGMA table_info(tjc_hymn)")
+    columns = {col[1] for col in c.fetchall()}
+    added = False
+    if "youtube_urls" not in columns:
+        c.execute("ALTER TABLE tjc_hymn ADD COLUMN youtube_urls TEXT DEFAULT '[]'")
+        added = True
+    if "tags" not in columns:
+        c.execute("ALTER TABLE tjc_hymn ADD COLUMN tags TEXT DEFAULT '[]'")
+        added = True
+    return added
+
+
+def backfill_meta_columns(db_path=None):
+    """从库内 `api_raw` 回填 youtube_urls / tags 两列（幂等；离线，不联网）
+
+    2026-12-27 P2：这两项官网一直有，此前只在 api_raw 里；补成独立列后用它一次性回填。
+    返回更新行数。
+    """
+    from . import api_client
+
+    conn = sqlite3.connect(db_path or DB_PATH)
+    try:
+        c = conn.cursor()
+        ensure_meta_fields(c)
+        rows = c.execute("SELECT hymn_number, api_raw FROM tjc_hymn").fetchall()
+        for no, raw in rows:
+            c.execute("UPDATE tjc_hymn SET youtube_urls = ?, tags = ? WHERE hymn_number = ?",
+                      (json.dumps(api_client.api_youtube(raw), ensure_ascii=False),
+                       json.dumps(api_client.api_tags(raw), ensure_ascii=False), no))
+        conn.commit()
+        return len(rows)
+    finally:
+        conn.close()
+
+
 def ensure_audio_durations_field(c):
     """v10: 幂等补添 `audio_durations`（音频时长 JSON：版本名 → 秒）
 
@@ -307,6 +348,8 @@ def _create_table_v4(c):
                 audio_version_list TEXT DEFAULT '[]',
                 audio_durations TEXT DEFAULT '{}',
                 api_raw TEXT DEFAULT '',
+                youtube_urls TEXT DEFAULT '[]',
+                tags TEXT DEFAULT '[]',
                 download_status TEXT DEFAULT 'pending',
                 integrity_status TEXT DEFAULT 'unchecked',
                 updated_at TIMESTAMP DEFAULT (datetime('now', 'localtime'))
@@ -331,6 +374,7 @@ def save_to_db(hymn_data):
         ensure_chorus_field(c)  # 幂等确保 v6 字段存在
         ensure_v7_fields(c)     # 幂等确保 v7 字段存在
         ensure_audio_durations_field(c)  # 幂等确保 v10 字段存在（不改动其值）
+        ensure_meta_fields(c)   # 幂等确保 youtube_urls / tags 字段存在
 
         av = hymn_data.get("audio_versions", {})
         audio_json = json.dumps(av, ensure_ascii=False)
@@ -345,12 +389,16 @@ def save_to_db(hymn_data):
                   verse_6, verse_7, verse_8, verse_9, verse_10, chorus,
                   staff_img_path, numbered_img_path,
                   audio_versions, audio_version_list,
+                  youtube_urls, tags,
                   download_status, integrity_status, api_raw)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  ON CONFLICT(hymn_number) DO UPDATE SET
-                    -- 文本字段：新值为空/Unknown 时保留旧值（API 缺失不覆盖既有成果）
-                    title = CASE WHEN excluded.title IS NULL OR excluded.title IN ('', 'Unknown')
-                                 THEN tjc_hymn.title ELSE excluded.title END,
+                    -- 标题：**以本地 PDF 为准**（2026-12-27 规则）—— 库内已有标题时永不被官网覆盖
+                    -- （官网改标题 = 改版/换版，须人工对账后手工改，见 sync 的换版对账清单）；
+                    -- 仅库内标题为空/Unknown 时才用官网标题（首次入库走 INSERT 分支，不受此限）。
+                    title = CASE WHEN tjc_hymn.title IS NULL OR tjc_hymn.title IN ('', 'Unknown')
+                                 THEN excluded.title ELSE tjc_hymn.title END,
+                    -- 以下文本字段：新值为空/Unknown 时保留旧值（官网清空 → 本地保留；官网替换/修改 → 同步）
                     lyricist = CASE WHEN excluded.lyricist IS NULL OR excluded.lyricist IN ('', 'Unknown')
                                     THEN tjc_hymn.lyricist ELSE excluded.lyricist END,
                     composer = CASE WHEN excluded.composer IS NULL OR excluded.composer IN ('', 'Unknown')
@@ -383,6 +431,11 @@ def save_to_db(hymn_data):
                     -- API 原始记录：空值时保留旧值（DOM 保底路径不带 api_raw）
                     api_raw = CASE WHEN excluded.api_raw IS NULL OR excluded.api_raw = ''
                                    THEN tjc_hymn.api_raw ELSE excluded.api_raw END,
+                    -- 结构化元信息（P2：官网 youtube_urls / tags 不再只躺在 api_raw 里）
+                    youtube_urls = CASE WHEN excluded.youtube_urls IS NULL OR excluded.youtube_urls IN ('', '[]')
+                                        THEN tjc_hymn.youtube_urls ELSE excluded.youtube_urls END,
+                    tags = CASE WHEN excluded.tags IS NULL OR excluded.tags IN ('', '[]')
+                                THEN tjc_hymn.tags ELSE excluded.tags END,
                     updated_at = datetime('now', 'localtime')
                 '''
         params = [
@@ -393,7 +446,10 @@ def save_to_db(hymn_data):
         params.extend(hymn_data["verses"])
         params.append(hymn_data.get("chorus", "") or "")
         params.extend([hymn_data["staff_img_path"], hymn_data["numbered_img_path"],
-                       audio_json, version_list_json, ds, ins, api_raw])
+                       audio_json, version_list_json,
+                       hymn_data.get("youtube_urls", "[]") or "[]",
+                       hymn_data.get("tags", "[]") or "[]",
+                       ds, ins, api_raw])
         c.execute(sql, params)
         conn.commit()
     finally:

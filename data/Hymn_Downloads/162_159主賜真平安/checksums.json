@@ -9,11 +9,31 @@
   },
   {
     "file": "159_人聲版.mp3",
-    "sha256": "0271e07dcfafce006a1e021f5b37124312cb8bd3b3b6cc07dd2c4198710a4d0e"
+    "sha256": "2aee35ce306e3700d2decb634c412041c5f6fd8b4eef809b57700dc7cfe258da"
   },
   {
     "file": "159_和弦.png",
     "sha256": "ed5acf5d185ba1fb83e6b1d028ab793b7033ea94f42e2ce99668bef3897ff9c7"
+  },
+  {
+    "file": "159_四部合唱-1部版.mp3",
+    "sha256": "3874646216aa3b6f4314a309533ce369adeda6caa44a13d000555e87dd774edf"
+  },
+  {
+    "file": "159_四部合唱-2部版.mp3",
+    "sha256": "f834166a2630df17d7e4e1c4bdb9b1cebb13d1fa0c0401011d023a70eeb8b3b7"
+  },
+  {
+    "file": "159_四部合唱-3部版.mp3",
+    "sha256": "3388b8e43c7408337b66f6ac40c9bc8fc36a97ab7427251803ece3624a5acd87"
+  },
+  {
+    "file": "159_四部合唱-4部版.mp3",
+    "sha256": "6b4d0e14ff225ebb9500ecbc26adf2a83aefee5f981f94f7ea4daf1af19856a0"
+  },
+  {
+    "file": "159_四部合唱版.mp3",
+    "sha256": "45f2e0585203ac5876827d30087072e31657571d39a0f37c3798113e2b98e652"
   },
   {
     "file": "159_简谱.pdf",

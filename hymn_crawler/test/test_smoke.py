@@ -86,3 +86,26 @@ class TestTrimToMargin:
         Image.new("L", (20, 30), 255).save(str(png))
         original, trimmed = trim_to_margin(str(png), 2)
         assert (original, trimmed) == ((20, 30), (20, 30))
+
+
+# ---------- Step 1 一致性检查：url_map 与磁盘脱节（2026-12-27 新增） ----------
+
+class TestCheckApiDirDrift:
+    def test_map_missing_on_disk_is_reported(self, tmp_path, monkeypatch):
+        """url_map 有、磁盘没有的目录必须报出来（此前被 existing_dirs 混合掩盖）"""
+        from crawler_core import scanner
+
+        save_root = tmp_path / "Hymn_Downloads"
+        (save_root / "001_1頌讚").mkdir(parents=True)
+        map_file = save_root / "url_map.txt"
+        map_file.write_text(
+            "001|001_1頌讚|https://e.org/hymn/1\n"
+            "002|002_2不存在|https://e.org/hymn/2\n", encoding="utf-8")
+        monkeypatch.setattr(scanner, "SAVE_ROOT", str(save_root))
+        monkeypatch.setattr(scanner, "MAP_FILE", str(map_file))
+        monkeypatch.setattr(scanner.api_client, "fetch_all",
+                            lambda **kw: [{"no": "1", "name": "頌讚"},
+                                          {"no": "2", "name": "不存在"}])
+        result = scanner.Scanner(engine="api").check_api(use_cache=False)
+        assert result["map_missing_on_disk"] == ["002_2不存在"]
+        assert result["ok"] is False

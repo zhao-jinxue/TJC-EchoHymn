@@ -28,13 +28,15 @@ def _retryable_status(status):
     return status == 429 or 500 <= status < 600
 
 
-def run_download(probe_report=None):
+def run_download(probe_report=None, exclude_nos=None):
     """
     执行资源下载
     probe_report: 可选，直接传入已加载的探测报告
+    exclude_nos: 本次不下载的编号集合（换版待人工对账的诗歌，2026-12-27 规则）
     返回: 本次**成功下载了音频**的目录名列表（排序去重）——
           供 `crawler_core.loudness` 做增量响度归一化；无音频下载时返回 `[]`
     """
+    skip_nos = {str(n) for n in (exclude_nos or ())}
     if probe_report is None:
         if not os.path.exists(PROBE_REPORT):
             print("❌ probe_report.json 不存在，请先运行资源探测")
@@ -54,6 +56,8 @@ def run_download(probe_report=None):
 
     for m in probe_report:
         h = m["hymn_number"]
+        if str(h) in skip_nos:
+            continue  # 换版待人工对账 → 暂不下载
         dir_path = _find_hymn_dir(h)
         if not dir_path:
             continue
@@ -420,6 +424,16 @@ def _backfill_paths_to_db(probe_report):
     dur_read = 0
     dur_null = 0
 
+    # 库内既有 audio_versions：**本地留档版本**要合并保留（2026-12-27 规则）
+    # —— 官网已下架（如 #305/#349 的人聲版）或公众号补录（#3/#103/#107 人聲版、#249 鋼琴版）
+    # 的版本不在探测清单里，若只按探测清单重建 clean_av，会把它们从库里抹掉（实测过一次）。
+    existing_av = {}
+    for h, av in c.execute("SELECT hymn_number, audio_versions FROM tjc_hymn"):
+        try:
+            existing_av[h] = json.loads(av or "{}")
+        except (TypeError, ValueError):
+            existing_av[h] = {}
+
     for m in probe_report:
         h = m["hymn_number"]
         dir_name = dir_map.get(h)
@@ -446,6 +460,12 @@ def _backfill_paths_to_db(probe_report):
                 fp = os.path.join(dir_path, f"{h}_{ver}.{ext}")
                 if os.path.exists(fp):
                     clean_av[ver] = db_rel_path(fp, SCRIPT_DIR)
+        # 合并库内既有、本地仍在的版本（官网下架 / 公众号补录留档）—— 不能因探测清单没有就抹掉
+        for ver, rel in (existing_av.get(h) or {}).items():
+            if ver in clean_av or not isinstance(rel, str) or not rel:
+                continue
+            if os.path.exists(os.path.join(SCRIPT_DIR, rel.replace("/", os.sep))):
+                clean_av[ver] = rel
         audio_json = json.dumps(clean_av, ensure_ascii=False) if clean_av else "{}"
         vl_json = json.dumps(list(clean_av.keys()), ensure_ascii=False)
 

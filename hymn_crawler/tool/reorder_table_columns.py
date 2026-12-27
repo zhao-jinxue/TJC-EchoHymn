@@ -79,6 +79,22 @@ def columns_of(ddl):
     return cols
 
 
+def _column_defs(ddl):
+    """从建表 SQL 提取 {列名: 列定义}（供「代码新增列」时 ALTER TABLE ADD COLUMN 用）"""
+    defs = {}
+    for raw in ddl.splitlines():
+        line = raw.strip().rstrip(",")
+        if not line or line in ("(", ")") or line.upper().startswith("CREATE TABLE"):
+            continue
+        head = re.match(r"[A-Za-z_]+", line)
+        if head and head.group(0).upper() in _CONSTRAINT_HEADS:
+            continue
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0] not in defs:
+            defs[parts[0]] = parts[1]
+    return defs
+
+
 def load_code_ddl(db_py=DB_PY):
     """从 db.py 解析 `_create_table_v4` 的建表 SQL；返回 (DDL 原文, 列名列表)"""
     with open(db_py, encoding="utf-8") as fh:
@@ -130,11 +146,24 @@ def reorder(db_path=DB_PATH, dry_run=False, backup_dir="/tmp"):
         missing = [c for c in target_cols if c not in before]
         extra = [c for c in before if c not in target_cols]
         result["missing"], result["extra"] = missing, extra
-        if missing or extra:
+        if extra:
             result["checks"].append(
-                (f"列集合与代码不一致：代码独有 {missing} / 库内独有 {extra}", False))
+                (f"库内独有列与代码不一致（无法重排，需人工处理）: {extra}", False))
             result["ok"] = False
             return result
+        if missing:
+            # 代码新增列（如 2026-12-27 的 youtube_urls / tags）→ 先按 DDL 定义补列，再重排
+            defs = _column_defs(code_ddl)
+            for name in missing:
+                if name not in defs:
+                    result["checks"].append((f"代码 DDL 中找不到列定义: {name}", False))
+                    result["ok"] = False
+                    return result
+                conn.execute(f"ALTER TABLE {TABLE} ADD COLUMN {name} {defs[name]}")
+            conn.commit()
+            result["checks"].append((f"已按代码 DDL 补列: {missing}", True))
+            before = table_columns(conn)
+            result["before"] = before
 
         collist, old_rows, old_seq, old_cats = _snapshot(conn, before)
         if dry_run:

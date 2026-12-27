@@ -445,24 +445,19 @@
         }
       ],
       "lyrics_chorus": "榮耀，榮耀歸於真神；\r\n榮耀，榮耀歸於真神。",
-      "sheet_score_pdf": "uploads/hymn/score/sheet/320.pdf",
+      "sheet_score_pdf": "uploads/hymn/score/3dd38978c02581e9726bf65972ef4a59.pdf",
       "sheet_score_images": "[]",
-      "num_score_pdf": "uploads/hymn/score/num/320.pdf",
+      "num_score_pdf": "uploads/hymn/score/59d2969f93b16ebe3222b9b0a44632fc.pdf",
       "num_score_xml": "",
       "category_id": 11,
       "created_at": "2022-07-09T16:00:00.000000Z",
-      "updated_at": "2023-07-25T07:37:06.000000Z",
+      "updated_at": "2026-11-10T07:43:09.000000Z",
       "status": "PUBLISHED",
       "history": "<p>「天使佳音」是一首法國傳統讚美詩，由查德維克（James Chadwick, 1813-1882）將其由法文譯為英文歌詞，收錄於 &ldquo;<em>Crown of Je&shy;sus</em>, 1862. &rdquo; 詩歌集。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>詩歌源自《路加福音》2章14節：「在至高之處榮耀歸與　神，在地上平安歸與他所喜悅的人。〔有古卷作喜悅歸與人〕」正如這經節的出現是耶穌降生時，天上地下歡欣喜悅的情景，所以當在慶祝耶穌誕生時，這首詩歌恰如其分地表現如經上所描繪，也恰如其時地表達了人類因主耶穌所帶來的歡欣與希望。</p>\r\n\r\n<p>&nbsp;</p>\r\n\r\n<p>這首旋律曾有由豎琴和鐵琴架構而成主要的伴奏形式，這樣的表現，增添了「天使」與眾不同的特質與樂曲形式。</p>",
-      "youtube_urls": [
-        {
-          "label": "320 - 天使歌唱",
-          "url": "https://www.youtube.com/watch?v=L28fwP-A3fk&list=PLye9rkov_g8CA_oaevJ0TasPUos5L3p_e&index=325&ab_channel=%E7%9C%9F%E8%80%B6%E7%A9%8C%E6%95%99%E6%9C%83"
-        }
-      ],
-      "sheet_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/320.pdf",
+      "youtube_urls": null,
+      "sheet_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/3dd38978c02581e9726bf65972ef4a59.pdf",
       "sheet_score_images_url": [],
-      "num_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/320.pdf",
+      "num_score_pdf_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/59d2969f93b16ebe3222b9b0a44632fc.pdf",
       "num_score_xml_url": null,
       "category": {
         "id": 11,
@@ -474,8 +469,8 @@
       "tags": [],
       "composers": [
         {
-          "id": 458,
-          "name": "Traditional French Melody",
+          "id": 457,
+          "name": "Traditional French Carol",
           "image": null,
           "introduction": "",
           "created_at": "2022-07-05T12:00:00.000000Z",
@@ -483,7 +478,7 @@
           "image_url": null,
           "pivot": {
             "hymn_song_id": 325,
-            "artist_id": 458
+            "artist_id": 457
           }
         }
       ],
@@ -506,28 +501,14 @@
         {
           "id": 656,
           "song_id": 325,
-          "file": "uploads/hymn/audio/589f6703600d83dc1178fc140a4a33ff.m4a",
+          "file": "uploads/hymn/audio/f8f77df7b0a99c2928f5ff7af2bd0050.mp3",
           "audio_category_id": 3,
           "created_at": "2022-10-20T01:33:33.000000Z",
-          "updated_at": "2023-02-15T02:51:07.000000Z",
-          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/589f6703600d83dc1178fc140a4a33ff.m4a",
+          "updated_at": "2026-09-14T02:02:41.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f8f77df7b0a99c2928f5ff7af2bd0050.mp3",
           "audio_category": {
             "id": 3,
             "name": "鋼琴",
-            "slug": null
-          }
-        },
-        {
-          "id": 657,
-          "song_id": 325,
-          "file": "uploads/hymn/audio/e5340dbff8d9a72c2114b10cad6af51a.mp3",
-          "audio_category_id": 4,
-          "created_at": "2022-10-20T01:33:33.000000Z",
-          "updated_at": "2022-10-20T01:33:33.000000Z",
-          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e5340dbff8d9a72c2114b10cad6af51a.mp3",
-          "audio_category": {
-            "id": 4,
-            "name": "人聲",
             "slug": null
           }
         }

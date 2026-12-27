@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-27 15:11:35",
+  "note": "换版（官网整首替换/改标题）须人工对账实体书籍后再决定是否落库；本清单仅报告，不自动改库、不自动下载",
+  "count": 3,
+  "items": [
+    {
+      "no": "349",
+      "reasons": [
+        "标题变化：救主正在等待 → 奇妙的耶穌"
+      ],
+      "db": {
+        "title": "救主正在等待",
+        "updated_at": "2026-09-05T00:45:50.000000Z",
+        "verse_count": 4,
+        "has_chorus": true,
+        "verse_1": "雖然有時候日子淒涼，黑夜漫長何時天亮，只要你全心倚靠耶穌，必能隨時歌唱。",
+        "audio": [
+          "鋼琴版",
+          "人聲版",
+          "四部合唱版"
+        ]
+      },
+      "api": {
+        "title": "奇妙的耶穌",
+        "lyricist": "Anna B. Russell",
+        "composer": "Ernest O. Sellers",
+        "source_info": "",
+        "verse_count": 4,
+        "verse_1": "雖然有時候日子淒涼，黑夜漫長何時天亮，只要你全心倚靠耶穌，必能隨時歌唱。",
+        "chorus": "奇妙的，奇妙的耶穌，祂使我心靈快樂歌唱；歌唱主賜力量，使我得釋放，祂使我心靈快樂歌唱。",
+        "updated_at": "2026-11-10T07:44:11.000000Z",
+        "audio": [
+          "鋼琴版"
+        ]
+      },
+      "url_changes": [
+        {
+          "no": "349",
+          "kind": "简谱 PDF",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/c46393301f6b544e0bdf62f820f59d78.pdf",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/70e086e20f01e8066c9b1d75be1ddd26.pdf"
+        }
+      ]
+    },
+    {
+      "no": "383",
+      "reasons": [
+        "标题变化：將有一天 → 決心跟隨耶穌",
+        "首节歌词变化"
+      ],
+      "db": {
+        "title": "將有一天",
+        "updated_at": "2023-07-25T08:38:34.000000Z",
+        "verse_count": 3,
+        "has_chorus": true,
+        "verse_1": "那裡有榮光照亮，那裡的鳥兒歌唱，\n那裡永不再悲傷，因我主在身旁。",
+        "audio": [
+          "人聲版",
+          "鋼琴版"
+        ]
+      },
+      "api": {
+        "title": "決心跟隨耶穌",
+        "lyricist": "Anonymous",
+        "composer": "Traditional Indian Folk Song",
+        "source_info": "",
+        "verse_count": 3,
+        "verse_1": "我已經決心要跟隨耶穌，我已經決心跟隨耶穌，\n我已經決心要跟隨耶穌，我要永遠跟隨耶穌。",
+        "chorus": "",
+        "updated_at": "2026-11-10T07:53:29.000000Z",
+        "audio": [
+          "鋼琴版"
+        ]
+      },
+      "url_changes": [
+        {
+          "no": "383",
+          "kind": "五线谱 PDF",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/383.pdf",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/7c5b2bf80838148fe7195cce99f1b6aa.pdf"
+        },
+        {
+          "no": "383",
+          "kind": "简谱 PDF",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/383.pdf",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/327244b275dde3521c2cd80a59730d80.pdf"
+        },
+        {
+          "no": "383",
+          "kind": "音频 鋼琴版",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/45e6846ef605f5e71a4577ebaf946c22.m4a",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/97253e0a7ec4bc85768ebdb8632b9acb.mp3"
+        }
+      ]
+    },
+    {
+      "no": "439",
+      "reasons": [
+        "标题变化：時刻交託主 → 時刻蒙恩"
+      ],
+      "db": {
+        "title": "時刻交託主",
+        "updated_at": "2026-05-07T06:19:20.000000Z",
+        "verse_count": 4,
+        "has_chorus": true,
+        "verse_1": "與耶穌同死才得以復生，與耶穌同活我恩典日增；\n仰望我恩主，榮光必照臨。時時刻刻我都與主相親。",
+        "audio": [
+          "人聲版",
+          "鋼琴版"
+        ]
+      },
+      "api": {
+        "title": "時刻蒙恩",
+        "lyricist": "Daniel Webster Whittle",
+        "composer": "May Whittle Moody",
+        "source_info": "本詩另有一標題為 -- 「Dying with Jesus, by death reckoned mine」。\n\n作詞者韋特（Daniel Webster Whittle, 1840~1901）原名 Daniel W. Whittle，有些詩歌印著 El Nathan 是他的筆名。\n\n韋特與慕迪二人曾協力舉開佈道會，另外，他和作曲家者麥格納罕（Mcgranahan）3等人都在慕迪的佈道團裡一起唱詩、一起服事，成為當時美國福音事工的領導者。\n\n韋特的一生離不開信仰，甚至在他人生最顛峰的時候，選擇委身於福音事工。他知道他信靠的是誰，神重用他，讓他生命的價值發揮到極至，藉著他的詩，讓他美好的信仰一直為主作見證。韋特說：「我希望我不致作一首沒有信息的聖詩，… 一首好詩應以神的話為基礎，並傳揚神愛的信息。」他在作詩方面的天分相當高超，所作的兩百多首詩大多數與麥格納罕的曲子配合，並且幾乎每首聖詩都成為膾炙人口的傑作。\n\n本詩寫於1893年，並於1896年首次發行。歌詞源於《約翰福音》13章1節：「他既然愛世間屬自己的人，就愛他們到底。」\n\n本詩是作詞者韋特有一次參加在芝加哥舉辦的佈道會上，一位來自倫敦的傳教士亨利‧瓦利對他說 --「我覺得『我每時需要祢』這首詩還不夠貼切我的心思4，因為我是時時刻刻需要主」。 聽到這樣的心聲後，韋特覺得「I need Thee」是時刻需要主、每分每秒需要主，單單 「every hour」是不夠的，因此韋特即刻將其改寫成這首「Moment by Moment」，並由女兒梅（May Whittle Moody, 1870-1963）為此詩譜曲。\n\n這首詩後來由慕迪（Moody）將它寄到英國給瓦利傳教士，這首詩歌因而在英國流行起來，之後在戰爭期間，甚至也傳到了南非而大受歡迎。\n\n作曲者梅．惠特爾．慕迪（May Whittle Moody, 1870-1963）是本作詞者韋特的女兒、威廉．慕迪的妻子。1888-1889年，她在麻薩諸塞州諾思菲爾的奧伯林學院就學，1889-1891年就讀於倫敦皇家音樂學院。她是一位很有天賦的歌唱家，在福音傳教事工上與父親同工，也曾與Charles M. Al­ex­an­der合著 “North­field Hymn­al No. 3. ”。\n\n在本會讚美詩中，本詩與153首「時刻交託主」（God Will Take Care Of You）的中文歌詞幾乎完全相同。",
+        "verse_count": 4,
+        "verse_1": "與耶穌同死才得以復生，與耶穌同活我恩典日增；\n仰望我恩主，榮光必照臨。時時刻刻我都與主相親。",
+        "chorus": "時時刻刻都蒙主愛保守；屬靈生命從我主而領 受；\n仰望主耶穌必見主榮耀。我屬我恩主，時 刻蒙眷佑。",
+        "updated_at": "2026-11-10T07:53:58.000000Z",
+        "audio": [
+          "鋼琴版"
+        ]
+      },
+      "url_changes": [
+        {
+          "no": "439",
+          "kind": "五线谱 PDF",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/439.pdf",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/99e2233ac00dd9c6b23144ff2f1427d5.pdf"
+        },
+        {
+          "no": "439",
+          "kind": "简谱 PDF",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/439.pdf",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/4f67a3ce797d989c8a700332d752f00f.pdf"
+        },
+        {
+          "no": "439",
+          "kind": "音频 鋼琴版",
+          "db": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/b13fb91e5511513dcb4206a0272ed922.m4a",
+          "api": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/b56621b0b4808d92a86ba09f81385d50.mp3"
+        }
+      ]
+    }
+  ]
+}

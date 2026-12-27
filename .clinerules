@@ -60,6 +60,19 @@
   `hymn_codepoint_map`）连同 `tool/{extract_jianpu,build_score,show_score,show_jianpu,show_pdf_align}.py`、
   OCR 脚本（`qwen_ocr.py` 等）与对应测试**全部删除**；谱面数据由本仓库自身的
   `jianpu_score/jianpu_row/jianpu_cell` 三表（APK CSV 网格）与 `tools/import_apk_csv.py` 等负责。
+- **数据差异处理规则（2026-12-27 定稿，务必遵守）**：
+  ① **换版**（官网改标题 / 换整首歌词）**不自动照搬** —— `sync` 归入「换版候选」，写
+  `hymn_crawler/data/replacement_review.json` 人工对账（与实体出版书比对），本轮的落库与下载都排除它；
+  ② **源考 / 作词 / 作曲**：官网替换或修改 → 同步；官网**清空** → 保留本地（`save_to_db` 空值守卫）；
+  ③ **标题以本地 PDF 为准**：库内已有标题永不被官网覆盖（仅空时写入），改版标题同属换版；
+  ④ **音频**：官网有、本地无 → 下载（+ 响度归一化 + 时长入库）；官网无、本地有 → 保留（`_site_removed` /
+  `_backfill_paths_to_db` 会合并保留本地留档版本，**不得**被探测清单覆盖抹掉）。
+- **配套机制**：`api_cache` 有 TTL（`API_CACHE_MAX_AGE_HOURS` 默认 24h）；`python -m crawler_core.probe
+  --recheck-unavailable` 复检被摘出的资源（官网会轮换哈希 URL，旧 `_url` 404 / 新 URL 200）；
+  `python -m crawler_core.verify --rebuild-map` 从 DB 重建 `url_map.txt`（目录改名后必跑）；
+  `--step check` 会报「url_map 有但磁盘无」；`youtube_urls` / `tags` 已落独立列
+  （`db.backfill_meta_columns()` 可从 api_raw 离线回填）；官网标题里的 Kangxi 部首等兼容汉字入
+  库前折叠（`api_client.fold_compat_ideographs`）；probe 预检限流已加不等待重试（3 次 / 退避 2.0 / 6 线程）。
 - **数据落点唯一**：`data/tjc_hymn.db` + `data/Hymn_Downloads/`，由 `hymn_crawler/crawler_core/config.py`
   的 `PATH_BASE` / `SAVE_ROOT` / `DB_PATH` 单源提供；库内路径 `Hymn_Downloads/<目录>/<文件>`、
   **`/` 分隔**（`naming.db_rel_path`）。**禁止**在 `hymn_crawler/` 下再建 DB 或 `Hymn_Downloads/`。

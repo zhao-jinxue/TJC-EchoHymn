@@ -20,6 +20,7 @@ import json
 import os
 import re
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
@@ -30,6 +31,7 @@ from .config import (
     API_BACKOFF,
     API_CACHE,
     API_CACHE_DIR,
+    API_CACHE_MAX_AGE_HOURS,
     API_CATEGORY_URL,
     API_HYMN_URL,
     API_LIST_URL,
@@ -52,6 +54,13 @@ UNAVAILABLE_SITE_REMOVED = "site_removed"  # 官网已下架但本地留档（�
 
 # 分页本地缓存文件名（page_01.json …）
 CACHE_FILE_FMT = "page_{:02d}.json"
+# 缓存元信息（抓取时间）：用于 TTL 判定；老缓存没有该文件时退回 page_01.json 的 mtime
+CACHE_META_FILE = "_meta.json"
+
+# 兼容汉字区（Kangxi 部首 U+2E80–2FDF / CJK 兼容表意 U+F900–FAFF）：官网个别标题混用
+# 例：2026-11 #383 标题「決⼼跟隨耶穌」里的「⼼」是 U+2F3C（部首），不是「心」U+5FC3 →
+# 入库后显示/搜索异常、目录名 sanitize 还会把它当非法字符删掉。逐字符 NFKC 折叠即可还原。
+_COMPAT_RANGES = ((0x2E80, 0x2FDF), (0xF900, 0xFAFF))
 
 
 # ================= 异常 =================
@@ -134,8 +143,52 @@ def cache_path(page):
     return os.path.join(API_CACHE_DIR, CACHE_FILE_FMT.format(int(page)))
 
 
+def cache_meta_path():
+    """缓存元信息文件路径（记录最近一次抓取时间）"""
+    return os.path.join(API_CACHE_DIR, CACHE_META_FILE)
+
+
+def cache_age_hours():
+    """缓存年龄（小时）；无缓存返回 None
+
+    优先读 `_meta.json` 的 fetched_at（epoch 秒），缺失时退回 `page_01.json` 的 mtime。
+    """
+    meta = cache_meta_path()
+    if os.path.isfile(meta):
+        try:
+            with open(meta, "r", encoding="utf-8") as f:
+                ts = float((json.load(f) or {}).get("fetched_at") or 0)
+            if ts > 0:
+                return max(0.0, (time.time() - ts) / 3600.0)
+        except (OSError, ValueError, TypeError):
+            pass
+    first = cache_path(1)
+    if os.path.isfile(first):
+        return max(0.0, (time.time() - os.path.getmtime(first)) / 3600.0)
+    return None
+
+
+_stale_warned = False
+
+
+def cache_fresh():
+    """缓存是否仍在有效期内（`API_CACHE_MAX_AGE_HOURS`；0/负数 = 永不过期）"""
+    global _stale_warned
+    age = cache_age_hours()
+    if age is None:
+        return False
+    if API_CACHE_MAX_AGE_HOURS and API_CACHE_MAX_AGE_HOURS > 0 and age > API_CACHE_MAX_AGE_HOURS:
+        if not _stale_warned:
+            _stale_warned = True
+            print(f"⚠️ api_cache 已过期（{age:.1f} h > {API_CACHE_MAX_AGE_HOURS} h）→ 忽略缓存，重新抓取官网")
+        return False
+    return True
+
+
 def cache_get(page):
-    """读取缓存页；不存在/损坏返回 None（损坏时静默重建，不抛异常）"""
+    """读取缓存页；不存在/损坏/**已过期**返回 None（损坏时静默重建，不抛异常）"""
+    if not cache_fresh():
+        return None
     path = cache_path(page)
     if not os.path.exists(path):
         return None
@@ -147,10 +200,17 @@ def cache_get(page):
 
 
 def cache_put(page, payload):
-    """写入缓存页（覆盖）"""
+    """写入缓存页（覆盖）并刷新抓取时间"""
     os.makedirs(API_CACHE_DIR, exist_ok=True)
     with open(cache_path(page), "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+    try:
+        with open(cache_meta_path(), "w", encoding="utf-8") as f:
+            json.dump({"fetched_at": time.time(),
+                       "fetched_at_iso": time.strftime("%Y-%m-%d %H:%M:%S")},
+                      f, ensure_ascii=False, indent=2)
+    except OSError:
+        pass
 
 
 def cache_pages():
@@ -166,7 +226,7 @@ def cache_pages():
 
 
 def cache_clear():
-    """清空缓存目录中的分页文件，返回删除数量"""
+    """清空缓存目录中的分页文件（含元信息），返回删除数量"""
     removed = 0
     for page in cache_pages():
         try:
@@ -174,6 +234,11 @@ def cache_clear():
             removed += 1
         except OSError:
             pass
+    try:
+        if os.path.isfile(cache_meta_path()):
+            os.remove(cache_meta_path())
+    except OSError:
+        pass
     return removed
 
 
@@ -295,11 +360,30 @@ def fetch_category(cid):
 
 # ================= 字段映射（纯函数） =================
 
-def normalize_text(text):
-    """统一换行（\\r\\n → \\n）并去除首尾空白"""
+def fold_compat_ideographs(text):
+    """兼容汉字折叠：Kangxi 部首 / CJK 兼容表意 → 等价标准汉字（2026-12-27 新增）
+
+    只对 `U+2E80–2FDF` / `U+F900–FAFF` 逐字符做 NFKC（**不动**全角标点、繁简、其它字符）。
+    实测来源：官网 #383 标题「決⼼跟隨耶穌」的「⼼」= U+2F3C（Kangxi radical），
+    不折叠会让标题无法检索、`naming.sanitize` 还会把它从目录名里删掉。
+    """
     if not text:
         return ""
-    return str(text).replace("\r\n", "\n").replace("\r", "\n").strip()
+    out = []
+    for ch in str(text):
+        code = ord(ch)
+        if any(lo <= code <= hi for lo, hi in _COMPAT_RANGES):
+            ch = unicodedata.normalize("NFKC", ch)
+        out.append(ch)
+    return "".join(out)
+
+
+def normalize_text(text):
+    """统一换行（\\r\\n → \\n）+ 兼容汉字折叠 + 去首尾空白"""
+    if not text:
+        return ""
+    fixed = fold_compat_ideographs(text)
+    return fixed.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
 def to_lyrics(rec):
@@ -321,9 +405,9 @@ def _join_names(items):
         for it in items:
             name = ""
             if isinstance(it, dict):
-                name = (it.get("name") or "").strip()
+                name = fold_compat_ideographs(it.get("name") or "").strip()
             elif isinstance(it, str):
-                name = it.strip()
+                name = fold_compat_ideographs(it).strip()
             if name:
                 names.append(name)
     return "、".join(names) if names else "Unknown"
@@ -359,7 +443,7 @@ def to_source_info(rec):
         if not ln and out and not out[-1]:
             continue  # 连续空行折叠为一行
         out.append(ln)
-    return "\n".join(out).strip()
+    return fold_compat_ideographs("\n".join(out).strip())
 
 
 def to_metadata(rec):
@@ -369,7 +453,7 @@ def to_metadata(rec):
     youtube = rec.get("youtube_urls") or []
     return {
         "hymn_number": _text(rec.get("no")).strip(),
-        "title": _text(rec.get("name")).strip(),
+        "title": fold_compat_ideographs(_text(rec.get("name"))).strip(),
         "lyricist": _join_names(rec.get("lyricists")),
         "composer": _join_names(rec.get("composers")),
         "category_id": cat.get("id") if isinstance(cat, dict) else None,
@@ -395,14 +479,15 @@ def to_song(rec, seq):
     return {
         "seq_num": f"{int(seq):03d}",
         "hymn_number": no,
-        "title": _text(rec.get("name")).strip(),
+        "title": fold_compat_ideographs(_text(rec.get("name"))).strip(),
         "url": f"{BASE_URL}/hymn/{no}",
     }
 
 
 def to_dirname(seq, rec):
-    """目录名（委托 naming：`{seq:03d}_{sanitize(no + name)}`）"""
-    return naming.to_dirname(seq, _text(rec.get("no")), _text(rec.get("name")))
+    """目录名（委托 naming：`{seq:03d}_{sanitize(no + name)}`；兼容汉字先折叠）"""
+    return naming.to_dirname(seq, _text(rec.get("no")),
+                             fold_compat_ideographs(_text(rec.get("name"))))
 
 
 def validate_record(rec):
@@ -618,7 +703,7 @@ def to_db_record(rec):
     verses = list(verses[:10])
     return {
         "hymn_number": no,
-        "title": _text(rec.get("name")).strip() or "Unknown",
+        "title": fold_compat_ideographs(_text(rec.get("name"))).strip() or "Unknown",
         "lyricist": _join_names(rec.get("lyricists")),
         "composer": _join_names(rec.get("composers")),
         "source_info": to_source_info(rec),
@@ -628,6 +713,13 @@ def to_db_record(rec):
         "staff_img_path": "",
         "numbered_img_path": "",
         "audio_versions": {},
+        # 结构化元信息（2026-12-27 新增列：此前只躺在 api_raw 里）
+        "youtube_urls": json.dumps(
+            [y.get("url") for y in (rec.get("youtube_urls") or [])
+             if isinstance(y, dict) and y.get("url")], ensure_ascii=False),
+        "tags": json.dumps(
+            [t.get("name") for t in (rec.get("tags") or [])
+             if isinstance(t, dict) and t.get("name")], ensure_ascii=False),
         "api_raw": api_raw_json(rec),
     }
 

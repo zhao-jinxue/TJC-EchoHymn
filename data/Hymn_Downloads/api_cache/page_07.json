@@ -292,11 +292,11 @@
         {
           "id": 986,
           "song_id": 63,
-          "file": "uploads/hymn/audio/0dcc19451da297d5a15105d3e7eea85d.m4a",
+          "file": "uploads/hymn/audio/cb1c39a5db3e2c1b4846f883a1ec06b9.mp3",
           "audio_category_id": 4,
           "created_at": "2024-09-04T06:39:47.000000Z",
-          "updated_at": "2024-09-04T06:39:47.000000Z",
-          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0dcc19451da297d5a15105d3e7eea85d.m4a",
+          "updated_at": "2026-10-08T01:38:44.000000Z",
+          "file_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/cb1c39a5db3e2c1b4846f883a1ec06b9.mp3",
           "audio_category": {
             "id": 4,
             "name": "人聲",

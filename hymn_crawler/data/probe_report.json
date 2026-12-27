@@ -21,8 +21,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -47,8 +47,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -73,8 +73,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -99,8 +99,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -125,8 +125,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -207,8 +207,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -289,8 +289,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -315,8 +315,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -336,13 +336,43 @@
         "filename": "997aa165d8e6bac46ba6963f6d06077a.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/35c71450e0c726cb4b6950fa94ac17cd.mp3",
+        "filename": "35c71450e0c726cb4b6950fa94ac17cd.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6cd3ef54825a8fa22c5bdaab371322b4.mp3",
+        "filename": "6cd3ef54825a8fa22c5bdaab371322b4.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6cd49def84e6ef8843a0331b10ae401a.mp3",
+        "filename": "6cd49def84e6ef8843a0331b10ae401a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/97985ac1626a1500aa8c89153338ca23.mp3",
+        "filename": "97985ac1626a1500aa8c89153338ca23.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/bd746742d8f153d4f732ff669006ae82.mp3",
+        "filename": "bd746742d8f153d4f732ff669006ae82.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -360,6 +390,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/a87dc9eac4df97795650accf64775bd1.mp3",
         "filename": "a87dc9eac4df97795650accf64775bd1.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f3a5eb2ae3134fe3bef22c97ab8d8d55.mp3",
+        "filename": "f3a5eb2ae3134fe3bef22c97ab8d8d55.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/91198aa4aae633b2c1cb2784270ece71.mp3",
+        "filename": "91198aa4aae633b2c1cb2784270ece71.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4b0c6f9896e45789ba1be97c12bb341d.mp3",
+        "filename": "4b0c6f9896e45789ba1be97c12bb341d.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/556bfcf22053066ee5f83fd83c7f7811.mp3",
+        "filename": "556bfcf22053066ee5f83fd83c7f7811.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2e236e3c21eef4c957e4cd9f779e74d9.mp3",
+        "filename": "2e236e3c21eef4c957e4cd9f779e74d9.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -419,8 +479,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -466,6 +526,36 @@
         "filename": "53e94ae688e1105d028f1e0050659208.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/dd7f365737489c330b3e843fc2910fca.mp3",
+        "filename": "dd7f365737489c330b3e843fc2910fca.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0330bbb7024e4fb20ee5a05c64ec4f32.mp3",
+        "filename": "0330bbb7024e4fb20ee5a05c64ec4f32.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c6ce52e5516608ccc9bd0f93dee40f14.mp3",
+        "filename": "c6ce52e5516608ccc9bd0f93dee40f14.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0afd88d38c2e2dc0daded80e6d9b0fa1.mp3",
+        "filename": "0afd88d38c2e2dc0daded80e6d9b0fa1.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/a61b9827969d4b0e70b0b1fea0e4cfc3.mp3",
+        "filename": "a61b9827969d4b0e70b0b1fea0e4cfc3.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -492,13 +582,43 @@
         "filename": "3770b3976a9b6da40830a53f2e4295b7.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0ef03e7c9351725ecb4b496d392099e6.mp3",
+        "filename": "0ef03e7c9351725ecb4b496d392099e6.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8bb21cea49bbaabd5151c6371cd79588.mp3",
+        "filename": "8bb21cea49bbaabd5151c6371cd79588.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/a34e7959e382336b361b2fc476694cae.mp3",
+        "filename": "a34e7959e382336b361b2fc476694cae.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/67da002c865a8c88ba98f4aeafcc7623.mp3",
+        "filename": "67da002c865a8c88ba98f4aeafcc7623.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/330f8609611a497ed3caab7857d09eb5.mp3",
+        "filename": "330f8609611a497ed3caab7857d09eb5.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -529,8 +649,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -548,6 +668,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/78834bcc96ebcab0d44ff2c00a8465fd.mp3",
         "filename": "78834bcc96ebcab0d44ff2c00a8465fd.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/58ee4670357129242c223c8774b4dc81.mp3",
+        "filename": "58ee4670357129242c223c8774b4dc81.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/aa24a8b45edfc7d011dd06eb9ef01423.mp3",
+        "filename": "aa24a8b45edfc7d011dd06eb9ef01423.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/aaa7f214c2522b02bec310bfa9c2f4a6.mp3",
+        "filename": "aaa7f214c2522b02bec310bfa9c2f4a6.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0c52652387385cfca8b124561d5ee0e8.mp3",
+        "filename": "0c52652387385cfca8b124561d5ee0e8.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/7f960b4c84507d7ef1c17969a81cc623.mp3",
+        "filename": "7f960b4c84507d7ef1c17969a81cc623.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -613,8 +763,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -639,8 +789,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -779,8 +929,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -837,8 +987,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -889,8 +1039,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -953,8 +1103,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1083,8 +1233,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -1109,8 +1259,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1187,8 +1337,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -1239,8 +1389,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1265,8 +1415,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1323,8 +1473,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1465,8 +1615,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1491,8 +1641,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1517,8 +1667,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -1595,8 +1745,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -1673,8 +1823,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1699,8 +1849,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -1751,8 +1901,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1768,31 +1918,17 @@
         "_http_status": 200
       },
       "人聲版": {
-        "url": null,
-        "filename": "0dcc19451da297d5a15105d3e7eea85d.m4a",
-        "ext": "m4a",
-        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0dcc19451da297d5a15105d3e7eea85d.m4a",
-        "_http_status": 404,
-        "_error": "HTTP 404",
-        "_unavailable": "http_4xx"
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/cb1c39a5db3e2c1b4846f883a1ec06b9.mp3",
+        "filename": "cb1c39a5db3e2c1b4846f883a1ec06b9.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
-    },
-    "_unavailable": {
-      "人聲版": {
-        "url": null,
-        "filename": "0dcc19451da297d5a15105d3e7eea85d.m4a",
-        "ext": "m4a",
-        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0dcc19451da297d5a15105d3e7eea85d.m4a",
-        "_http_status": 404,
-        "_error": "HTTP 404",
-        "_unavailable": "http_4xx"
-      }
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1843,8 +1979,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1869,8 +2005,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1895,8 +2031,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1921,8 +2057,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -1999,8 +2135,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2051,8 +2187,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2077,8 +2213,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2181,8 +2317,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2259,8 +2395,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2317,8 +2453,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2421,8 +2557,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2447,8 +2583,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2655,8 +2791,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2806,13 +2942,43 @@
         "filename": "818d1d71a18801995c0a36b17da0bc63.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c286bdccd95cfa3e323fe00b73f489e1.mp3",
+        "filename": "c286bdccd95cfa3e323fe00b73f489e1.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c10ccc70d8566f263722cae9ca4f009d.mp3",
+        "filename": "c10ccc70d8566f263722cae9ca4f009d.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/431b6575a44494f0f6c9498818aaefa1.mp3",
+        "filename": "431b6575a44494f0f6c9498818aaefa1.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/beca969f271caf769b923d00b89d849c.mp3",
+        "filename": "beca969f271caf769b923d00b89d849c.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/5563cb813c9ab4ac441621983edd9ea9.mp3",
+        "filename": "5563cb813c9ab4ac441621983edd9ea9.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2832,13 +2998,43 @@
         "filename": "3273ec25f9636b96cf49ad8ff8232ee1.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0096774ffbe351c1d148c558a2c44036.mp3",
+        "filename": "0096774ffbe351c1d148c558a2c44036.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/163e7ce8bdf551813a2afc6d4cf13d9a.mp3",
+        "filename": "163e7ce8bdf551813a2afc6d4cf13d9a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/1e95ab56446f8cfbb4386d760f28cb7e.mp3",
+        "filename": "1e95ab56446f8cfbb4386d760f28cb7e.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/9df793e8d792ec373291921fcbfc0da5.mp3",
+        "filename": "9df793e8d792ec373291921fcbfc0da5.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/984606dd3c220caeb0d8e3e6f8eeb22e.mp3",
+        "filename": "984606dd3c220caeb0d8e3e6f8eeb22e.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -2857,8 +3053,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2876,6 +3072,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6429182b0d569e86b4afc03f7c5881ca.mp3",
         "filename": "6429182b0d569e86b4afc03f7c5881ca.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ea0097bf15ee8fcca47df44843da7526.mp3",
+        "filename": "ea0097bf15ee8fcca47df44843da7526.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4b218485401fca9a8f0637ea75ba0661.mp3",
+        "filename": "4b218485401fca9a8f0637ea75ba0661.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0aaf2b3118b44741fa0486ea2fad8521.mp3",
+        "filename": "0aaf2b3118b44741fa0486ea2fad8521.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/7059eb1c40bdebcdb759bb660c1b0281.mp3",
+        "filename": "7059eb1c40bdebcdb759bb660c1b0281.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c20cce8f4f495962ff2956989799d3c1.mp3",
+        "filename": "c20cce8f4f495962ff2956989799d3c1.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -2930,13 +3156,43 @@
         "filename": "61dec567c2d6f85564ec48708c52adc5.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/d3f1cc8761e00ead1dab956ece730736.mp3",
+        "filename": "d3f1cc8761e00ead1dab956ece730736.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/fc00dd6e306b6ca27fbd03e39fcc262b.mp3",
+        "filename": "fc00dd6e306b6ca27fbd03e39fcc262b.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0a9d493e313382c567ae46f72fd44923.mp3",
+        "filename": "0a9d493e313382c567ae46f72fd44923.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/287e35c69d70d34ed3dabf136189df69.mp3",
+        "filename": "287e35c69d70d34ed3dabf136189df69.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/69af25f721820c611927c2204a4412db.mp3",
+        "filename": "69af25f721820c611927c2204a4412db.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -2976,6 +3232,36 @@
         "filename": "8eaf0fe65e7c008283bd97ba32d7a805.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8629a2cd237652ba0f1f7ee21a17c9b5.mp3",
+        "filename": "8629a2cd237652ba0f1f7ee21a17c9b5.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/38481ac2cadad224ed0a0c442292f7b9.mp3",
+        "filename": "38481ac2cadad224ed0a0c442292f7b9.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/94abe6f0c3f89e08948b34b007d2e259.mp3",
+        "filename": "94abe6f0c3f89e08948b34b007d2e259.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ff3107fc53d857057dc319af3a03d67a.mp3",
+        "filename": "ff3107fc53d857057dc319af3a03d67a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4f0a8a51fc566842f21325283719c61b.mp3",
+        "filename": "4f0a8a51fc566842f21325283719c61b.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -3007,8 +3293,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3028,13 +3314,43 @@
         "filename": "4352799b7692267a9927917b08bc2e50.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6be3f35a7036d2ccb866a722707f7dba.mp3",
+        "filename": "6be3f35a7036d2ccb866a722707f7dba.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/a01ba470f0dabe08518c1d9d8d73f121.mp3",
+        "filename": "a01ba470f0dabe08518c1d9d8d73f121.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/1b6706ae1220d238729a4107aa843971.mp3",
+        "filename": "1b6706ae1220d238729a4107aa843971.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8dd6e2ac644cc43fd737313fd48c1c0f.mp3",
+        "filename": "8dd6e2ac644cc43fd737313fd48c1c0f.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8afdfc23c59e6c6e4b7f82fbfd6daabf.mp3",
+        "filename": "8afdfc23c59e6c6e4b7f82fbfd6daabf.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3080,6 +3396,36 @@
         "filename": "d4d59bf8007d84adceae5548320566a7.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/27abb4b03df3427c7349039f1cf6db97.mp3",
+        "filename": "27abb4b03df3427c7349039f1cf6db97.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/bb2acec9de2ab9b07cb0959a4eff40ba.mp3",
+        "filename": "bb2acec9de2ab9b07cb0959a4eff40ba.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/86835725fd95f518475d448e4b98e992.mp3",
+        "filename": "86835725fd95f518475d448e4b98e992.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/9affc44fd7a228fd1f8c08b5d31cc95c.mp3",
+        "filename": "9affc44fd7a228fd1f8c08b5d31cc95c.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4a933806bba483ea347c331f6874dd32.mp3",
+        "filename": "4a933806bba483ea347c331f6874dd32.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -3111,8 +3457,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3137,8 +3483,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3163,8 +3509,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3241,8 +3587,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3267,8 +3613,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3293,8 +3639,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3345,8 +3691,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3397,8 +3743,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3423,8 +3769,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3449,8 +3795,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3475,8 +3821,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3501,8 +3847,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3527,8 +3873,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3579,8 +3925,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3761,8 +4107,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -3839,8 +4185,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3891,8 +4237,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3917,8 +4263,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -3995,8 +4341,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4021,8 +4367,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4068,6 +4414,36 @@
         "filename": "3808564de66958043983f39534f3b0ab.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/bc8dc71f82e1dc96be22e5e3af73dbc8.mp3",
+        "filename": "bc8dc71f82e1dc96be22e5e3af73dbc8.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/dc1bc037564817a70d80446cf28e558d.mp3",
+        "filename": "dc1bc037564817a70d80446cf28e558d.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e81439ac7e884ccc00926e84a2faf568.mp3",
+        "filename": "e81439ac7e884ccc00926e84a2faf568.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8ecba30ae5c44fc0ec00b65798816d80.mp3",
+        "filename": "8ecba30ae5c44fc0ec00b65798816d80.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ef1193940e2c9d74f0b7e944902924ba.mp3",
+        "filename": "ef1193940e2c9d74f0b7e944902924ba.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -4092,6 +4468,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/91bf5e7e04c1c86ed3b947d25352ec7f.mp3",
         "filename": "91bf5e7e04c1c86ed3b947d25352ec7f.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/3ceb8a307cc127a12b66fccd27db14e3.mp3",
+        "filename": "3ceb8a307cc127a12b66fccd27db14e3.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c8a01bb654c179138a2574c1bb0b5183.mp3",
+        "filename": "c8a01bb654c179138a2574c1bb0b5183.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/975a3948bcc63225e86e57132c3e3337.mp3",
+        "filename": "975a3948bcc63225e86e57132c3e3337.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0c27c215ce07cf12c3f87dcf2981e2f7.mp3",
+        "filename": "0c27c215ce07cf12c3f87dcf2981e2f7.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/b72be3a9617886f9430a89f47c41d588.mp3",
+        "filename": "b72be3a9617886f9430a89f47c41d588.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -4125,8 +4531,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4144,6 +4550,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/a6589aba7e515f19ada0c1a5e1b9f8da.mp3",
         "filename": "a6589aba7e515f19ada0c1a5e1b9f8da.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/546cacc987bb7612f3a6ae39816112a8.mp3",
+        "filename": "546cacc987bb7612f3a6ae39816112a8.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/007cf4a18dc56c3789c110bf98784ea9.mp3",
+        "filename": "007cf4a18dc56c3789c110bf98784ea9.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/492b2bfc24a7824b57cf8401f9e04580.mp3",
+        "filename": "492b2bfc24a7824b57cf8401f9e04580.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/3eb3d4e1ea15fd9dbe00fd85961e8f35.mp3",
+        "filename": "3eb3d4e1ea15fd9dbe00fd85961e8f35.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e0659852c41e86125688a9cbbcece381.mp3",
+        "filename": "e0659852c41e86125688a9cbbcece381.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -4172,6 +4608,36 @@
         "filename": "08378eef805d803449122b78cb0974b0.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/cbda49e970138bb4ff2aa64cf5df7c81.mp3",
+        "filename": "cbda49e970138bb4ff2aa64cf5df7c81.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f90d00e9053cc0baa05c9eee4226808d.mp3",
+        "filename": "f90d00e9053cc0baa05c9eee4226808d.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e80ba2a465c0857d92e0fa833685bbd9.mp3",
+        "filename": "e80ba2a465c0857d92e0fa833685bbd9.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/226c9cb6f401cce2724f1be2a67de98a.mp3",
+        "filename": "226c9cb6f401cce2724f1be2a67de98a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/fdcabd89960ad5f1f2a9e66e0a9e33ff.mp3",
+        "filename": "fdcabd89960ad5f1f2a9e66e0a9e33ff.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -4196,6 +4662,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/67361d9adc69e59b6c26b91302d8ffdd.mp3",
         "filename": "67361d9adc69e59b6c26b91302d8ffdd.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f9950ee0a803ef820bfad5b3b181e776.mp3",
+        "filename": "f9950ee0a803ef820bfad5b3b181e776.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/1f4d75876a47ab82befe266a1fb16c08.mp3",
+        "filename": "1f4d75876a47ab82befe266a1fb16c08.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/cbf478b21066bc6f86edddcef6f60d56.mp3",
+        "filename": "cbf478b21066bc6f86edddcef6f60d56.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/435a4a4c0411f07feb7ab9f168e72893.mp3",
+        "filename": "435a4a4c0411f07feb7ab9f168e72893.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/3297f32de82f5e2175676e71b6b8afd9.mp3",
+        "filename": "3297f32de82f5e2175676e71b6b8afd9.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -4229,8 +4725,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4255,8 +4751,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4274,6 +4770,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4df60f10e707ab18f9c4a4cbf78806f3.mp3",
         "filename": "4df60f10e707ab18f9c4a4cbf78806f3.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/daabee1a51ccc9de3f6d276d68e2d5ec.mp3",
+        "filename": "daabee1a51ccc9de3f6d276d68e2d5ec.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6e31ea9fb9c12b4cbf4c8af591ad8ded.mp3",
+        "filename": "6e31ea9fb9c12b4cbf4c8af591ad8ded.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f4414bcda95b33e6ff45447c4e76f649.mp3",
+        "filename": "f4414bcda95b33e6ff45447c4e76f649.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6d91106c68cfe630300bcd40d18b5449.mp3",
+        "filename": "6d91106c68cfe630300bcd40d18b5449.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c3d140c0d744789dceb373cb0cd0af85.mp3",
+        "filename": "c3d140c0d744789dceb373cb0cd0af85.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -4302,13 +4828,43 @@
         "filename": "767fcdf25c78fa2da87e522385a1c942.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/bd3c4eddecae4edd4903aedfa46de7de.mp3",
+        "filename": "bd3c4eddecae4edd4903aedfa46de7de.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f402815b2e1f682cd912372c0482f61c.mp3",
+        "filename": "f402815b2e1f682cd912372c0482f61c.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/d6e1319c9148bd5a8fb5ebfc6adafd99.mp3",
+        "filename": "d6e1319c9148bd5a8fb5ebfc6adafd99.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2ece7407c719e55eb965ba1acf3faa9f.mp3",
+        "filename": "2ece7407c719e55eb965ba1acf3faa9f.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/c4c3f5acb66e68f18574b3c2d3481dc7.mp3",
+        "filename": "c4c3f5acb66e68f18574b3c2d3481dc7.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4326,6 +4882,36 @@
       "人聲版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e4a82c732077c63b331b346501fd66ec.mp3",
         "filename": "e4a82c732077c63b331b346501fd66ec.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/aaa8a112a3e1130577da111e2696aeaf.mp3",
+        "filename": "aaa8a112a3e1130577da111e2696aeaf.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/521e8a09476d766c229e2ff209d0233a.mp3",
+        "filename": "521e8a09476d766c229e2ff209d0233a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/9f23434dbbccf58c515e4ed8f537125a.mp3",
+        "filename": "9f23434dbbccf58c515e4ed8f537125a.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f2fc20ec22dffac99a23ea44386b373c.mp3",
+        "filename": "f2fc20ec22dffac99a23ea44386b373c.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2a5e1f72e225aad345b0bf97873b8b65.mp3",
+        "filename": "2a5e1f72e225aad345b0bf97873b8b65.mp3",
         "ext": "mp3",
         "_http_status": 200
       }
@@ -4354,6 +4940,36 @@
         "filename": "86d5eca5817fdf332c6c1c78448b5697.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/fb4e830ed5f04645b38130e5a5661f04.mp3",
+        "filename": "fb4e830ed5f04645b38130e5a5661f04.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/7bd14a4204c995313e34790c5edbcf8d.mp3",
+        "filename": "7bd14a4204c995313e34790c5edbcf8d.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f60dd3233b26bbe2e9204474e9be5404.mp3",
+        "filename": "f60dd3233b26bbe2e9204474e9be5404.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ef96a8b88beff00ca5bbbc0ddcd4eba7.mp3",
+        "filename": "ef96a8b88beff00ca5bbbc0ddcd4eba7.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/6492f56a3e9cb02fe43fb4b6093826df.mp3",
+        "filename": "6492f56a3e9cb02fe43fb4b6093826df.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
@@ -4380,13 +4996,43 @@
         "filename": "a3330bb9d95f569e9dec398c95c83831.mp3",
         "ext": "mp3",
         "_http_status": 200
+      },
+      "四部合唱版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f44b38983478b24b1bef40a197ed052f.mp3",
+        "filename": "f44b38983478b24b1bef40a197ed052f.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-1部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/ae75f8953d01c4db4976ad8f0c70cc05.mp3",
+        "filename": "ae75f8953d01c4db4976ad8f0c70cc05.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-2部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f3861b61d23df88113a4a44e1f0251e7.mp3",
+        "filename": "f3861b61d23df88113a4a44e1f0251e7.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-3部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/4767220309ba408cc0f7e87670d761c3.mp3",
+        "filename": "4767220309ba408cc0f7e87670d761c3.mp3",
+        "ext": "mp3",
+        "_http_status": 200
+      },
+      "四部合唱-4部版": {
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/0fc3584110648559bb9949e34f2ff8d4.mp3",
+        "filename": "0fc3584110648559bb9949e34f2ff8d4.mp3",
+        "ext": "mp3",
+        "_http_status": 200
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4437,8 +5083,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4489,8 +5135,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4645,8 +5291,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4671,8 +5317,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4749,8 +5395,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -4827,8 +5473,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4891,8 +5537,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4917,8 +5563,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4943,8 +5589,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -4969,8 +5615,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5021,8 +5667,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5047,8 +5693,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5125,8 +5771,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5151,8 +5797,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5281,8 +5927,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5307,15 +5953,15 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
     "hymn_number": "196",
     "title": "榮美福地",
     "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/196.pdf",
-    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/196.pdf",
+    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/7e86b9321f38b90dc79cbf251a1c3431.pdf",
     "audio_versions": {
       "鋼琴版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/8ca7f1e23880d48f217078357b50a19a.m4a",
@@ -5333,8 +5979,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5359,8 +6005,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5385,8 +6031,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5515,8 +6161,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5671,8 +6317,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5697,8 +6343,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5831,8 +6477,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5883,8 +6529,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5909,8 +6555,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -5935,8 +6581,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -5961,8 +6607,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6039,8 +6685,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6065,8 +6711,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6121,8 +6767,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6147,8 +6793,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6333,8 +6979,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6359,8 +7005,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6385,8 +7031,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6467,8 +7113,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6523,8 +7169,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6575,8 +7221,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6601,8 +7247,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6679,8 +7325,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6735,8 +7381,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6791,8 +7437,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -6817,8 +7463,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6869,8 +7515,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6895,8 +7541,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -6923,8 +7569,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     },
     "_unavailable": {
       "鋼琴版": {
@@ -7063,8 +7709,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7153,8 +7799,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7231,8 +7877,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7283,8 +7929,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7413,8 +8059,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7559,8 +8205,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7611,8 +8257,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7727,8 +8373,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -7839,8 +8485,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -7891,8 +8537,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7917,8 +8563,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7943,8 +8589,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -7995,8 +8641,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8021,8 +8667,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8047,8 +8693,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8073,8 +8719,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8099,8 +8745,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8229,8 +8875,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8255,8 +8901,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8385,8 +9031,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8463,8 +9109,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8489,8 +9135,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8541,8 +9187,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8568,8 +9214,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8594,8 +9240,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8648,8 +9294,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     },
     "_unavailable": {
       "人聲版": {
@@ -8710,8 +9356,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -8762,8 +9408,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8918,8 +9564,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -8944,34 +9590,47 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
     "hymn_number": "320",
     "title": "天使歌唱",
-    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/320.pdf",
-    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/320.pdf",
+    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/3dd38978c02581e9726bf65972ef4a59.pdf",
+    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/59d2969f93b16ebe3222b9b0a44632fc.pdf",
     "audio_versions": {
       "鋼琴版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/589f6703600d83dc1178fc140a4a33ff.m4a",
-        "filename": "589f6703600d83dc1178fc140a4a33ff.m4a",
-        "ext": "m4a",
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/f8f77df7b0a99c2928f5ff7af2bd0050.mp3",
+        "filename": "f8f77df7b0a99c2928f5ff7af2bd0050.mp3",
+        "ext": "mp3",
         "_http_status": 200
       },
       "人聲版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e5340dbff8d9a72c2114b10cad6af51a.mp3",
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e5340dbff8d9a72c2114b10cad6af51a.mp3",
         "filename": "e5340dbff8d9a72c2114b10cad6af51a.mp3",
         "ext": "mp3",
-        "_http_status": 200
+        "_http_status": null,
+        "_site_removed": true
       }
     },
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
+    },
+    "_unavailable": {
+      "人聲版": {
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/e5340dbff8d9a72c2114b10cad6af51a.mp3",
+        "filename": "e5340dbff8d9a72c2114b10cad6af51a.mp3",
+        "ext": "mp3",
+        "_http_status": null,
+        "_site_removed": true,
+        "_unavailable": "site_removed"
+      }
     }
   },
   {
@@ -8996,8 +9655,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9022,8 +9681,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9048,8 +9707,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9074,8 +9733,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9286,8 +9945,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9312,8 +9971,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9338,8 +9997,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9390,8 +10049,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9416,8 +10075,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9468,8 +10127,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9628,8 +10287,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9654,8 +10313,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9680,8 +10339,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9706,8 +10365,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9758,15 +10417,15 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
     "hymn_number": "349",
     "title": "奇妙的耶穌",
     "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/9dbae31126d2b58944064c48a7c71f34.pdf",
-    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/c46393301f6b544e0bdf62f820f59d78.pdf",
+    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/70e086e20f01e8066c9b1d75be1ddd26.pdf",
     "audio_versions": {
       "鋼琴版": {
         "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/af2877e3c0adcf638e75b00776fb6ece.mp3",
@@ -9775,8 +10434,8 @@
         "_http_status": 200
       }
     },
-    "download_status": "completed",
-    "integrity_status": "passed",
+    "download_status": "partial(2/3)",
+    "integrity_status": "failed",
     "_pdf_status": {
       "staff": 200,
       "numbered": 200
@@ -9886,8 +10545,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -9912,8 +10571,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -9964,8 +10623,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10016,8 +10675,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10172,8 +10831,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10198,8 +10857,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10276,8 +10935,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -10328,8 +10987,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -10380,8 +11039,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10484,8 +11143,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10562,8 +11221,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10672,28 +11331,41 @@
   },
   {
     "hymn_number": "383",
-    "title": "將有一天",
-    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/383.pdf",
-    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/383.pdf",
+    "title": "決⼼跟隨耶穌",
+    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/7c5b2bf80838148fe7195cce99f1b6aa.pdf",
+    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/327244b275dde3521c2cd80a59730d80.pdf",
     "audio_versions": {
       "鋼琴版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/45e6846ef605f5e71a4577ebaf946c22.m4a",
-        "filename": "45e6846ef605f5e71a4577ebaf946c22.m4a",
-        "ext": "m4a",
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/97253e0a7ec4bc85768ebdb8632b9acb.mp3",
+        "filename": "97253e0a7ec4bc85768ebdb8632b9acb.mp3",
+        "ext": "mp3",
         "_http_status": 200
       },
       "人聲版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2303957174a47e236262202de43446d2.mp3",
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2303957174a47e236262202de43446d2.mp3",
         "filename": "2303957174a47e236262202de43446d2.mp3",
         "ext": "mp3",
-        "_http_status": 200
+        "_http_status": null,
+        "_site_removed": true
       }
     },
-    "download_status": "completed",
-    "integrity_status": "passed",
+    "download_status": "partial(2/3)",
+    "integrity_status": "failed",
     "_pdf_status": {
       "numbered": 200,
       "staff": 200
+    },
+    "_unavailable": {
+      "人聲版": {
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/2303957174a47e236262202de43446d2.mp3",
+        "filename": "2303957174a47e236262202de43446d2.mp3",
+        "ext": "mp3",
+        "_http_status": null,
+        "_site_removed": true,
+        "_unavailable": "site_removed"
+      }
     }
   },
   {
@@ -10718,8 +11390,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10774,8 +11446,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -10802,8 +11474,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     },
     "_unavailable": {
       "人聲版": {
@@ -11048,8 +11720,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11156,8 +11828,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11182,8 +11854,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -11208,8 +11880,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11428,8 +12100,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11540,8 +12212,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -11596,8 +12268,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11622,8 +12294,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11678,8 +12350,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11730,8 +12402,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11786,8 +12458,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11864,8 +12536,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11916,8 +12588,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11942,8 +12614,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -11968,8 +12640,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -11994,8 +12666,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12106,8 +12778,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12218,8 +12890,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -12494,8 +13166,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12520,8 +13192,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -12572,8 +13244,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12598,8 +13270,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12624,8 +13296,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -12650,8 +13322,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12734,28 +13406,41 @@
   },
   {
     "hymn_number": "439",
-    "title": "時刻交託主",
-    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/sheet/439.pdf",
-    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/num/439.pdf",
+    "title": "時刻蒙恩",
+    "staff_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/99e2233ac00dd9c6b23144ff2f1427d5.pdf",
+    "numbered_pdf": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/score/4f67a3ce797d989c8a700332d752f00f.pdf",
     "audio_versions": {
       "鋼琴版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/b13fb91e5511513dcb4206a0272ed922.m4a",
-        "filename": "b13fb91e5511513dcb4206a0272ed922.m4a",
-        "ext": "m4a",
+        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/b56621b0b4808d92a86ba09f81385d50.mp3",
+        "filename": "b56621b0b4808d92a86ba09f81385d50.mp3",
+        "ext": "mp3",
         "_http_status": 200
       },
       "人聲版": {
-        "url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/271cffcd977197ef9ccc13e0e675a586.mp3",
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/271cffcd977197ef9ccc13e0e675a586.mp3",
         "filename": "271cffcd977197ef9ccc13e0e675a586.mp3",
         "ext": "mp3",
-        "_http_status": 200
+        "_http_status": null,
+        "_site_removed": true
       }
     },
-    "download_status": "completed",
-    "integrity_status": "passed",
+    "download_status": "partial(2/3)",
+    "integrity_status": "failed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
+    },
+    "_unavailable": {
+      "人聲版": {
+        "url": null,
+        "_url": "https://sacredmusic.tjc.org.tw/storage/uploads/hymn/audio/271cffcd977197ef9ccc13e0e675a586.mp3",
+        "filename": "271cffcd977197ef9ccc13e0e675a586.mp3",
+        "ext": "mp3",
+        "_http_status": null,
+        "_site_removed": true,
+        "_unavailable": "site_removed"
+      }
     }
   },
   {
@@ -12884,8 +13569,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -12910,8 +13595,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -12936,8 +13621,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12962,8 +13647,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -12988,8 +13673,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -13248,8 +13933,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -13326,8 +14011,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -13352,8 +14037,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -13404,8 +14089,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   },
   {
@@ -13508,8 +14193,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "staff": 200,
-      "numbered": 200
+      "numbered": 200,
+      "staff": 200
     }
   },
   {
@@ -13534,8 +14219,8 @@
     "download_status": "completed",
     "integrity_status": "passed",
     "_pdf_status": {
-      "numbered": 200,
-      "staff": 200
+      "staff": 200,
+      "numbered": 200
     }
   }
 ]

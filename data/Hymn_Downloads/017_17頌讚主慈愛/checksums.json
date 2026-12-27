@@ -9,11 +9,31 @@
   },
   {
     "file": "17_人聲版.mp3",
-    "sha256": "6db471c2d5cc8ed927cdba6bf9ad1ffabba16281a40bb5ee4e1600a87c13f568"
+    "sha256": "4c0dcb8b0a698cf3e2f6b30389d621a4743882c31b0404f67ae5c6bf10d5cb29"
   },
   {
     "file": "17_和弦.png",
     "sha256": "ef83d668f8261f4323ede68eef3e778f0d84c25146b15e3d8802bfb7f6c9a342"
+  },
+  {
+    "file": "17_四部合唱-1部版.mp3",
+    "sha256": "f455765e4b0d122741fab7b9d3a26e202cf5f6d6da8a107e70c24d35b8322fbc"
+  },
+  {
+    "file": "17_四部合唱-2部版.mp3",
+    "sha256": "6159abab7e45f16acee9fd204463a0f7e9784ca6d6b396a170bdf2cd63f2bb26"
+  },
+  {
+    "file": "17_四部合唱-3部版.mp3",
+    "sha256": "1b857e78e9feacfaa93ad3e6c62b5866c9cf0bcfb400048040bd147959a60cdd"
+  },
+  {
+    "file": "17_四部合唱-4部版.mp3",
+    "sha256": "57d28fd2e55bd479c509aba68c7e9d3869fc99b995f806fdf5a49c9a51cee23c"
+  },
+  {
+    "file": "17_四部合唱版.mp3",
+    "sha256": "e73eeb5c41d5949401adcedf28b5b6cda1b9c88696d6a36cf8983efb9406f232"
   },
   {
     "file": "17_简谱.pdf",

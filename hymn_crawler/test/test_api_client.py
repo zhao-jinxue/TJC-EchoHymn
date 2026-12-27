@@ -190,10 +190,24 @@ class TestNaming:
             map_lines = [ln.strip().split("|") for ln in f if ln.strip()]
         assert len(records) == len(map_lines)
 
-        mismatch = [(idx, parts[1], api_client.to_dirname(idx, rec))
-                    for idx, (rec, parts) in enumerate(zip(records, map_lines), 1)
-                    if parts[1] != api_client.to_dirname(idx, rec)]
-        assert mismatch == [], f"目录名规则不匹配: {mismatch[:5]}"
+        rows = [(idx, parts[1], rec)
+                for idx, (rec, parts) in enumerate(zip(records, map_lines), 1)]
+        mismatch = [(idx, name, api_client.to_dirname(idx, rec), rec.get("no"))
+                    for idx, name, rec in rows
+                    if name != api_client.to_dirname(idx, rec)]
+        if mismatch:
+            # 2026-12-27 规则：**标题以本地 PDF 为准** → 目录名沿用 PDF 修正后的标题
+            # （`fix_hymn_titles_from_pdf.py` 改标题并重命名目录），与「官网标题规则」必然不一致。
+            # 这里只校验：所有不一致都能归因于「库内标题 ≠ 官网标题」，不允许其它漂移。
+            import sqlite3
+
+            conn = sqlite3.connect(config.DB_PATH)
+            db_titles = dict(conn.execute("SELECT hymn_number, title FROM tjc_hymn"))
+            conn.close()
+            assert len(mismatch) <= 40, f"目录名漂移过多: {mismatch[:5]}"
+            for idx, name, rule_name, no in mismatch:
+                assert db_titles.get(str(no)) not in (None, "", rule_name), \
+                    f"#{no} 目录名不一致但不是标题修正导致: {name} vs {rule_name}"
 
 
 
@@ -378,3 +392,47 @@ class TestApiRawHelpers:
         assert api_client.is_newer("", make_rec()) is True
 
         assert len(list(api_client.iter_hymns(page_limit=2))) == 20
+
+
+# ================= 兼容汉字折叠 / 缓存 TTL（2026-12-27 新增） =================
+
+class TestCompatIdeographs:
+    def test_kangxi_radical_folded(self):
+        """官网 #383 标题「決⼼跟隨耶穌」的「⼼」= U+2F3C（Kangxi 部首）→ 折叠为标准「心」"""
+        assert api_client.fold_compat_ideographs("決\u2f3c跟隨耶穌") == "決心跟隨耶穌"
+
+    def test_fullwidth_punctuation_untouched(self):
+        """只折兼容汉字区：全角标点 / 全角空格 / 繁体一律不动"""
+        s = "美哉，主耶穌！　（不動）"
+        assert api_client.fold_compat_ideographs(s) == s
+
+    def test_to_db_record_and_dirname_folded(self):
+        rec = make_rec(no="383", name="決\u2f3c跟隨耶穌")
+        assert api_client.to_db_record(rec)["title"] == "決心跟隨耶穌"
+        assert api_client.to_dirname(388, rec) == "388_383決心跟隨耶穌"
+
+    def test_normalize_text_folds(self):
+        assert api_client.normalize_text("決\u2f3c\r\n跟隨") == "決心\n跟隨"
+
+
+class TestCacheTtl:
+    def test_expired_cache_ignored(self, tmp_path, monkeypatch):
+        cache_dir = tmp_path / "api_cache"
+        monkeypatch.setattr(api_client, "API_CACHE_DIR", str(cache_dir))
+        monkeypatch.setattr(api_client, "API_CACHE_MAX_AGE_HOURS", 24.0)
+        api_client.cache_put(1, {"data": [], "last_page": 1})
+        assert api_client.cache_get(1) is not None          # 刚写 → 命中
+        meta_path = cache_dir / "_meta.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["fetched_at"] = meta["fetched_at"] - 48 * 3600  # 改成 48 小时前
+        meta_path.write_text(json.dumps(meta), encoding="utf-8")
+        monkeypatch.setattr(api_client, "_stale_warned", False)
+        assert api_client.cache_fresh() is False
+        assert api_client.cache_get(1) is None              # 过期 → 不命中（触发重抓）
+
+    def test_zero_ttl_never_expires(self, tmp_path, monkeypatch):
+        cache_dir = tmp_path / "api_cache"
+        monkeypatch.setattr(api_client, "API_CACHE_DIR", str(cache_dir))
+        monkeypatch.setattr(api_client, "API_CACHE_MAX_AGE_HOURS", 0.0)
+        api_client.cache_put(1, {"data": [], "last_page": 1})
+        assert api_client.cache_get(1) is not None

@@ -9,11 +9,31 @@
   },
   {
     "file": "101_人聲版.mp3",
-    "sha256": "47a100e00e9ded12fa16676b0a58fb7d28c86cd6ac4c9a1819b0fd2e6e2794c2"
+    "sha256": "4bcfcc05b9a250814961127649cdf6738f0d437677f085fa1689526b3f468582"
   },
   {
     "file": "101_和弦.png",
     "sha256": "58fd109ff286e467be69116d4533c2d19f3498ed98bc1ac4c6fcfefe675b54f0"
+  },
+  {
+    "file": "101_四部合唱-1部版.mp3",
+    "sha256": "c6ac9344ea30c3f1f34282a66cda1abe2cc3d6b9130159261be49073ae71c789"
+  },
+  {
+    "file": "101_四部合唱-2部版.mp3",
+    "sha256": "7b38e297da83ab5289a90d7b2a419b771518dc2dbcbb5204eba707a29a1734e3"
+  },
+  {
+    "file": "101_四部合唱-3部版.mp3",
+    "sha256": "fe0047299cc072835dee85c8fd2b33da1a81cfa21c898c6943f872f8fbcf896b"
+  },
+  {
+    "file": "101_四部合唱-4部版.mp3",
+    "sha256": "80cb46983052e3de66411fb4c3b8f3f1adfb562b231058f2b7e8c1ecc91b21ba"
+  },
+  {
+    "file": "101_四部合唱版.mp3",
+    "sha256": "4a533969505df4daafec8d47bf5b111cc59f850663eda7dcfdb9bc967c9ad622"
   },
   {
     "file": "101_简谱.pdf",
