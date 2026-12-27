@@ -17,6 +17,7 @@ docs/
 ├── Android/                 # 🚧 Android 移植文档（2026-09-11 立项，阶段 0 已完成；含开发总结）
 ├── OpenHarmony/             # 📦 OpenHarmony 鸿蒙（占位，为后续开发做准备）
 ├── iOS/                     # 📦 苹果平台 iOS/macOS（占位，为后续开发做准备）
+├── Album/                   # 🎵 专辑模块（2026-12-27 立项）：官网【專輯】源 —— 计划 / 状态 / 数据口径
 ├── knowledge/               # 🛠 跨平台通用知识（与具体平台无关）
 ├── ruanzhu/                 # 📜 软著申请材料**唯一归档位置**（入口 README.md；含 v<版本>/ 材料与 workspace/ 工作区）
 └── sessions/                # 🗂 逐会话开发档案（.clinerules 强制流程，**按月归档** YYYY-MM/）
@@ -52,6 +53,19 @@ docs/
 | [UI_CONFIRMATION_ANDROID.md](Android/UI_CONFIRMATION_ANDROID.md) | ✅ **Android UI 确认单 v1.0**（像素级验收基准）：13 个界面稿 + 平板草图；令牌/五态/导航/深色/缩放等规则见计划 §3.0、§3.9~§3.11 |
 | [ANDROID_PLAN.md](Android/ANDROID_PLAN.md) | 🚧 **Android 开发计划（规则与结果）**：系统基线（API 36 五项硬要求）· 四变体（全量/钢琴/人声/无音频）· 设计基础与 16 张规则/设计稿索引 · **曲谱按小节分页 §3.14** · 46 项任务（A~F）· 代码管理 · 模拟测试 · 软件发布 · 风险 R1~R15 · 里程碑 M0~M7 · 数据治理 · 安全合规 · 运维闭环 · 需求基线 |
 | ~~ANDROID_PLAN_2026-09-11_初版.md~~ | 已删除（阶段 0 全流程并入 `ANDROID_PLAN.md` 附录 A；需要时从 git 历史取回） |
+
+### 专辑模块（`Album/`，2026-12-27 立项）
+
+官网 **【專輯】** 模块（`sacredmusic.tjc.org.tw/album`）的第二内容源：与【讚美詩】（474 首）**完全独立**，
+共用 `data/tjc_hymn.db` 与 `data/Hymn_Downloads/`，但表结构（`album` / `album_track` / `album_playlist`）、
+目录命名（`A01_…`）、打包 kind（`album`）与自检数字各自独立。
+
+| 文档 | 用途 |
+| --- | --- |
+| [Album/STATE.md](Album/STATE.md) | 📍 **专辑模块续接入口**（≤40 行）：当前阶段 / 下一工单 / 阻塞 / 验收命令 |
+| [Album/ALBUM_PLAN.md](Album/ALBUM_PLAN.md) | 🧭 规则与工单：阶段 P0~P7、每工单范围与验收、风险 R1~R7、禁读清单、会话提示词模板 |
+| [Album/DATA_SPEC.md](Album/DATA_SPEC.md) | 📐 **唯一口径表**：官网 API / 三张表 DDL / 目录与命名 / 打包与自检数字 / **决策点 D1~D5（待裁定）** |
+| [Album/README.md](Album/README.md) | 🎵 模块索引与现状（17 专辑 / 258 曲 / 235 音频） |
 
 ### OpenHarmony 鸿蒙（`OpenHarmony/`，占位）
 
@@ -100,6 +114,8 @@ docs/
 3. `git log --oneline -15` 查看提交历史
 
 > **续接 Android 开发**时改读 [Android/SESSION_SUMMARY.md](Android/SESSION_SUMMARY.md) + [Android/ANDROID_PLAN.md](Android/ANDROID_PLAN.md)。
+> **续接专辑模块**（2026-12-27 立项）时改读 [Album/STATE.md](Album/STATE.md)（唯一入口）+ [Album/ALBUM_PLAN.md](Album/ALBUM_PLAN.md)
+> 的当前阶段一节 + [Album/DATA_SPEC.md](Album/DATA_SPEC.md) 的相关小节（**决策点 D1~D5 未裁定前不得开工对应阶段**）。
 
 ---
 

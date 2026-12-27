@@ -13,7 +13,7 @@
 | `hymn_crawler/` | **爬虫模块**（2026-12-27 由独立仓库 `hymn_crawler` 迁入）：官网 API 抓取 → 写 `data/Hymn_Downloads` + `data/tjc_hymn.db` | ✅ 源码 | 入口 `hymn_crawler/crawler_api.py`；下载音频自动响度归一化 → 见 §五 |
 | `installer/` | **Windows 专用**安装包工程（Inno Setup 6：`.iss` + 载荷打包） | 脚本 ✅ / 产物 ❌ | 仅 Windows，仅 tag 时产出 |
 | `release/` | **多平台发布产物**（按平台分层，见 `release/README.md`） | ❌（仅 README） | 自动重建，可随时删除 |
-| `docs/` | 文档，按平台归档（`Windows/` `Android/` `OpenHarmony/` `iOS/` `knowledge/` `sessions/` `ruanzhu/`） | ✅ | 软著材料唯一归档 `docs/ruanzhu/` |
+| `docs/` | 文档，按平台归档（`Windows/` `Android/` `OpenHarmony/` `iOS/` `Album/` `knowledge/` `sessions/` `ruanzhu/`） | ✅ | 软著材料唯一归档 `docs/ruanzhu/`；专辑模块在 `docs/Album/`（2026-12-27 立项） |
 | `_shots/` | 本地验收截图（临时取证） | ❌ | |
 | `external/` | 本机外部资产（2026-12-27 建立）：`pub-cache/` = Flutter/Dart 包缓存（本机 `PUB_CACHE`，避开中文用户名路径坑）；`apk_re_tjc/` = TJC 参考 APK 逆向取证工作区（`tools/jianpu_csv_selftest.py` L3 证据 `ui8.xml` 在此） | ❌ | 仅本机存在，克隆仓库后为空；`tools/publish_android.ps1` / `build_android_release.ps1` 自动回落 `external\pub-cache`；**`git clean -xdff` 会连同它一起删**（删了只是重下 71 MB，不影响源码）；改 `PUB_CACHE` 后需**重启 VS Code**，否则 Dart 扩展仍按旧路径建空壳缓存（见 `external/README.md`） |
 
@@ -120,9 +120,25 @@ lib/platform/                          ← 平台相关能力的唯一落点
   （`test/conftest.py` 是隔离护栏：测试期间 `data/tjc_hymn.db` 被改动即判失败）。
 - **禁**：不要把 `hymn_crawler/Hymn_Downloads/`、`hymn_crawler/tjc_hymn.db` 再建回来（会与 `data/` 双份漂移）。
 
+## 五之二、`album_core/` 边界（专辑模块，2026-12-27 立项，**规划中 · 代码尚未建立**）
+
+官网【專輯】模块（`sacredmusic.tjc.org.tw/album`）是与【讚美詩】（474 首）**独立的第二内容源**，
+计划（P1 起）落在与 `crawler_core/` 平行的子包：`hymn_crawler/album_core/` + 入口 `hymn_crawler/album_api.py`
+（`--step 1-6`）。
+
+- **代码**（规划）：`album_core/{config,api_client,naming,album_db,sync,downloader,duration,playlist,verify}.py`。
+- **数据落点同诗歌、不得另建**：DB = `data/tjc_hymn.db`（新增三张 `album` / `album_track` / `album_playlist` 表，
+  与既有 7 张表零交集）；素材 = `data/Hymn_Downloads/A<NN>_<专辑名>/`（音频 `A<NN>_<曲号>_<曲名>.mp3`、
+  封面 `A<NN>_封面.png`、`checksums.json`）；爬虫产物 = `hymn_crawler/data/album_*.json`。
+  **禁止**在 `hymn_crawler/` 下另建 DB 或 `Hymn_Downloads/`（同 §五 的禁令）。
+- **不动诗歌口径**：不改 `tjc_hymn` / `hymn_category` / `jianpu_*` 的行与结构；不改 `crawler_core/*` 的既有函数
+  （只 import 复用 `config` 路径单源、`api_client.fetch_with_retry`、`loudness`、`checksums`、`naming.db_rel_path`）。
+- **文档**：`docs/Album/`（入口 `docs/Album/STATE.md`），口径见 `docs/Album/DATA_SPEC.md`。
+
 ## 六、相关文档
 
 - `release/README.md` —— 产物布局与保留策略
 - `docs/Android/STATE.md` —— Android 阶段与工单进度
 - `docs/Android/ANDROID_PLAN.md` §1.4 —— 体积构成（APK 46.5 MB 实测）
+- `docs/Album/STATE.md` —— 专辑模块续接入口（阶段 / 下一工单 / 验收命令）；`docs/Album/DATA_SPEC.md` —— 专辑数据口径唯一真源
 - `docs/sessions/` —— 会话记录（按 `## 任务 N` 分段）

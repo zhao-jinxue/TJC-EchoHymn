@@ -23,9 +23,20 @@
 2. 读 `docs/Windows/UI_CONFIRMATION.md` 的「最终定稿」各节
 3. 执行 `git log --oneline -15`
 
+### C. 专辑模块（album，2026-12-27 立项）
+
+1. 读 `docs/Album/STATE.md`（**唯一续接入口**，≤40 行）—— 阶段 / 下一工单 / 阻塞 / 验收命令
+2. 读 `docs/Album/ALBUM_PLAN.md` 的「该阶段」一节（工单范围 + 禁止事项 + 验收）
+3. 按需读 `docs/Album/DATA_SPEC.md` 的**相关小节**（表结构 / 命名 / 打包与自检口径 / 决策点 D1~D5）
+4. 执行 `git log --oneline -3` 与 `git status --short`
+
+**决策点 D1~D5 未裁定前不得开工对应阶段**（D1/D2 → P2/P3，D3 → P4，D4 → P5，D5 → P6）；
+裁定由**人工**做（改 `DATA_SPEC.md` §7 状态 + 写进 `STATE.md`），AI 不得自行选定。
+
+
 **禁止整读**（会耗尽上下文）：`docs/Android/ANDROID_PLAN.md`（≈78K）· `docs/Windows/SESSION_SUMMARY.md`（≈53K）· `docs/Windows/UI_CONFIRMATION.md`（≈42K）· 历史会话日志（45 条 ≈390K，**只读最近 1 条**）· `release/` · `data/` · `docs/ruanzhu/`
 
-> docs 目录按平台归档（2026-09-13）：`docs/Windows/` · `docs/Android/` · `docs/OpenHarmony/` · `docs/iOS/` · `docs/knowledge/`；
+> docs 目录按平台归档（2026-09-13）：`docs/Windows/` · `docs/Android/` · `docs/OpenHarmony/` · `docs/iOS/` · `docs/Album/` · `docs/knowledge/`；
 > **软著材料唯一归档到 `docs/ruanzhu/`（入口 `docs/ruanzhu/README.md`，工作区在其 `workspace/` 下——禁止另建）**；总索引见 `docs/README.md`。
 
 **禁止**：不要重复读取全局 `.clinerules` 与项目 `.clinerules`（系统均已自动注入）；不要遍历 `C:\Users\小蔡爱金雪\.cline` 目录；不要读取 `.mcp.json`（已有 MCP 工具列表即可）。
@@ -89,6 +100,31 @@
   474 份 PDF 写入 `hymn_score*` 五表）。
 - **依赖**：`pip install -r hymn_crawler/config/requirements.txt`（本机 venv `E:\PythonEnv\.venv`）。
 - 详见 `docs/knowledge/PROJECT_LAYOUT.md` §五 与 `hymn_crawler/README.md` 顶部。
+
+## 专辑模块（album，2026-12-27 立项 · P0 完成）
+
+- **来源**：官网 **【專輯】** 模块（`https://sacredmusic.tjc.org.tw/album`）—— 与【讚美詩】（474 首）
+  **完全独立的第二内容源**。实测：**17 张专辑 / 258 曲 / 235 首有音频（≈1.9 GB，全 mp3）/ 23 首无音频 /
+  专辑 6 曲目 0 / `music_scores` 全为 `[]`（专辑没有曲谱）**。
+- **文档唯一入口**：`docs/Album/STATE.md`（≤40 行）→ `ALBUM_PLAN.md`（阶段 P0~P7 工单 + 风险 R1~R7）→
+  `DATA_SPEC.md`（**口径唯一真源**：API / 三张表 DDL / 命名 / 打包与自检数字 / 决策点 D1~D5）。
+- **数据落点（与诗歌共用、不得另建）**：DB = `data/tjc_hymn.db` 新增 `album` / `album_track` / `album_playlist`
+  三表（与既有 7 表零交集）；素材 = `data/Hymn_Downloads/A<NN>_<专辑名>/`
+  （`A<NN>_<曲号>_<曲名>.mp3` / `A<NN>_封面.png` / `checksums.json`）；爬虫代码（P1 起）=
+  `hymn_crawler/album_core/` + 入口 `hymn_crawler/album_api.py`（`--step 1-6`）。
+- **硬边界**：① **不动 474 首任何口径**（`tjc_hymn` / `hymn_category` / `jianpu_*` 结构与行不变；
+  自检数字 948 / 474 / 769 / 472 不变；`audio_complement.dart` / `audio_version_whitelist.dart` 既有枚举不变）；
+  ② **专辑数据永不写进 `tjc_hymn`**；③ 不改 `crawler_core/*` 既有函数（只 import 复用 config / api_client /
+  loudness / checksums / naming.db_rel_path）；④ 不引入新依赖。
+- **分阶段**：P0 文档 ✅ → P1 爬虫数据层 → P2 下载与音频处理 → P3 打包与自检口径 → P4 App 数据层 →
+  P5 UI 浏览 → P6 播放接入 → P7 发布。**一阶段 = 一个新会话**；**P1~P6 不 bump 版本号**（版本号只在 P7 由
+  `tools/next_version.ps1 -Apply` 改）。
+- **⚠️ 决策点 D1~D5 待人工裁定**（`DATA_SPEC.md` §7）：D1 是否全量下载 / D2 是否进数据包 /
+  D3 是否进 DB 资产（`assetVersion` 12→13）/ D4 UI 入口（第 4 栏 Tab）/ D5 播放路线（适配器）。
+  **未裁定前不得开工对应阶段**，AI 不得自行选定。
+- **两条最容易漏的配套**（P3/P4 必做）：① 覆盖升级 `desktop_db_sync.dart` 的「内容表」白名单**必须加**
+  三张 `album_*` 表（`playlist_hymn` 仍永不触碰）；② Android 导入白名单 `packAllowed` / `manifestKind` /
+  `CATEGORY_META` 必须加 `kind=album` 专属规则（现有 `^([0-9]+(_b)?)_` + 版本关键字会**拒收**专辑音频）。
 
 ## 版本号与 tag 规则（强制，2026-12-25 追加）
 
