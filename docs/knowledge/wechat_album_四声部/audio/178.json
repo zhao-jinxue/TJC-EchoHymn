@@ -1,0 +1,59 @@
+{
+  "hymn_number": "178",
+  "title": "178（四声部）",
+  "msgid": "2247493154",
+  "url": "http://mp.weixin.qq.com/s?__biz=MzI1NTQxNTkyOQ==&mid=2247493154&idx=1&sn=927f43e68ec257790cf30672526d34f6&chksm=ea34e534dd436c22531b949602d72272d8a794810af2c04d0f018add6c68f5e6570e60d3b47b#rd",
+  "fetched_at": "2026-12-26 20:27:09",
+  "audios": [
+    {
+      "name": "178 伴奏",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzMTUx",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzMTUx",
+      "play_length_ms": 158000,
+      "low_size_kb": 304.95,
+      "source_size_kb": 305.0,
+      "high_size_kb": 1239.61,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJDvCT6ehzH36iaicyKb4dd71lJ5Y8bdqUUQBCDtgpMWBUiaf2dmOq2jukKxMRkcDOGtHSfoia8tTFeKw/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "178 第1声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzMTUw",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzMTUw",
+      "play_length_ms": 33000,
+      "low_size_kb": 68.22,
+      "source_size_kb": 68.2,
+      "high_size_kb": 279.43,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJDvCT6ehzH36iaicyKb4dd71lJ5Y8bdqUUQBCDtgpMWBUiaf2dmOq2jukKxMRkcDOGtHSfoia8tTFeKw/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "178 第2声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzMTQ5",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzMTQ5",
+      "play_length_ms": 33000,
+      "low_size_kb": 68.1,
+      "source_size_kb": 68.1,
+      "high_size_kb": 278.0,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJDvCT6ehzH36iaicyKb4dd71lJ5Y8bdqUUQBCDtgpMWBUiaf2dmOq2jukKxMRkcDOGtHSfoia8tTFeKw/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "178 第3声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzMTUz",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzMTUz",
+      "play_length_ms": 34000,
+      "low_size_kb": 63.95,
+      "source_size_kb": 63.9,
+      "high_size_kb": 276.98,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJDvCT6ehzH36iaicyKb4dd71lJ5Y8bdqUUQBCDtgpMWBUiaf2dmOq2jukKxMRkcDOGtHSfoia8tTFeKw/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "178 第4声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzMTUy",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzMTUy",
+      "play_length_ms": 33000,
+      "low_size_kb": 65.98,
+      "source_size_kb": 66.0,
+      "high_size_kb": 279.23,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJDvCT6ehzH36iaicyKb4dd71lJ5Y8bdqUUQBCDtgpMWBUiaf2dmOq2jukKxMRkcDOGtHSfoia8tTFeKw/0?wx_fmt=jpeg"
+    }
+  ]
+}

@@ -9,7 +9,7 @@
   chords-all.zip                     和弦谱图片（2026-12-21：每首 1 张、少数 2 页；已去水印 + 裁白边）
 
 人声全量 = 人聲版 ∪ 四部合唱版 ∪ 四部合唱-1~4部版 ∪（无对应四部合唱-N部版时的）合唱-N部版
-           ∪ 9 首「云端无演唱录音」的鋼琴音源替代，并做**同曲内容去重**：
+           ∪ 7 首「云端无演唱录音」的鋼琴音源替代，并做**同曲内容去重**：
 `合唱-N部版` 与 `四部合唱-N部版` 是同一音频的两套命名（实测 135 组字节级重复；
 第 234 首的 `四部合唱-1部版` 还与 `四部合唱版` 同字节），去重后 648 个 / ≈1.15 GB。
 
@@ -31,16 +31,17 @@ import sqlite3
 import sys
 import zipfile
 
-# 人声版 9 首「云端无原版 → 用鋼琴版替代」的编号（ANDROID_PLAN §1.4 ⑤）
+# 人声版 7 首「云端无原版 → 用鋼琴版替代」的编号（ANDROID_PLAN §1.4 ⑤）
+# 2026-12-26：103 / 107 已由公众号合集补入 人聲版（tools/wechat_album_fetch.py），不再走鋼琴替代
 VOCAL_PIANO_FALLBACK = {
-    '103', '107', '178', '255', '268', '274_b', '308', '386', '387',
+    '178', '255', '268', '274_b', '308', '386', '387',
 }
-# 人声版 2 首「四部合唱版替代」
-VOCAL_CHOIR_FALLBACK = {'3', '389'}
+# 人声版 1 首「四部合唱版替代」（2026-12-27：`3` 已补入原版 人聲版）
+VOCAL_CHOIR_FALLBACK = {'389'}
 # 整曲四部合唱版（优先级最高，替代音源只取它）
 VOCAL_CHOIR_VERSION = '四部合唱版'
-# 钢琴版 1 首「人聲版替代」
-PIANO_VOCAL_FALLBACK = {'249'}
+# 钢琴版互补音源（2026-12-27 起为空：第 249 首已补入原版 鋼琴版，见 tools/wechat_album_fetch.py）
+PIANO_VOCAL_FALLBACK = set()
 
 
 def load_rows(db_path):
@@ -131,7 +132,7 @@ def pick_files(row, kind, src_root, cache):
             out += [rel for v, rel in versions.items() if '人聲' in v]
         return out
 
-    # ---- vocal：全量人声 + 9 首鋼琴音源替代，同曲内容去重 ----
+    # ---- vocal：全量人声 + 7 首鋼琴音源替代，同曲内容去重 ----
     ordered = [rel for v, rel in versions.items() if '人聲' in v]
     if num in VOCAL_PIANO_FALLBACK:
         ordered += [rel for v, rel in versions.items() if '鋼琴' in v]

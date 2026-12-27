@@ -431,7 +431,7 @@ class MainActivity : AudioServiceActivity() {
      * 规则外（`..`、绝对路径、不认识的命名/扩展名）一律**拒绝且不落盘**。
      *
      * **2026-12-01（NG-4）**：类别白名单与**打包白名单对齐**（`ANDROID_PLAN §1.4`）——
-     * 单音频版的包里含「缺口互补」替代音源（钢琴版 `249_人聲版`、人声版 9 首 `*_鋼琴版`），
+     * 单音频版的包里含「缺口互补」替代音源（人声版 7 首 `*_鋼琴版`；钢琴版 2026-12-27 起无互补），
      * 旧规则只按「必须含本版字样」判定 → 替代音源被当规则外丢弃 → 该曲永远播不出。
      *
      * **2026-12-06**：新增 `auto` —— 三类规则的**并集**（无清单的第三方包走这里；
@@ -453,11 +453,9 @@ class MainActivity : AudioServiceActivity() {
             "scores" -> ext == "png" && (name.contains("简谱") || name.contains("五线谱"))
             // 2026-12-21：和弦谱（`<编号>_和弦.png`，少数诗歌第 2 页 `_和弦_2.png`）
             "chords" -> ext == "png" && name.contains("和弦")
-            // 钢琴版 = 鋼琴版 ∪ `249` 的人聲版替代音源 ∪ png（不含其它）
-            "piano" -> ext != "png" &&
-                (name.contains("鋼琴版") ||
-                    (name.contains("人聲版") && number == PIANO_VOCAL_FALLBACK))
-            // 人声版 = 人聲版 ∪ 合唱（`3`/`389` 四部合唱）∪ 9 首鋼琴版替代 ∪ png
+            // 钢琴版 = 鋼琴版 ∪ png（不含其它；2026-12-27 起 249 已补原版鋼琴版，无互补音源）
+            "piano" -> ext != "png" && name.contains("鋼琴版")
+            // 人声版 = 人聲版 ∪ 合唱（`3`/`389` 四部合唱）∪ 7 首鋼琴版替代 ∪ png
             "vocal" -> ext != "png" &&
                 (name.contains("人聲版") || name.contains("合唱") ||
                     (name.contains("鋼琴版") && number in VOCAL_PIANO_FALLBACK))
@@ -573,8 +571,8 @@ class MainActivity : AudioServiceActivity() {
 
         // 1) 读清单：**保留所属包的 kind**（2026-12-12）
         //
-        // 不能按文件名归类：缺口互补的替代音源会让口径错位——`249_人聲版` 打进钢琴包、
-        // 9 首 `鋼琴版` 打进人声包；按文件名算会虚报「钢琴缺 1、人声缺 9」，
+        // 不能按文件名归类：缺口互补的替代音源会让口径错位——7 首 `鋼琴版` 打进人声包；
+        // 按文件名算会虚报「钢琴缺 1、人声缺 9」，
         // 而实际一个文件都不缺（用户实机截图：已校验 2070 / 正常 2070 / 缺失 0）。
         val entries = ArrayList<ManifestEntry>()
         val kindsByPath = HashMap<String, MutableSet<String>>()
@@ -735,8 +733,8 @@ class MainActivity : AudioServiceActivity() {
          * 数值来自数据包清单（`installer/output/android` 下各包的 `files` 字段合计）：
          * - 扫描图 = 474 首 × （简谱 + 五线谱）= **948**（单包 `scores-all`）
          * - 钢琴音频 = 237 + 237 = **474**（`piano-0-237` / `piano-238-474`）
-         * - 人声音频 = **658**（`vocal-part1` 402 + `vocal-part2` 256，**全量**口径：
-         *   人聲版 + 四部合唱版 + 四部合唱-1~4部版 + 9 首鋼琴音源替代，同曲内容去重后）
+         * - 人声音频 = **659**（`vocal-part1` 398 + `vocal-part2` 261，**全量**口径：
+         *   人聲版 + 四部合唱版 + 四部合唱-1~4部版 + 7 首鋼琴音源替代，同曲内容去重后）
          *   其中**可播**只有 474 条（`allowedAudioVersions` 白名单：合唱分部版不呈现）
          *
          * 重建数据包（`tools/build_android_media_packs.py`）后若条目数变化，需同步这里。
@@ -744,17 +742,14 @@ class MainActivity : AudioServiceActivity() {
         private val CATEGORY_META = linkedMapOf(
             "scores" to (948 to "扫描图"),
             "piano" to (474 to "钢琴音频"),
-            "vocal" to (658 to "人声音频"),
+            "vocal" to (659 to "人声音频"),
             // 2026-12-21：和弦谱（每首 **1 张**：8 首占 2 页的已上下拼成一张 → 472 张）
             "chords" to (472 to "和弦谱"),
         )
 
-        /** 钢琴版 1 首「云端无原版 → 用人聲版替代」的曲目编号（`ANDROID_PLAN §1.4` ⑤） */
-        private const val PIANO_VOCAL_FALLBACK = "249"
-
-        /** 人声版 9 首「云端无原版 → 用鋼琴版替代」的曲目编号（同上） */
+        /** 人声版 7 首「云端无原版 → 用鋼琴版替代」的曲目编号（同上） */
         private val VOCAL_PIANO_FALLBACK = setOf(
-            "103", "107", "178", "255", "268", "274_b", "308", "386", "387",
+            "178", "255", "268", "274_b", "308", "386", "387",
         )
     }
 }

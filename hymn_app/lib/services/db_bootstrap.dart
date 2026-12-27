@@ -35,8 +35,15 @@ class DbBootstrap {
   /// v7（2026-12-25）：`audio_marks` 改为 `{版本: {marks, conf}}`（带置信度；`conf < 0.5` 不用表）。
   /// v8（2026-12-25）：`tools/refine_page_marks.py` 对齐校准 —— 16 个音频的 `audio_marks` 重算
   /// （第 11 首 人聲版 36.7/62.7/89.5 → **33.0/55.6/78.5** 等；修「歌词比声音晚约 3 s」）。
+  /// v9（2026-12-26）：第 103 / 107 首补入 `人聲版`（`audio_versions` / `audio_version_list` /
+  /// `audio_durations` 118.41 / 191.61；源自公众号 TJC-zms「赞美诗（四声部）」，
+  /// 见 `tools/wechat_album_fetch.py`），缺口互补由 11 首降为 9 首。
+  /// v10（2026-12-27）：第 249 首补入 `鋼琴版`（同一合集该首「伴奏」轨 → `249_鋼琴版.mp3`，
+  /// `audio_durations` 134.33）→ 缺口互补再降为 9 首（钢琴版 0 互补、人声版 9 首）。
+  /// v11（2026-12-27）：第 3 首补入 `人聲版`（合集 `003 演唱` → `3_人聲版.mp3`，
+  /// `audio_durations` 122.93）→ 缺口互补 8 首（人声版 389 四部合唱 + 7 首鋼琴）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 8;
+  static const int assetVersion = 11;
 
   static const String _versionFileName = 'db_version.txt';
 

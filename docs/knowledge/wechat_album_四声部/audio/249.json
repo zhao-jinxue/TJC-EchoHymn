@@ -1,0 +1,59 @@
+{
+  "hymn_number": "249",
+  "title": "249（四声部）",
+  "msgid": "2247493679",
+  "url": "http://mp.weixin.qq.com/s?__biz=MzI1NTQxNTkyOQ==&mid=2247493679&idx=1&sn=3e69ad0553f044d4c5c26c977a5ec4e3&chksm=ea34eb39dd43622f53009d9f07922dabad7f88ccbd60ebf2fb96f642ef20938c9f0db07e4726#rd",
+  "fetched_at": "2026-12-27 11:03:11",
+  "audios": [
+    {
+      "name": "249 伴奏",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzNjc2",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzNjc2",
+      "play_length_ms": 134000,
+      "low_size_kb": 259.28,
+      "source_size_kb": 259.3,
+      "high_size_kb": 1049.48,
+      "cover": "https://wx.qlogo.cn/mmopen/ajNVdqHZLLAqk0Sn2z5Abz3PaibFTwDibBPhYEjhZVFcgTU8xkTf2ibCeQ4AOWjwWq5TzSjXP9XjOex6eYibicjSUTYmr2TY9Z9G5eAOqibGY2oNzaP5iaVP1QEicQ9LicAJ6w3ibY/0"
+    },
+    {
+      "name": "249 第1声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzNjc1",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzNjc1",
+      "play_length_ms": 40000,
+      "low_size_kb": 79.22,
+      "source_size_kb": 79.2,
+      "high_size_kb": 320.04,
+      "cover": "https://wx.qlogo.cn/mmopen/ajNVdqHZLLAqk0Sn2z5Abz3PaibFTwDibBPhYEjhZVFcgTU8xkTf2ibCeQ4AOWjwWq5TzSjXP9XjOex6eYibicjSUTYmr2TY9Z9G5eAOqibGY2oNzaP5iaVP1QEicQ9LicAJ6w3ibY/0"
+    },
+    {
+      "name": "249 第2声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzNjc0",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzNjc0",
+      "play_length_ms": 40000,
+      "low_size_kb": 78.11,
+      "source_size_kb": 78.1,
+      "high_size_kb": 318.62,
+      "cover": "https://wx.qlogo.cn/mmopen/ajNVdqHZLLAqk0Sn2z5Abz3PaibFTwDibBPhYEjhZVFcgTU8xkTf2ibCeQ4AOWjwWq5TzSjXP9XjOex6eYibicjSUTYmr2TY9Z9G5eAOqibGY2oNzaP5iaVP1QEicQ9LicAJ6w3ibY/0"
+    },
+    {
+      "name": "249 第3声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzNjc3",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzNjc3",
+      "play_length_ms": 40000,
+      "low_size_kb": 76.37,
+      "source_size_kb": 76.4,
+      "high_size_kb": 319.02,
+      "cover": "https://wx.qlogo.cn/mmopen/ajNVdqHZLLAqk0Sn2z5Abz3PaibFTwDibBPhYEjhZVFcgTU8xkTf2ibCeQ4AOWjwWq5TzSjXP9XjOex6eYibicjSUTYmr2TY9Z9G5eAOqibGY2oNzaP5iaVP1QEicQ9LicAJ6w3ibY/0"
+    },
+    {
+      "name": "249 第4声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkzNjc4",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkzNjc4",
+      "play_length_ms": 40000,
+      "low_size_kb": 76.28,
+      "source_size_kb": 76.3,
+      "high_size_kb": 319.43,
+      "cover": "https://wx.qlogo.cn/mmopen/ajNVdqHZLLAqk0Sn2z5Abz3PaibFTwDibBPhYEjhZVFcgTU8xkTf2ibCeQ4AOWjwWq5TzSjXP9XjOex6eYibicjSUTYmr2TY9Z9G5eAOqibGY2oNzaP5iaVP1QEicQ9LicAJ6w3ibY/0"
+    }
+  ]
+}

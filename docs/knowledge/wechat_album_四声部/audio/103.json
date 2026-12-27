@@ -1,0 +1,69 @@
+{
+  "hymn_number": "103",
+  "title": "103（四声部）",
+  "msgid": "2247490682",
+  "url": "http://mp.weixin.qq.com/s?__biz=MzI1NTQxNTkyOQ==&mid=2247490682&idx=1&sn=6e0693985ed40fd927a04933319b3a39&chksm=ea371f6cdd40967a76d3bc08d2d9a213119d0bfeefe72f0e9de2aa1ae182c97421e7759f43c3#rd",
+  "fetched_at": "2026-12-26 20:26:14",
+  "audios": [
+    {
+      "name": "103 演唱",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjc3",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjc3",
+      "play_length_ms": 118000,
+      "low_size_kb": 1843.2,
+      "source_size_kb": 1843.2,
+      "high_size_kb": 1843.2,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "103 伴奏",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjc4",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjc4",
+      "play_length_ms": 97000,
+      "low_size_kb": 185.82,
+      "source_size_kb": 185.8,
+      "high_size_kb": 760.54,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "103 第1声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjc2",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjc2",
+      "play_length_ms": 27000,
+      "low_size_kb": 53.72,
+      "source_size_kb": 53.7,
+      "high_size_kb": 218.41,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "103 第2声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjc5",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjc5",
+      "play_length_ms": 27000,
+      "low_size_kb": 53.11,
+      "source_size_kb": 53.1,
+      "high_size_kb": 214.74,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "103 第3声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjgx",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjgx",
+      "play_length_ms": 27000,
+      "low_size_kb": 51.54,
+      "source_size_kb": 51.5,
+      "high_size_kb": 216.37,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    },
+    {
+      "name": "103 第4声部",
+      "voice_encode_fileid": "MzI1NTQxNTkyOV8yMjQ3NDkwNjgw",
+      "media_url": "https://res.wx.qq.com/voice/getvoice?mediaid=MzI1NTQxNTkyOV8yMjQ3NDkwNjgw",
+      "play_length_ms": 27000,
+      "low_size_kb": 211.9,
+      "source_size_kb": 211.9,
+      "high_size_kb": 211.9,
+      "cover": "http://mmbiz.qpic.cn/mmbiz_jpg/v6FQib3iar1ZJo9y9CebxbQTDFvO017sdmjBuNsqVUcmESFju5sXguK1fgfic1sXyFH9RHYXlrHEZicUCrY15E51rQ/0?wx_fmt=jpeg"
+    }
+  ]
+}

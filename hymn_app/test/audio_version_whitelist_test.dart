@@ -18,7 +18,7 @@ import 'package:echo_hymn/services/audio_service.dart';
 /// 3. 白名单与 [kAudioComplement] 一一对应（互补文件版本必须放行，否则会切不出声）。
 void main() {
   group('各变体白名单', () {
-    test('full：鋼琴版 + 人聲版；3/389 额外放行四部合唱版', () {
+    test('full：鋼琴版 + 人聲版；389 额外放行四部合唱版', () {
       expect(allowedAudioVersions(AudioVariant.full, '1'), {'鋼琴版', '人聲版'});
       expect(
         allowedAudioVersions(AudioVariant.full, '389'),
@@ -26,24 +26,20 @@ void main() {
       );
     });
 
-    test('piano：只有鋼琴版；249 额外放行人聲版（互补）', () {
+    test('piano：只有鋼琴版（2026-12-27 起 249 已补原版，无互补）', () {
       expect(allowedAudioVersions(AudioVariant.piano, '1'), {'鋼琴版'});
-      expect(
-        allowedAudioVersions(AudioVariant.piano, '249'),
-        {'鋼琴版', '人聲版'},
-      );
+      expect(allowedAudioVersions(AudioVariant.piano, '249'), {'鋼琴版'});
     });
 
-    test('vocal：只有人聲版；3/389 放行四部合唱版，9 首放行鋼琴版', () {
+    test('vocal：只有人聲版；389 放行四部合唱版，7 首放行鋼琴版', () {
       expect(allowedAudioVersions(AudioVariant.vocal, '1'), {'人聲版'});
       expect(
-        allowedAudioVersions(AudioVariant.vocal, '3'),
+        allowedAudioVersions(AudioVariant.vocal, '389'),
         {'人聲版', '四部合唱版'},
       );
-      // 9 首「云端无演唱录音 → 用鋼琴音源」的编号（ANDROID_PLAN §1.4 ⑤）
+      // 7 首「云端无演唱录音 → 用鋼琴音源」的编号（ANDROID_PLAN §1.4 ⑤）
+      // 103 / 107 已于 2026-12-26 补入 人聲版 → 不再放行鋼琴音源
       for (final n in const [
-        '103',
-        '107',
         '178',
         '255',
         '268',
@@ -55,6 +51,12 @@ void main() {
         expect(allowedAudioVersions(AudioVariant.vocal, n), {'人聲版', '鋼琴版'},
             reason: '第 $n 首应放行鋼琴音源（互补）');
       }
+      for (final n in const ['103', '107']) {
+        expect(allowedAudioVersions(AudioVariant.vocal, n), {'人聲版'},
+            reason: '第 $n 首已有原版人聲版，不再放行鋼琴音源');
+      }
+      // 第 3 首 2026-12-27 补入原版人聲版 → 不再借 四部合唱版
+      expect(allowedAudioVersions(AudioVariant.vocal, '3'), {'人聲版'});
     });
 
     test('lite：无播放能力 → 空白名单', () {
@@ -140,10 +142,11 @@ void main() {
         reason: '只剩白名单内版本（顺序沿用 DB）');
   });
 
-  test('替代候选保留缺口互补（第 3 首仍能落到四部合唱版）', () {
-    final hymn = _hymn('3', const ['鋼琴版', '四部合唱版', '四部合唱-1部版']);
+  test('第 3 首已补原版人聲版 → 移动端口径不再落到四部合唱版', () {
+    final hymn = _hymn('3', const ['鋼琴版', '人聲版', '四部合唱版']);
     expect(AudioService.substitutionOrder(hymn, restrictChoirParts: true),
-        ['鋼琴版', '四部合唱版']);
+        ['鋼琴版', '人聲版']);
+    expect(allowedAudioVersions(AudioVariant.vocal, '3'), {'人聲版'});
   });
 
   // ---- 2026-12-21：白名单只对移动端生效（Windows 支持多声部人声） ----

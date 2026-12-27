@@ -4,6 +4,42 @@
 
 ## 当前
 
+- **2026-12-27（十七）补齐第 3 首缺失的「人聲版」（合集 `003 演唱`）**：
+  `python tools/wechat_album_fetch.py download 3` → `data/Hymn_Downloads/003_3亞伯拉罕的神/3_人聲版.mp3`
+  （492,074 B / 2:02.93 / **32 kb/s · 22 kHz** —— 该篇微信源本身低码率）+ checksums.json；
+  DB `tjc_hymn` 3 登记 `人聲版`（`audio_version_list` → `["鋼琴版","人聲版","四部合唱版"]`、
+  `audio_durations` 122.93）。同步：`kAudioComplement['人聲版']` 删 `'3'`（8 首 = 389 四部合唱 + 7 首鋼琴）、
+  `build_android_media_packs.py::VOCAL_CHOIR_FALLBACK = {'389'}`、单测
+  （`allowedAudioVersions(vocal,'3') == {人聲版}`、3 的互补/替代断言改 null）、
+  **`vocal` 包条目 658 → 659**（3 的 `人聲版` + `四部合唱版` 同在「全量人声」，干跑分包 398 + 261）与
+  `kDesktopPackExpectedCounts['vocal']` / `CATEGORY_META`「人声音频」+ 文档同步、`assetVersion` 10 → **11**。
+  验证：`verify_hymn_media_coverage.py --variant vocal` → **466 + 8**（原 465 + 9）· piano 474 + 0 ·
+  打包干跑 vocal 659 / piano 474 · `flutter analyze` 0 · `flutter test` 217/217。
+- **2026-12-27（十六）补齐第 249 首缺失的「鋼琴版」（piano 互补清零）**：用户指出合集里第 249 首的
+  「伴奏」轨即钢琴音源 → `python tools/wechat_album_fetch.py download 249 --pick 伴奏`
+  （脚本新增 `--pick` / `--suffix`，`伴奏` → `_鋼琴版`）→
+  `data/Hymn_Downloads/252_249靈洗各人/249_鋼琴版.mp3`（2,149,679 B / 2:14.33 / 128 kb/s）+ checksums.json；
+  DB `tjc_hymn` 249 登记 `鋼琴版`（`audio_version_list` → `["鋼琴版","人聲版"]`、`audio_durations` 134.33）。
+  同步：`kAudioComplement['鋼琴版']` 清空、`build_android_media_packs.py::PIANO_VOCAL_FALLBACK = set()`、
+  `MainActivity.kt` 删 `PIANO_VOCAL_FALLBACK` 与 piano 包的「人聲版」分支、单测（piano 0 缺口 /
+  `allowedAudioVersions(piano,'249') == {鋼琴版}`）、文档（ANDROID_PLAN 钢琴版 0 首）、`assetVersion` 9 → **10**。
+  验证：`verify_hymn_media_coverage.py --variant piano --expect-substitutions 0` → **474 / 474（0 替代）** ·
+  vocal 仍 465 + 9 · 打包干跑 piano 474（含 `249_鋼琴版.mp3`）/ vocal 658 · `flutter analyze` 0 ·
+  `flutter test` 217/217。**现状缺口只剩 vocal 9 首**（`3`/`389` 四部合唱 + `178/255/268/274_b/308/386/387` 鋼琴）。
+- **2026-12-26（十五）补齐 2 首缺失的「人聲版」（103 / 107）**：上一轮梳理素材发现 11 首「人聲版缺失」；
+  本轮新增 `tools/wechat_album_fetch.py`（`list` / `audio` / `download`），从公众号 **TJC-zms 合集
+  「赞美诗（四声部）」**（374 条，存档 `docs/knowledge/wechat_album_四声部/`）取到第 **103**《快親近主》、
+  第 **107**《容我與主同行》的「演唱」录音 → `data/Hymn_Downloads/104_103快親近主/103_人聲版.mp3`
+  （1.81 MB / 1:58 / 128 kb/s）、`108_107容我與主同行/107_人聲版.mp3`（7.31 MB / 3:11 / 320 kb/s）+
+  两目录 `checksums.json` 刷新；DB `tjc_hymn` 登记 `人聲版`（`audio_versions` / `audio_version_list` /
+  `audio_durations` 118.41 / 191.61）。**缺口 11 → 9 首**：vocal **465 可播 + 9 替代**
+  （`3`/`389` 四部合唱 + `178/255/268/274_b/308/386/387` 鋼琴）。
+  同步改动：`lib/models/audio_complement.dart`、`tools/build_android_media_packs.py::VOCAL_PIANO_FALLBACK`、
+  `MainActivity.kt::VOCAL_PIANO_FALLBACK` 删 `103`/`107`；`test/audio_complement_test.dart`（11→9、+2 条 null 断言）、
+  `test/audio_version_whitelist_test.dart`（9→7 首 + 103/107 只放行 `人聲版`）。
+  验证：`verify_hymn_media_coverage.py`（piano 473+1 / vocal **465+9**）· `flutter analyze` 0 ·
+  `flutter test` **217/217**。**合集里另 5 首（178/255/268/274_b/308）只有伴奏 + 4 个分声部、无整曲演唱**（未补）；
+  386/387/389 不在合集（只到 374）。未发版（版本号未 bump、数据包未重出）。
 - **2026-12-26（十四）蓝牙设备媒体控制（蓝牙耳机 / 音箱的播放·暂停·上一首·下一首，v2.1.2）**：用户要求
   「增加蓝牙设备的控制，上一首、下一首、暂停、播放」，Windows + Android 全部带播放能力的形态（full/piano/vocal）
   生效、**lite 不注册**、不改既有行为（拔有线耳机不暂停、Windows 手动切换输出设备不暂停、未播放不产生副作用）。
@@ -778,7 +814,7 @@
 | 导入规则 | 只接受 `Hymn_Downloads/<目录>/<编号>_<类型>.<ext>` 且类别匹配；规则外**丢弃不落盘**；同名**覆盖**；目录**自动创建** |
 | 完整性 | zip 首条目 `ECHOHYMN-MANIFEST.json`（逐文件 sha256）→ 导入时逐文件校验；设置「素材自检」全量核对（**按 path 去重**）+ **按类型分列**（扫描图 948 / 钢琴 474 / 人声 474） |
 | full 音频口径 | **鋼琴版 + 人聲版**（合唱类不打包；仅 `3`/`389` 四部合唱版作人声版替代音源） |
-| 缺口互补音源 | piano 1 首（`249` → 人聲版）；vocal 11 首（`3`/`389` → 四部合唱版、9 首 → 鋼琴版）。**2026-12-06 起为有限枚举表（`lib/models/audio_complement.dart`），按所选类型呈现** —— 按钮/记忆/通知保持「人聲版 / 鋼琴版」，**不标「（替代音频）」、切歌不改变类型**；仅表内未命中的缺失才走 `substitutionOrder` 真替代 |
+| 缺口互补音源 | piano **0 首**（2026-12-27 起 `249` 已补原版 `鋼琴版`）；vocal **8 首**（`389` → 四部合唱版、**7 首** → 鋼琴版）。**2026-12-26/27 起 `103`/`107`/`3` 已补入原版 `人聲版`**（`tools/wechat_album_fetch.py` + DB 登记），不再走互补。**2026-12-06 起为有限枚举表（`lib/models/audio_complement.dart`），按所选类型呈现** —— 按钮/记忆/通知保持「人聲版 / 鋼琴版」，**不标「（替代音频）」、切歌不改变类型**；仅表内未命中的缺失才走 `substitutionOrder` 真替代 |
 | lite | **基础读谱形态**：无播放条、不请求通知权限、无播放通知（**允许插件空/就绪媒体会话 `state=NONE`**，2026-12-01 口径放宽）；底部为 **28dp 浏览条**（上一首 / 当前诗歌 / 下一首）。**导入什么素材就开放什么能力**（鋼琴→piano / 人聲→vocal / 两者→full） |
 | 歌词页（2026-11-18 / 2026-12-06） | 移动端**不显示诗歌名称**；字号按**折行后高度**填满；**顶部工具行右端** `A− / A+` 字号缩放（**6 档** 80/100/125/150/175/200%，`state.json.lyricScale`，端点置灰）；翻页条紧凑（32dp）；**谱面（简谱/五线谱）无 ＋/－ 按钮**，只用手势（双指捏合 / 单指拖动 / 双击复位） |
 | 源考 | 移动端宽度**除以字号系数**（不超屏）；正文 14×scale、标题 15×scale（字号档差异明显） |

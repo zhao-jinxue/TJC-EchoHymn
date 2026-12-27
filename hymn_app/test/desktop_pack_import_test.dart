@@ -128,10 +128,10 @@ void main() {
       expect(byKind['piano']!.missing, 0);
       expect(byKind['vocal']!.missing, 0);
       expect(byKind['vocal']!.corrupt, 0);
-      // 分类口径与 Android 一致（948 / 474 / 658）
+      // 分类口径与 Android 一致（948 / 474 / 659）
       expect(byKind['scores']!.expected, 948);
       expect(byKind['piano']!.expected, 474);
-      expect(byKind['vocal']!.expected, 658);
+      expect(byKind['vocal']!.expected, 659);
 
       expect(report.details, contains('缺失：Hymn_Downloads/A/1_五线谱.png'));
       expect(report.details, contains('大小不符：Hymn_Downloads/B/2_鋼琴版.m4a'));
@@ -174,7 +174,7 @@ void main() {
   test('kDesktopPackExpectedCounts 与 Android CATEGORY_META 同口径', () {
     expect(kDesktopPackExpectedCounts['scores'], 948);
     expect(kDesktopPackExpectedCounts['piano'], 474);
-    expect(kDesktopPackExpectedCounts['vocal'], 658);
+    expect(kDesktopPackExpectedCounts['vocal'], 659);
   });
 
   test('tallyPresentByKind：同文件属两个包 → 两类别各算一次；跨根不重复', () {

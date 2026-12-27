@@ -133,8 +133,8 @@ String importSummaryText(PackImportResult r, {int packCount = 1}) {
 /// 2. **状态不再提示「导入另一半数据包可补齐」** —— 数据包本身可能有问题，
 ///    这种推测性建议会误导用户；
 /// 3. `expected` / `present` 一律按**数据包类别**（清单 `kind`）归属，**不按文件名**：
-///    电脑/手机上都存在「缺口互补」的替代音源（`249` 的 `人聲版` 打进钢琴包、
-///    9 首 `鋼琴版` 打进人声包），按文件名归类会虚报「钢琴缺 1、人声缺 9」。
+///    电脑/手机上都存在「缺口互补」的替代音源（7 首 `鋼琴版` 打进人声包），
+///    按文件名归类会虚报「钢琴缺 1、人声缺 9」。
 class PackCategoryReport {
   const PackCategoryReport({
     required this.kind,

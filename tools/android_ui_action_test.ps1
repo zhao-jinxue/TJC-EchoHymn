@@ -3151,7 +3151,7 @@ function Case_J01 {
     $after = Get-DataFileCount
     if ($before -ge 0 -and $after -ge 0) {
         $delta = $after - $before
-        # **叠加导入的同名覆盖（确定性白名单）**：vocal 包内含 9 首「鋼琴版」替代文件 + `249_人聲版`，
+        # **叠加导入的同名覆盖（确定性白名单）**：vocal 包内含 7 首「鋼琴版」替代文件 + `249_人聲版`，
         # 这些文件在已导 piano 包时已存在 → 同目录覆盖（内容一致、逐文件校验照常通过），
         # 文件数增量因此 = 导入 − 已知同名数（VOCAL_UI_TEST_REPORT_2026-12-03 §六 遗留已记录该行为）。
         $overlap = if ($script:KnownOverlap.ContainsKey($ImportZip)) { $script:KnownOverlap[$ImportZip] } else { 0 }

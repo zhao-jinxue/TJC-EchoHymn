@@ -591,7 +591,7 @@ bool desktopPackEntryAllowed(
 /// 文件 → 类别（`scores` / `piano` / `vocal`；不认识返回 `null`）
 ///
 /// 与 Android `categoryOf` 同一口径：扫描图看 `简谱 / 五线谱`，
-/// 音频看 `鋼琴版` / `人聲版`·`合唱`（合唱分部版也归人声，口径 658 = 人声全量）。
+/// 音频看 `鋼琴版` / `人聲版`·`合唱`（合唱分部版也归人声，口径 659 = 人声全量）。
 String? desktopPackCategoryOf(String pathOrName) {
   final parts = pathOrName.split(RegExp(r'[/\\]'));
   final name = parts.isEmpty ? pathOrName : parts.last;
@@ -614,7 +614,7 @@ String? desktopPackCategoryOf(String pathOrName) {
 /// 纯函数：`类别|相对路径` 集合 → 「类别 → 现有文件数」
 ///
 /// 键里带类别，因此同一文件同时属于两个包时（互补音源）**两个类别各算一次** ——
-/// 这正是「完整版应有」的口径（钢琴 474 含 `249_人聲版`、人声 658 含 9 首 `鋼琴版`）。
+/// 这正是「完整版应有」的口径（钢琴 474、人声 659 含 7 首 `鋼琴版`）。
 /// 键里带相对路径，因此跨素材根（用户目录 + 安装目录）不会重复计数。
 Map<String, int> tallyPresentByKind(Iterable<String> kindPathKeys) {
   final out = <String, int>{};
@@ -632,13 +632,13 @@ Map<String, int> tallyPresentByKind(Iterable<String> kindPathKeys) {
 /// 数值与 Android `CATEGORY_META` 完全一致（**改数据包口径必须两边同步**）：
 /// - 扫描图 **948** = 474 首 × （简谱 + 五线谱），单包 `scores-all`
 /// - 钢琴音频 **474** = `piano-0-237` + `piano-238-474`
-/// - 人声音频 **658** = `vocal-part1` 402 + `vocal-part2` 256（**全量**：人聲版 +
-///   四部合唱版 + 四部合唱-1~4部版 + 9 首鋼琴音源替代，同曲内容去重后）；
+/// - 人声音频 **659** = `vocal-part1` 398 + `vocal-part2` 261（**全量**：人聲版 +
+///   四部合唱版 + 四部合唱-1~4部版 + 7 首鋼琴音源替代，同曲内容去重后）；
 ///   其中**可播**只有 474 条（合唱分部版不进可播白名单）
 const Map<String, int> kDesktopPackExpectedCounts = {
   'scores': 948,
   'piano': 474,
-  'vocal': 658,
+  'vocal': 659,
 };
 
 /// 纯函数：清单条目 + 各根目录的存在性/大小 → 分类自检报告（便于单测）
