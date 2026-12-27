@@ -10,7 +10,8 @@
   chords 472，6 包 + SHA256SUMS）与**双端安装包**：
   Android `installer/output/android/` → `EchoHymn-v2.1.3.apk`（54.8 MB，SHA256 `004bfb98…`）+ 6 数据包 +
   `SHA256SUMS.txt` + `BUILD-INFO.txt`（旧 `EchoHymn-v2.1.2.apk` 已删）；Windows `installer/output/windows/` →
-  `EchoHymn_Setup_v2.1.3.exe` + 6 数据包（见该目录 SHA256SUMS）。
+  `EchoHymn_Setup_v2.1.3.exe`（**89.2 MB**，SHA256 `9FF89C5F17684B6B28617DA98C46F050C50A20CEC5011FE7E46D9FDCD377553B`）
+  + 6 数据包 + `SHA256SUMS.txt`（旧 `EchoHymn_Setup_v2.1.2.exe` 已删）。
 - **2026-12-27（十八）Windows 素材自检口径补「和弦谱」第 4 类**：`kDesktopPackExpectedCounts` 原只有
   scores/piano/vocal → 补 `'chords': 472`；`buildPackVerifyReport` 分类列表补 `chords`
   （与 Android `CATEGORY_META` 4 类对齐；此前 Windows 自检漏显示和弦谱、`expected` 落到 `?? 0`）。
