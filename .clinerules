@@ -124,3 +124,34 @@
 - 结果必须包含三要素：**改了什么文件 / 验证了什么 / 遗留什么**。
 - 中断的会话也要记录已完成的步骤与未完成事项，供下次续接。
 - 规范细节见 `docs/sessions/README.md`；模板见 `docs/sessions/_template.md`。
+
+## 微信合集「赞美诗（四声部）」更新检查（强制，2026-12-27 追加）
+
+- **数据来源**：公众号 **TJC-zms** 合集「赞美诗（四声部）」
+  `https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI1NTQxNTkyOQ==&action=getalbum&album_id=4256476547089285126`
+  （374 条 `001…374（四声部）`，每篇正文带「<编号> 演唱 / 伴奏 / 第1~4声部」六个音频）。
+  本地存档：`docs/knowledge/wechat_album_四声部/`（`album_items.json` / `.csv` + `audio/<编号>.json`）。
+  抓取/下载工具：`tools/wechat_album_fetch.py`（`list` / `audio` / `download [--pick 演唱|伴奏]`）。
+- **检查时机**：每次发版前 · 用户提到「音频缺失 / 补齐音频」时 · 至少每周一次。
+- **检查命令**（只读，不改任何文件）：
+  `python tools/check_wechat_album_updates.py`
+  输出 = ① 专辑是否有新增/消失条目（对比存档）② 当前缺失音频（vocal 缺 `人聲版` / piano 缺 `鋼琴版`）
+  ③ 每个缺失曲目能否补全（该篇有无「演唱」/「伴奏」音频）。**退出码 2 = 有可补**。
+- **若能补全 → 走整套流程**：
+  1. `python tools/check_wechat_album_updates.py --apply`（下载可补音频 → `_人聲版.mp3` / `_鋼琴版.mp3`
+     + 刷新该目录 `checksums.json` + 存档）
+  2. **DB**：`data/tjc_hymn.db` 的 `audio_versions` / `audio_version_list` / `audio_durations`
+     → `tools/sync_db_asset.ps1` 同步 `assets/data/tjc_hymn.db` → `db_bootstrap.dart` 的 `assetVersion` **+1**
+  3. **代码**：`lib/models/audio_complement.dart`（删对应条目）→ `tools/build_android_media_packs.py` 与
+     `MainActivity.kt` 的互补白名单（`VOCAL_PIANO_FALLBACK` / `VOCAL_CHOIR_FALLBACK` / `PIANO_VOCAL_FALLBACK`）
+     → `test/audio_complement_test.dart`、`test/audio_version_whitelist_test.dart`
+  4. **文档**：`docs/Android/STATE.md`（新增条目 + 缺口互补口径表）· `docs/Android/ANDROID_PLAN.md`
+     （§1.4 表 / 走查 / APK / 清单 / 包表 / 白名单 / 配套 / R15）· 会话日志 `docs/sessions/<YYYY-MM>/`
+  5. **常量与自检口径**：`kDesktopPackExpectedCounts`（`desktop_pack_import.dart`）、Kotlin `CATEGORY_META`、
+     `build_android_installer.ps1` 的 BUILD-INFO（补音频通常令 vocal 包 +1：658→659 之类的账要一起改）
+  6. **重建**：`python tools/build_android_media_packs.py`（6 包 + SHA256SUMS）→
+     `pwsh tools/build_installer.ps1` 与 `pwsh tools/build_android_installer.ps1 -SkipPacks -Apk <release apk>`
+  7. **提交推送**；要发版则 `pwsh tools/next_version.ps1 -Apply` → commit/tag（`v<X>` + `android-v<X>-phone`）→ push
+- **当前状态（2026-12-27）**：缺口 **vocal 8 首**（`389` 四部合唱互补；`178/255/268/274_b/308/386/387` 鋼琴互补）、
+  **piano 0 首**。合集内 `178/255/268/274_b/308` 只有「伴奏 + 4 个分声部」（无整曲演唱），`386/387/389` 超出合集
+  （只到 374）→ 当前**无可补**；合集若新增/补录，按上面整套流程处理。

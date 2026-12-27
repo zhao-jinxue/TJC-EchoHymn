@@ -100,6 +100,8 @@ void main() {
         const DesktopPackEntry(path: 'Hymn_Downloads/B/2_鋼琴版.m4a', kind: 'piano', bytes: 300),
         // 清单没记字节数（老口径清单）→ 只核存在性
         const DesktopPackEntry(path: 'Hymn_Downloads/C/3_人聲版.m4a', kind: 'vocal'),
+        // 2026-12-27：和弦谱（第 4 类）—— 设备上没有 → 应归到 chords 的「缺失」
+        const DesktopPackEntry(path: 'Hymn_Downloads/A/1_和弦.png', kind: 'chords', bytes: 90),
       ];
       // 实际存在：1_简谱.png（大小对） / 2_鋼琴版.m4a（大小不符） / 3_人聲版.m4a
       final present = <String, int>{
@@ -110,15 +112,15 @@ void main() {
 
       final report = buildPackVerifyReport(
         entries: entries,
-        presentByCat: const {'scores': 1, 'piano': 0, 'vocal': 1},
+        presentByCat: const {'scores': 1, 'piano': 0, 'vocal': 1, 'chords': 0},
         roots: [userRoot, installRoot],
         exists: present.containsKey,
         sizeOf: (p) => present[p] ?? -1,
       );
 
-      expect(report.checked, 4);
+      expect(report.checked, 5);
       expect(report.ok, 2);
-      expect(report.missing, 1);
+      expect(report.missing, 2);
       expect(report.corrupt, 1);
 
       final byKind = {for (final c in report.categories) c.kind: c};
@@ -128,13 +130,18 @@ void main() {
       expect(byKind['piano']!.missing, 0);
       expect(byKind['vocal']!.missing, 0);
       expect(byKind['vocal']!.corrupt, 0);
-      // 分类口径与 Android 一致（948 / 474 / 659）
+      // 2026-12-27：和弦谱自检（第 4 类）
+      expect(byKind['chords']!.missing, 1);
+      expect(byKind['chords']!.corrupt, 0);
+      // 分类口径与 Android 一致（948 / 474 / 659 / 472）
       expect(byKind['scores']!.expected, 948);
       expect(byKind['piano']!.expected, 474);
       expect(byKind['vocal']!.expected, 659);
+      expect(byKind['chords']!.expected, 472);
 
       expect(report.details, contains('缺失：Hymn_Downloads/A/1_五线谱.png'));
       expect(report.details, contains('大小不符：Hymn_Downloads/B/2_鋼琴版.m4a'));
+      expect(report.details, contains('缺失：Hymn_Downloads/A/1_和弦.png'));
     });
 
     test('用户目录没有、安装目录有 → 兜底命中（老用户零变化）', () {

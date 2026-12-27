@@ -4,6 +4,14 @@
 
 ## 当前
 
+- **2026-12-27（二十）chords 自检补测 + 微信合集更新检查脚本与规则**：
+  ① `desktop_pack_import_test` 补 chords 自检断言（`1_和弦.png` 缺失归 `chords`、`expected 472`）；
+  ② 新增 **`tools/check_wechat_album_updates.py`**（只读检测：专辑 vs 存档新增/消失 → 缺失音频清单
+  （vocal 缺 `人聲版` / piano 缺 `鋼琴版`）→ 每首可补性（页面有无「演唱」/「伴奏」）；`--apply` 下载可补 + 刷存档；
+  `--json-out`）。实测：专辑 **374 条无变化**、缺口 **vocal 8 首**（`178/255/268/274_b/308` 页面只有伴奏 +
+  4 分声部、`386/387/389` 不在合集）、**piano 0 首** → **无可补**；
+  ③ `.clinerules` 新增「**微信合集『赞美诗（四声部）』更新检查**」规则（检查时机 / 命令 / 可补 → 全套流程：
+  DB → `audio_complement` → 打包白名单 → 单测 → 文档 → 常量与自检口径 → 重建数据包 → 重建安装包 → 提交）。
 - **2026-12-27（十九）安装包重建 + BUILD-INFO 和弦谱张数修正（480 → 472）**：
   `tools/build_android_installer.ps1` 的包结构说明「和弦谱 … 480 张」→ **472 张**（实际 `chords-all` 472 条）；
   随后**重建数据包**（`tools/build_android_media_packs.py`：scores 948 / piano 237+237 / vocal **398+261（659）** /
