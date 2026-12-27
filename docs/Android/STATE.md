@@ -4,6 +4,12 @@
 
 ## 当前
 
+- **2026-12-27（十八）Windows 素材自检口径补「和弦谱」第 4 类**：`kDesktopPackExpectedCounts` 原只有
+  scores/piano/vocal → 补 `'chords': 472`；`buildPackVerifyReport` 分类列表补 `chords`
+  （与 Android `CATEGORY_META` 4 类对齐；此前 Windows 自检漏显示和弦谱、`expected` 落到 `?? 0`）。
+  测试 `desktop_pack_import_test`：`categories.length` 3 → 4 + 新增 chords 断言。
+  全量口径复核（干跑，新 DB）：scores **948** / piano **474** / vocal **659** / chords **472**
+  （piano 两半 237 + 237、vocal 398 + 261）；`flutter analyze` 0、`flutter test` 217/217。
 - **2026-12-27（十七）补齐第 3 首缺失的「人聲版」（合集 `003 演唱`）**：
   `python tools/wechat_album_fetch.py download 3` → `data/Hymn_Downloads/003_3亞伯拉罕的神/3_人聲版.mp3`
   （492,074 B / 2:02.93 / **32 kb/s · 22 kHz** —— 该篇微信源本身低码率）+ checksums.json；

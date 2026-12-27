@@ -166,7 +166,7 @@ void main() {
       );
       expect(report.checked, 0);
       expect(report.healthy, isFalse);
-      expect(report.categories.length, 3);
+      expect(report.categories.length, 4);
       expect(report.categories.every((c) => c.notImported), isTrue);
     });
   });
@@ -175,6 +175,8 @@ void main() {
     expect(kDesktopPackExpectedCounts['scores'], 948);
     expect(kDesktopPackExpectedCounts['piano'], 474);
     expect(kDesktopPackExpectedCounts['vocal'], 659);
+    // 2026-12-27：补 chords（Windows 自检此前漏了和弦谱）
+    expect(kDesktopPackExpectedCounts['chords'], 472);
   });
 
   test('tallyPresentByKind：同文件属两个包 → 两类别各算一次；跨根不重复', () {

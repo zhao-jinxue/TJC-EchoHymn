@@ -635,10 +635,13 @@ Map<String, int> tallyPresentByKind(Iterable<String> kindPathKeys) {
 /// - 人声音频 **659** = `vocal-part1` 398 + `vocal-part2` 261（**全量**：人聲版 +
 ///   四部合唱版 + 四部合唱-1~4部版 + 7 首鋼琴音源替代，同曲内容去重后）；
 ///   其中**可播**只有 474 条（合唱分部版不进可播白名单）
+/// - 和弦谱 **472** = 单包 `chords-all`（每首 1 张；8 首占 2 页的已上下拼成一张）
+///   —— 2026-12-27 补：Windows 自检此前只列 3 类、漏和弦谱（Android `CATEGORY_META` 已有）
 const Map<String, int> kDesktopPackExpectedCounts = {
   'scores': 948,
   'piano': 474,
   'vocal': 659,
+  'chords': 472,
 };
 
 /// 纯函数：清单条目 + 各根目录的存在性/大小 → 分类自检报告（便于单测）
@@ -704,7 +707,7 @@ PackVerifyReport buildPackVerifyReport({
   }
 
   final categories = <PackCategoryReport>[
-    for (final kind in const ['scores', 'piano', 'vocal'])
+    for (final kind in const ['scores', 'piano', 'vocal', 'chords'])
       PackCategoryReport(
         kind: kind,
         expected: kDesktopPackExpectedCounts[kind] ?? 0,
