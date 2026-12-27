@@ -99,6 +99,9 @@ __pycache__/
 # hymn_crawler 运行产物（每次运行重新生成；报告不入库）
 hymn_crawler/data/loudness_report.json
 
+# 第三方二进制工具（poppler：PDF→PNG 渲染，供 hymn_crawler `--step 6` 用；~108 MB，按大文件防线不入库）
+tools/poppler*/
+
 # 第三方 APK 参考件（23.5 MB，歌词来源核对用，不入库；解压数据已入库为 data/tjc_hymn.db）
 data/*.apk
 
