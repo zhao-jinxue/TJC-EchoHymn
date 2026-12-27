@@ -15,6 +15,14 @@
   页间留 48px 白，与 `317_简谱.png` 的「两页一图」同法）
 - `data/tjc_hymn.db`：列 `chord_png_path` 回填（`chord_png2_path` 保留列但恒 NULL，兼容旧库/旧脚本）
 
+## 裁白边（2026-12-27 改为 `tools/chord_trim.py` 口径）
+
+旧口径 = 「灰度<245 像素的包围盒 + 24px」——PDF 位图里的**扫描噪点**（1px 脏点就能把整条边顶出去）
+与**页面级多余横线**（横贯整页的实/虚线，`99_和弦.png` 底部、`261_和弦.png` 顶部）会把包围盒撑大，
+白边裁不干净、横线也留在图里。现统一改用 `chord_trim.trim()`：去孤立噪点 + 抹掉页面级横/竖线
+（穿线笔画用邻行内插保住）后再按内容包围盒裁 24px。**已在既有图片上做过的一次性修复**见
+`tools/trim_chord_images.py`（审计 + 重裁同一口径）。
+
 ## 用法
 
     python tools/_chord_probe.py --work _shots/chord_work           # 导出 pages/ 与 hdr/
@@ -31,9 +39,11 @@ import sys
 
 from PIL import Image
 
-PAD = 24  # 裁白边后保留的留白（像素）
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import chord_trim  # noqa: E402
+
+PAD = chord_trim.PAD  # 裁白边后保留的留白（像素）
 STITCH_GAP = 48  # 2 页诗歌上下拼接时的页间留白（像素）
-WHITE = 245  # 灰度 >= 此值视为白
 
 
 def load_hymns(db_path):
@@ -333,35 +343,9 @@ def _old_map_pages(ocr, hymns):
 
 
 def bbox_trim(im):
-    """按非白像素包围盒裁掉白边（+[PAD] 留白）"""
-    g = im.convert('L')
-    w, h = g.size
-    data = g.tobytes()
-    min_x, min_y, max_x, max_y = w, h, -1, -1
-    for y in range(h):
-        row = data[y * w:(y + 1) * w]
-        if min(row) >= WHITE:
-            continue
-        if y < min_y:
-            min_y = y
-        if y > max_y:
-            max_y = y
-        left = 0
-        while left < w and row[left] >= WHITE:
-            left += 1
-        right = w - 1
-        while right > 0 and row[right] >= WHITE:
-            right -= 1
-        if left < min_x:
-            min_x = left
-        if right > max_x:
-            max_x = right
-    if max_x < 0:
-        return im
-    return im.crop((
-        max(0, min_x - PAD), max(0, min_y - PAD),
-        min(w, max_x + 1 + PAD), min(h, max_y + 1 + PAD),
-    ))
+    """裁白边 = `chord_trim.trim()`（去噪点 + 去页面级多余横/竖线 + 内容包围盒 + 24px 留白）"""
+    out, _info = chord_trim.trim(im, pad=PAD)
+    return out
 
 
 def main():
