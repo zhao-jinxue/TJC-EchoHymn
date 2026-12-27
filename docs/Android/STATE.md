@@ -21,6 +21,11 @@
   尺寸归一 宽 1287~1555（中位 1362）/ 高 1168~4053；原图备份 `_shots/chord_audit/orig/`（不入库）；
   ⑤ **配套**：`checksums.json` 刷新（472 个校验一致、**370 个变更**）；`chords-all.zip` 重建（**472 条**，23.15 MB）；
   自检口径不变（scores 948 / piano 474 / vocal 769 / chords **472**）；无 UI / DB 结构 / 版本号变化（v2.1.4 沿用）。
+  ⑥ **安装包重建（commit b4d7e30 的 release 产物）**：Windows `installer/output/windows/EchoHymn_Setup_v2.1.4.exe`
+  （**108.3 MB**，SHA256 `4ACAF0F792ADD2AAF02A8EDDE04F766943E481D58EFEEB932178AC186D80AF97`）+ 6 数据包
+  （`chords-all.zip` 23,150,645 B / `A621D868…`；scores·piano·vocal 五个包哈希不变）；Android
+  `installer/output/android/EchoHymn-v2.1.4.apk`（54.8 MB / `061f465d…`，用 release 新 APK）+ 同一套 6 包；
+  自检 `flutter analyze` 0 · `flutter test` **217/217**。
 - **2026-12-27（二十一）官网 474 首双向核对 → 新增 22 首四部合唱类 110 条音频（v2.1.4）**：
   ① **实时官网 API 逐首比对**（474 首全量）：自动落库 3 首（#159 源考 / #320 作曲 / #196）、**换版 3 首按实体书裁定不换版**
   （#349 救主正在等待、#383 將有一天、#439 時刻交託主 → `hymn_crawler/data/replacement_decisions.json` 的 `keep_local`；
