@@ -70,9 +70,11 @@ if (-not $commitShort) { $commitShort = 'nogit' }
 Write-Step "提交 $branch@$commitShort 触发 Android 自动发布（变体: $($Variants -join '/')）"
 
 # ---- 2. 环境自愈：PUB_CACHE 必须在中文路径之外 ----
-if (-not $env:PUB_CACHE -and (Test-Path 'E:\pub-cache')) {
-    $env:PUB_CACHE = 'E:\pub-cache'
-    Write-Step '未设置 PUB_CACHE，已回落到 E:\pub-cache'
+# 缓存随仓库统一管理（<repo>\external\pub-cache，不入库）；环境变量没设或已失效 → 回落到它
+$localPubCache = Join-Path $Root 'external\pub-cache'
+if ((-not $env:PUB_CACHE -or -not (Test-Path $env:PUB_CACHE)) -and (Test-Path $localPubCache)) {
+    $env:PUB_CACHE = $localPubCache
+    Write-Step "PUB_CACHE 未设置/已失效，已回落到仓库内缓存 $localPubCache"
 }
 Write-Step "PUB_CACHE=$env:PUB_CACHE"
 

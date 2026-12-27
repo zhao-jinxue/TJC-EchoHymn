@@ -50,7 +50,7 @@
    c. 用例文件按新口径修订 `👥` 相关项：§1.4 表、§二速查、G06、K10（判据改用「可播版本」）、
       N06（320dp 压测改为「合并版本按钮 + 特大字号 + 播放条」）；`G06` 预期改为「**Android full 不出现**」
 1) **构建 full 变体 x64 包**（`AUDIO_VARIANT=full`：lite 变体不初始化 audio_service → K04/K05/K14/O08 只能记 N/A）
-   cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+   cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
    flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
    cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk   # 保数据
    ⚠️ 构建后核对 APK ≈**55.6 MB**；若 >80 MB，说明自动发布钩子把 `hymn_app/assets/media` 样本塞回来了
@@ -114,7 +114,7 @@ git status --short ; git log --oneline -3
 adb devices ; adb shell id ; adb shell wm size ; adb shell wm density ; adb shell date
 
 # 构建（full 变体 x64：kHasAudio=true，通知链才生效）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
 cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk
 

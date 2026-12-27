@@ -267,7 +267,7 @@ adb shell am force-stop com.echohymn.app.lite   # 冷启动 → 确认 full
 git status --short; git log --oneline -3; adb devices; adb root
 
 # 1) 装 full 变体 x64 包（AUDIO_VARIANT=full：lite 变体不初始化 audio_service）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
 cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk   # 保数据
 

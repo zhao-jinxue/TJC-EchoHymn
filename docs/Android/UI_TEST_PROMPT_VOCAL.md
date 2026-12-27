@@ -42,7 +42,7 @@
 
 ■ 本次范围（只做 vocal 轮，不跨形态）
 0) **构建 full 变体的 x64 包**（关键：lite 变体不初始化 audio_service → K04/A03/O08 只能记 N/A）
-   cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+   cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
    flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
    cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk   # 保数据
 1) push vocal 包（先看 /sdcard 剩余空间；模拟器 16 GB 数据分区够用）
@@ -97,7 +97,7 @@ git status --short ; git log --oneline -3
 adb devices ; adb shell id ; adb shell wm size ; adb shell wm density
 
 # 构建（full 变体 x64：kHasAudio=true，通知链才生效）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
 cd ..; adb install -r hymn_app\build\app\outputs\flutter-apk\app-lite-release.apk
 

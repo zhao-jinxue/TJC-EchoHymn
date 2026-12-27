@@ -16,7 +16,7 @@ import 'pack_import.dart';
 /// | 校验 | 逐文件 SHA-256 | 清单 `bytes` 逐文件核对（存在性 + 字节数） |
 /// | 清单 | `files/pack_manifests/<name>.json` | `%LOCALAPPDATA%\EchoHymn\data\pack_manifests\<name>.json` |
 ///
-/// 为什么用 `tar.exe` 而不是 `archive` 包：项目 `PUB_CACHE = E:\pub-cache` 里没有该依赖，
+/// 为什么用 `tar.exe` 而不是 `archive` 包：项目 `PUB_CACHE = E:\EchoHymn\external\pub-cache` 里没有该依赖，
 /// 且 Windows 10 1803+ 自带 bsdtar（支持 zip）。包内路径本身已含 `Hymn_Downloads/` 前缀，
 /// 因此 `-C <素材根>` 直接解压即得到 `<素材根>\Hymn_Downloads\<目录>\<文件>`。
 ///

@@ -15,6 +15,7 @@
 | `release/` | **多平台发布产物**（按平台分层，见 `release/README.md`） | ❌（仅 README） | 自动重建，可随时删除 |
 | `docs/` | 文档，按平台归档（`Windows/` `Android/` `OpenHarmony/` `iOS/` `knowledge/` `sessions/` `ruanzhu/`） | ✅ | 软著材料唯一归档 `docs/ruanzhu/` |
 | `_shots/` | 本地验收截图（临时取证） | ❌ | |
+| `external/` | 本机外部资产（2026-12-27 建立）：`pub-cache/` = Flutter/Dart 包缓存（本机 `PUB_CACHE`，避开中文用户名路径坑）；`apk_re_tjc/` = TJC 参考 APK 逆向取证工作区（`tools/jianpu_csv_selftest.py` L3 证据 `ui8.xml` 在此） | ❌ | 仅本机存在，克隆仓库后为空；`tools/publish_android.ps1` / `build_android_release.ps1` 自动回落 `external\pub-cache`；**`git clean -xdff` 会连同它一起删**（删了只是重下 71 MB，不影响源码）；改 `PUB_CACHE` 后需**重启 VS Code**，否则 Dart 扩展仍按旧路径建空壳缓存（见 `external/README.md`） |
 
 ## 二、产物流向（一张图看懂）
 

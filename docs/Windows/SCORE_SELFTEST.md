@@ -31,7 +31,7 @@ APK(assets/NNN.csv)  →  tools/import_apk_csv.py  →  data/tjc_hymn.db
 | L2 | **可读网格**：指定一首按「行 × 列」打印（人眼复核记号/音符/歌词位置） | `--hymn 009` |
 | L3 | **实机交叉验证**：与 `uiautomator dump` 的 WebView 元素级快照逐元素比对（`<img>` 的 text = 图片文件名；行带按内容累加配对） | `--hymn 009 --ui <ui8.xml>` |
 
-> L3 的证据文件（uiautomator XML）在逆向工作区 `E:\apk_re_tjc`（仓库外）。
+> L3 的证据文件（uiautomator XML）在逆向工作区 `E:\EchoHymn\external\apk_re_tjc`（仓库内 `external/`，不入库）。
 
 ### 当前基线（2026-09-22）
 

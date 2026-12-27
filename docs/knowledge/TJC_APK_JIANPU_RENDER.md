@@ -1,7 +1,7 @@
 # TJC 赞美诗 Android APK：简谱 / 歌词 / 五线谱 渲染机制（逆向复原）
 
 > 逆向对象：`com.tinanlin.tjc_hymn_cn_v2.4.2`（TJC 赞美诗，纯 Java/Kotlin，单 `classes.dex`，无 native）
-> 取证日期：2026-09-22；逆向工作区（仓库外）：`E:\apk_re_tjc`（脚本 + 截图 + ui dump 全部保留）
+> 取证日期：2026-09-22；逆向工作区：`E:\EchoHymn\external\apk_re_tjc`（2026-12-27 由 `E:\apk_re_tjc` 迁入；脚本 + 截图 + ui dump 全部保留）
 > 用途：EchoHymn 曲谱渲染的**对照参考**与**对齐校验思路**来源；EchoHymn 侧不直接采用其技术栈（见 §7）。
 > ⚠️ **EchoHymn 侧最新状态（2026-09-30 核对，v1.8.0）**：本文 §7 的对照表反映 **v1.6.x** 时的实现——
 > 谱面数据现已**整体切换为本 APK 的 `assets/NNN.csv` 网格**（`tools/import_apk_csv.py` → `jianpu_score/jianpu_row/jianpu_cell` 三表，
@@ -183,7 +183,7 @@ webview.loadDataWithBaseURL(None, html, 'text/html', 'UTF-8', None)
 
 ## 8. 复现 / 复查步骤
 
-工作区：`E:\apk_re_tjc`（脚本均为 UTF-8，pwsh 下建议 `python 脚本.py > 输出.txt` 再读文件，避免终端编码噪声）。
+工作区：`E:\EchoHymn\external\apk_re_tjc`（脚本均为 UTF-8，pwsh 下建议 `python 脚本.py > 输出.txt` 再读文件，避免终端编码噪声）。
 
 ```powershell
 $adb = 'D:\Android\Sdk\platform-tools\adb.exe'
@@ -213,7 +213,7 @@ python midi_notes.py 009               # MIDI 音高序列 + 相对主音的八�
 
 ---
 
-## 9. 证据文件索引（`E:\apk_re_tjc`）
+## 9. 证据文件索引（`E:\EchoHymn\external\apk_re_tjc`）
 
 | 类别 | 文件 |
 | --- | --- |

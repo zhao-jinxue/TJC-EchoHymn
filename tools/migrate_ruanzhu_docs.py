@@ -2,7 +2,8 @@
 
 背景：软著申请材料的辅助文档（受理建议 / 署名核对 / 材料清单）随版本递交时要整体归入
 新版本目录，并把「材料版本」引用换成新版本号。2026-09-24 之前这一步由**仓库外**的一次性
-脚本（`E:\\apk_re_tjc\\ruanzhu_migrate.py`）完成 —— 脚本没入库、不可复现、路径全部写死。
+脚本（`E:\\apk_re_tjc\\ruanzhu_migrate.py`；该逆向工作区 2026-12-27 已迁至
+`E:\\EchoHymn\\external\\apk_re_tjc`）完成 —— 脚本没入库、不可复现、路径全部写死。
 本工具把该流程固化进仓库，与 `tools/make_ruanzhu_source.py` / `make_ruanzhu_manual.py`
 同处维护（生成器负责正文产物，本工具负责辅助文档迁移）。
 

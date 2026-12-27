@@ -284,7 +284,7 @@ git log --oneline -3               # 记录基线 commit
 adb devices; adb root              # device + root
 
 # 1) 干净安装 lite x64 包（形态由素材决定，flavor 无所谓）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite
 cd ..
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `

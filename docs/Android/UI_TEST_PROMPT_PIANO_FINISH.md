@@ -105,7 +105,7 @@ adb logcat -d | Select-String 'RenderFlex overflowed|FATAL EXCEPTION|ANR in com.
 - 零改动 Windows 桌面行为（不动 `lib/platform/windows*` 与桌面布局）
 - 不新增应用依赖 / 权限；lite 必须保持「无播放条 / 无媒体会话 / 无通知权限」（caveat：NG-2 仍存在）
 - 禁止改测试口径、放宽断言、只凭截图判 OK、在脏工作区跑回归
-- 改了 Dart 代码：`cd hymn_app; $env:PUB_CACHE='E:\pub-cache'; flutter analyze`（0 issue）+ `flutter test`（全绿）
+- 改了 Dart 代码：`cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'; flutter analyze`（0 issue）+ `flutter test`（全绿）
 - 改了 Kotlin/原生：至少重建 APK 并复验相关功能（先例：后台线程派发通道会崩，见 `cdcead4`）
 
 ## 六、收尾（缺一不算完成）

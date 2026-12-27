@@ -7,7 +7,7 @@
   L2  可读网格        指定一首按「行 × 列」打印（人眼复核）
   L3  实机交叉验证    与 `uiautomator dump`（WebView 元素级快照）逐元素比对
                      —— `<img>` 的 text = 图片文件名（MEN→E / MDN→D / L6→L6），
-                        文本节点 = 单元格文字；证据文件见 `E:\\apk_re_tjc\\ui8.xml`
+                        文本节点 = 单元格文字；证据文件见 `E:\\EchoHymn\\external\\apk_re_tjc\\ui8.xml`
 
 用法：
     python tools/jianpu_csv_selftest.py                       # L0 + L1（全库）

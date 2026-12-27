@@ -267,7 +267,7 @@
 | 原件 | `E:\真教会\赞美诗\com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（23.50 MB） |
 | 副本（脚本默认路径） | `C:\Users\小蔡爱金雪\Downloads\com.tinanlin.tjc_hymn_cn_v2.4.2.apk` |
 | 内容 | 1522 条目；`assets/` 994 = **474 CSV 网格 + 474 线谱 GIF + 符号 PNG** |
-| 逆向工作区（仓库外） | `E:\apk_re_tjc\`（脚本 / 截图 / `ui*.xml` / 提取的 CSV 与 GIF） |
+| 逆向工作区（仓库内 `external/`，不入库） | `E:\EchoHymn\external\apk_re_tjc\`（脚本 / 截图 / `ui*.xml` / 提取的 CSV 与 GIF） |
 | 机制文档（仓库内） | `docs/knowledge/TJC_APK_JIANPU_RENDER.md` |
 
 > **借鉴范围**：**仅曲谱的显示方式**（CSV 网格「列 = 拍点」、同列对齐、记号小图、小节线跨行）——EchoHymn 用 Flutter 自绘复刻该模型（`JianpuGridView`），**不采用其 WebView + HTML 表格实现**，也不采用"整首一屏"的分页方式（改为**按小节分页**，见 §3.14）。

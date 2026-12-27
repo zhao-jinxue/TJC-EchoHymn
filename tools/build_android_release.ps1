@@ -40,7 +40,12 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $AppDir = Join-Path $Root 'hymn_app'
-$env:PUB_CACHE = if ($env:PUB_CACHE) { $env:PUB_CACHE } elseif (Test-Path 'E:\pub-cache') { 'E:\pub-cache' } else { $env:PUB_CACHE }
+# 缓存随仓库统一管理（<repo>\external\pub-cache，不入库）；环境变量没设或已失效 → 回落到它
+$localPubCache = Join-Path $Root 'external\pub-cache'
+if ((-not $env:PUB_CACHE -or -not (Test-Path $env:PUB_CACHE)) -and (Test-Path $localPubCache)) {
+    $env:PUB_CACHE = $localPubCache
+    Write-Host "PUB_CACHE 未设置/已失效，已回落到仓库内缓存 $localPubCache" -ForegroundColor Yellow
+}
 
 # 各变体的体积下限（MB）：release 只打主体（素材走数据包），各变体体积都在 ~54 MB，
 # 故统一取 52 MB —— 低于下限说明包明显不完整（缺 flutter 资产/数据库等）。

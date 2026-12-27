@@ -53,6 +53,6 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File tools\install_git_hooks.ps1
 ## 环境前提（Android 构建）
 
 ```powershell
-$env:PUB_CACHE = 'E:\pub-cache'   # 中文用户名路径会让 :jni 的 CMake 崩溃
+$env:PUB_CACHE = 'E:\EchoHymn\external\pub-cache'   # 仓库内缓存（不入库）；中文用户名路径会让 :jni 的 CMake 崩溃
 ```
-`publish_android.ps1` 已内置回落逻辑（未设置且 `E:\pub-cache` 存在时自动使用）。
+`publish_android.ps1` / `build_android_release.ps1` 已内置回落逻辑（未设置时自动改用仓库内 `external\pub-cache`）。

@@ -36,7 +36,7 @@
 - 零改 Windows 桌面行为；不新增依赖/权限
 - 禁止改测试口径 / 放宽断言 / 只凭截图判 OK / 脏树跑回归
 - 改了 Kotlin 必须重建 APK 并复验（先例 cdcead4：后台线程派发通道会崩）
-- 改了 Dart：cd hymn_app; $env:PUB_CACHE='E:\pub-cache'; flutter analyze（0）+ flutter test（全绿）
+- 改了 Dart：cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'; flutter analyze（0）+ flutter test（全绿）
 - 播放中 uiautomator dump 会失败（could not get idle state）→ 断言前先暂停播放
 - 每条新 NG 记「编号 · P0/P1/P2 · 现象 · 截图 · 日志时间点（UTC = 主机 −8h）」，是否修由我决定
 
@@ -171,7 +171,7 @@ kind=scores ：ext == png && (name 含「简谱」|| name 含「五线谱」)   
 ## 八、工单 6［复测］通知链：用 full 变体 x64 包验 K04/K05/A03/O08
 
 ```powershell
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=full
 cd ..
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `

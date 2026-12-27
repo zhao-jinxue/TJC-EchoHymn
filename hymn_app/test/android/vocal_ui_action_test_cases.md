@@ -264,7 +264,7 @@ adb shell am force-stop com.echohymn.app.lite   # 冷启动，确认 → vocal
 git status --short; git log --oneline -3; adb devices; adb root
 
 # 1) 干净安装（lite x64 包即可，形态由素材决定）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite
 cd ..
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `

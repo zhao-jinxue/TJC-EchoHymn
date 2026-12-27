@@ -47,7 +47,7 @@
 ### 0.1 环境（必须是 lite 形态）
 
 ```powershell
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite
 cd ..
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `
@@ -127,7 +127,7 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 
 ```powershell
 # (1) 干净安装（不要 -Fresh 之外的重装；后续重装会清素材）
-cd hymn_app; $env:PUB_CACHE='E:\pub-cache'
+cd hymn_app; $env:PUB_CACHE='E:\EchoHymn\external\pub-cache'
 flutter build apk --release --flavor lite --target-platform android-x64 --dart-define=AUDIO_VARIANT=lite
 cd ..
 pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.echohymn.app.lite `

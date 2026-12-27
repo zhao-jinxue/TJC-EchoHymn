@@ -915,7 +915,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| `PUB_CACHE` | `E:\pub-cache`（中文路径会导致 `:jni` CMake 崩溃） |
+| `PUB_CACHE` | `E:\EchoHymn\external\pub-cache`（仓库内缓存，2026-12-27 由 `E:\pub-cache` 迁入；中文路径会导致 `:jni` CMake 崩溃） |
 | `kotlin.incremental` | `false`（跨盘符增量编译报 `different roots`） |
 | native-assets | 保持启用（`objective_c` 强制要求） |
 | NDK / CMake | `D:\Android\Sdk\ndk\28.2.13676358` · `cmake\3.22.1` |
