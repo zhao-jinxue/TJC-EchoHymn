@@ -29,9 +29,12 @@ APK(assets/NNN.csv)  →  tools/import_apk_csv.py  →  data/tjc_hymn.db
 | L0 | **DB ↔ CSV 逐格一致**：全库 474 首，逐行「原样文本」+ 逐格 `kind/sym/degree/beams/dots/fermata/rowspan` 比对 | `python tools/jianpu_csv_selftest.py` |
 | L1 | **列对齐不变式**：同一块（同一次 `<table>`）内各行单元格数一致 | 同上 |
 | L2 | **可读网格**：指定一首按「行 × 列」打印（人眼复核记号/音符/歌词位置） | `--hymn 009` |
-| L3 | **实机交叉验证**：与 `uiautomator dump` 的 WebView 元素级快照逐元素比对（`<img>` 的 text = 图片文件名；行带按内容累加配对） | `--hymn 009 --ui <ui8.xml>` |
+| L3 | **实机交叉验证**：与 `uiautomator dump` 的 WebView 元素级快照逐元素比对（`<img>` 的 text = 图片文件名；行带按内容累加配对） | `--hymn 009`（`--ui` 默认即 `external/apk_re_tjc/ui8.xml`） |
 
-> L3 的证据文件（uiautomator XML）在逆向工作区 `E:\EchoHymn\external\apk_re_tjc`（仓库内 `external/`，不入库）。
+> **数据源默认值**（`tools/import_apk_csv.py` 单点定义，相对仓库根解析）：
+> APK = `data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（`data/*.apk` 忽略不入库）；
+> APK 不在时自动回退解包目录 `external/apk_re_tjc/extracted/assets/*.csv`。
+> L3 证据文件在同一工作区 `external/apk_re_tjc/ui8.xml`（`external/` 不入库）。
 
 ### 当前基线（2026-09-22）
 

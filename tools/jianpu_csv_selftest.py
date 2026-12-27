@@ -13,16 +13,21 @@
     python tools/jianpu_csv_selftest.py                       # L0 + L1（全库）
     python tools/jianpu_csv_selftest.py --hymn 009             # 追加 L2
     python tools/jianpu_csv_selftest.py --hymn 009 --ui <ui8.xml 路径>   # 追加 L3
+
+数据来源默认值（均由 `tools/import_apk_csv.py` 单点定义，全相对仓库根解析）：
+    APK     : <repo>/data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk（`data/*.apk` 不入库）
+    解包回退: <repo>/external/apk_re_tjc/extracted/assets/*.csv（APK 不在时用它）
+    L3 证据 : <repo>/external/apk_re_tjc/ui8.xml（`--ui` 默认值）
 """
 import argparse
 import os
 import re
 import sqlite3
 import sys
-import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from import_apk_csv import DB, DEFAULT_APK, build_hymn, hymn_number_of  # noqa: E402
+from import_apk_csv import (  # noqa: E402
+    APK_WORKSPACE, DB, DEFAULT_APK, build_hymn, csv_names, hymn_number_of, read_csv)
 
 
 def load_db(hymn):
@@ -45,9 +50,7 @@ def load_db(hymn):
 
 
 def expected_rows(apk, csv_name):
-    z = zipfile.ZipFile(apk)
-    text = z.read(f'assets/{csv_name}.csv').decode('utf-8-sig')
-    meta, rows, cells, _lens, _warn = build_hymn(csv_name, text)
+    meta, rows, cells, _lens, _warn = build_hymn(csv_name, read_csv(csv_name, apk))
     cell_map = {}
     for c in cells:
         cell_map.setdefault(c['line_no'], {})[c['col']] = c
@@ -55,9 +58,7 @@ def expected_rows(apk, csv_name):
 
 
 def check_all(apk, limit_report=5):
-    z = zipfile.ZipFile(apk)
-    names = sorted(os.path.basename(n)[:-4] for n in z.namelist()
-                   if re.match(r'assets/[\w\-]+\.csv$', n))
+    names = csv_names(apk)
     bad_rows, bad_cells, bad_align, missing = [], [], [], []
     n_rows = n_cells = 0
     for name in names:
@@ -217,7 +218,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--apk', default=DEFAULT_APK)
     ap.add_argument('--hymn', default='')
-    ap.add_argument('--ui', default='')
+    ap.add_argument('--ui', default=os.path.join(APK_WORKSPACE, 'ui8.xml'),
+                    help='L3 实机快照（uiautomator dump）；默认 external/apk_re_tjc/ui8.xml')
     args = ap.parse_args()
 
     ok = check_all(args.apk)
@@ -225,8 +227,10 @@ def main():
         hn = hymn_number_of(args.hymn)
         rows, cells = load_db(hn)
         dump_grid(hn, rows, cells)
-        if args.ui:
+        if args.ui and os.path.exists(args.ui):
             ok = check_ui(hn, rows, cells, args.ui) and ok
+        else:
+            print('\n[L3 跳过] 未找到 ui 快照文件：%s' % args.ui)
     print('\n结论：%s' % ('PASS' if ok else 'FAIL'))
     return 0 if ok else 1
 

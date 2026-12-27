@@ -11,7 +11,7 @@
 | 子目录 | 来自（2026-12-27 迁入前） | 用途 | 谁在用它 | 恢复方式 |
 | --- | --- | --- | --- | --- |
 | `pub-cache/` | `E:\pub-cache` | Flutter / Dart 包缓存（`PUB_CACHE`，71 MB / 7355 文件） | 本机用户环境变量 `PUB_CACHE` 指向此；`tools/publish_android.ps1`、`tools/build_android_release.ps1` 会在未设置/失效时自动回落到此 | 删了 → 重新 `flutter pub get` 会自动下载（需能访问 `pub.flutter-io.cn`）；已同步更新环境变量，无需手工改 |
-| `apk_re_tjc/` | `E:\apk_re_tjc` | TJC 参考 APK（`com.tinanlin.tjc_hymn_cn_v2.4.2`）的**逆向取证工作区**：`extracted/assets/`（474 CSV + 474 GIF）、`ui*.xml`、`shots/`、一次性分析脚本（19 MB / 1197 文件） | 只被文档引用；**构建链不读它**。唯一功能性用途：`python tools/jianpu_csv_selftest.py --hymn 009 --ui E:\EchoHymn\external\apk_re_tjc\ui8.xml`（L3 实机交叉验证证据） | 从原 APK 重新解包/复查，步骤见 `docs/knowledge/TJC_APK_JIANPU_RENDER.md` §8；APK 原件在 `E:\真教会\赞美诗\com.tinanlin.tjc_hymn_cn_v2.4.2.apk` |
+| `apk_re_tjc/` | `E:\apk_re_tjc` | TJC 参考 APK（`com.tinanlin.tjc_hymn_cn_v2.4.2`）的**逆向取证工作区**：`extracted/assets/`（474 CSV + 474 GIF）、`ui*.xml`、`shots/`、一次性分析脚本（19 MB / 1197 文件） | ① `tools/import_apk_csv.py` 的 `APK_WORKSPACE` / `EXTRACTED_ASSETS` 指向此：**APK 缺失时**用 `extracted/assets/*.csv` 作 CSV 回退来源；② `tools/jianpu_csv_selftest.py` 的 `--ui` 默认值 = 此处的 `ui8.xml`（L3 证据）；③ 构建链不读它 | 从 APK 重新解包/复查，步骤见 `docs/knowledge/TJC_APK_JIANPU_RENDER.md` §8；APK 在 `data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（仓库内，`data/*.apk` 忽略不入库） |
 
 ## 为什么 PUB_CACHE 必须放在非中文、且与项目同盘的路径
 

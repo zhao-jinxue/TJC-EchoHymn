@@ -264,8 +264,7 @@
 
 | 项 | 值 |
 | --- | --- |
-| 原件 | `E:\真教会\赞美诗\com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（23.50 MB） |
-| 副本（脚本默认路径） | `C:\Users\小蔡爱金雪\Downloads\com.tinanlin.tjc_hymn_cn_v2.4.2.apk` |
+| 仓库内 APK（脚本默认路径） | `data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（23.50 MB，SHA256 `18D1C641…8C18`；`data/*.apk` 不入库） |
 | 内容 | 1522 条目；`assets/` 994 = **474 CSV 网格 + 474 线谱 GIF + 符号 PNG** |
 | 逆向工作区（仓库内 `external/`，不入库） | `E:\EchoHymn\external\apk_re_tjc\`（脚本 / 截图 / `ui*.xml` / 提取的 CSV 与 GIF） |
 | 机制文档（仓库内） | `docs/knowledge/TJC_APK_JIANPU_RENDER.md` |
@@ -361,7 +360,7 @@ main                      ← Windows 主线（v1.8.0 已发布），Android 分
 | 现有物 | Android 侧处理 |
 | --- | --- |
 | `tools/publish_windows.ps1`、`build_installer.ps1`、`verify_installer.ps1` | 保持不动；新增 `tools/publish_android.ps1`（§7.2） |
-| `tools/import_apk_csv.py`、`jianpu_csv_selftest.py` | 复用（谱面数据源不变，`DEFAULT_APK` 指向 Downloads 副本，实测可用） |
+| `tools/import_apk_csv.py`、`jianpu_csv_selftest.py` | 复用（谱面数据源不变；`DEFAULT_APK` = `data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk`，APK 缺失时自动回退解包目录 `external/apk_re_tjc/extracted/assets/`） |
 | `installer/`（Inno Setup） | Windows 专用，不参与 Android 构建 |
 | `docs/Windows/*` | 不动；Android 新增文档统一进 `docs/Android/` |
 | `docs/ruanzhu/`（软著） | 版本随 `pubspec.yaml` 单源；Android 版发布后按需补材料 |

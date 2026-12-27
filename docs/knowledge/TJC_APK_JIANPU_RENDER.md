@@ -188,7 +188,7 @@ webview.loadDataWithBaseURL(None, html, 'text/html', 'UTF-8', None)
 ```powershell
 $adb = 'D:\Android\Sdk\platform-tools\adb.exe'
 # 0) 装 APK（targetSdk=4，需绕过低 target 限制）
-& $adb install --bypass-low-target-sdk-block "C:\Users\小蔡爱金雪\Downloads\com.tinanlin.tjc_hymn_cn_v2.4.2.apk"
+& $adb install --bypass-low-target-sdk-block E:\EchoHymn\data\com.tinanlin.tjc_hymn_cn_v2.4.2.apk
 & $adb shell am start -n com.tinanlin.tjc_hymn_cn/.HymnTabActivity
 
 # 1) 数据面：CSV 网格 / token 全集

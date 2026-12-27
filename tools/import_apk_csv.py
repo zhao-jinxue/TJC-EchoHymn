@@ -19,6 +19,10 @@
     python tools/import_apk_csv.py                  # 导入（默认删旧表）
     python tools/import_apk_csv.py --keep-old       # 导入但保留旧表
     python tools/import_apk_csv.py --hymn 009       # 只导一首（调试）
+
+数据来源（默认值均为仓库内路径，不依赖仓库外目录）：
+    参考 APK : `data/com.tinanlin.tjc_hymn_cn_v2.4.2.apk`（`data/*.apk` 不入库）
+    解包目录 : `external/apk_re_tjc/extracted/assets/`（APK 缺失时的 CSV 回退来源）
 """
 import argparse
 import datetime
@@ -30,8 +34,13 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = os.path.join(ROOT, 'data', 'tjc_hymn.db')
-DEFAULT_APK = os.path.join(os.path.expanduser('~'), 'Downloads',
-                           'com.tinanlin.tjc_hymn_cn_v2.4.2.apk')
+# 参考 APK：仓库内 data/ 单点存放（`data/*.apk` 已入 .gitignore，不入库）
+APK_NAME = 'com.tinanlin.tjc_hymn_cn_v2.4.2.apk'
+DEFAULT_APK = os.path.join(ROOT, 'data', APK_NAME)
+# APK 解包工作区（external/ 不入库）：`extracted/assets/*.csv` 是同一 APK 的解包结果，
+# APK 不在时作为 CSV 的**回退来源**（统一由 csv_names() / read_csv() 处理两种来源）
+APK_WORKSPACE = os.path.join(ROOT, 'external', 'apk_re_tjc')
+EXTRACTED_ASSETS = os.path.join(APK_WORKSPACE, 'extracted', 'assets')
 
 OLD_TABLES = ['hymn_score', 'hymn_score_line', 'hymn_score_lyric',
               'hymn_score_char', 'hymn_codepoint_map']
@@ -312,6 +321,31 @@ def build_hymn(csv_name, text):
     return meta, rows, cells_out, sorted(lens), warn
 
 
+def csv_names(apk=DEFAULT_APK):
+    """列出参考 APK 的 CSV 名（`001` / `051a` …）。APK 不在 → 回退解包目录。"""
+    if os.path.exists(apk):
+        with zipfile.ZipFile(apk) as z:
+            return sorted(os.path.basename(n)[:-4] for n in z.namelist()
+                          if re.match(r'assets/[\w\-]+\.csv$', n))
+    if os.path.isdir(EXTRACTED_ASSETS):
+        return sorted(f[:-4] for f in os.listdir(EXTRACTED_ASSETS)
+                      if re.match(r'[\w\-]+\.csv$', f))
+    sys.exit('找不到参考 APK：%s（--apk 可指定），也没有解包目录：%s'
+             % (apk, EXTRACTED_ASSETS))
+
+
+def read_csv(name, apk=DEFAULT_APK):
+    """读一份 CSV 文本：APK zip 优先，其次解包目录 `external/apk_re_tjc/extracted/assets/`。"""
+    if os.path.exists(apk):
+        with zipfile.ZipFile(apk) as z:
+            return z.read('assets/%s.csv' % name).decode('utf-8-sig')
+    path = os.path.join(EXTRACTED_ASSETS, '%s.csv' % name)
+    if not os.path.exists(path):
+        sys.exit('找不到 CSV：%s（APK：%s；解包目录：%s）' % (name, apk, EXTRACTED_ASSETS))
+    with open(path, encoding='utf-8-sig') as f:
+        return f.read()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--apk', default=DEFAULT_APK)
@@ -321,12 +355,15 @@ def main():
     ap.add_argument('--hymn', default='', help='只处理指定 CSV 名（如 009）')
     args = ap.parse_args()
 
-    if not os.path.exists(args.apk):
-        sys.exit(f'找不到 APK：{args.apk}（用 --apk 指定）')
+    if os.path.exists(args.apk):
+        print('CSV 来源 = %s（APK）' % args.apk)
+    elif os.path.isdir(EXTRACTED_ASSETS):
+        print('CSV 来源 = %s（APK 不在，改用解包目录）' % EXTRACTED_ASSETS)
+    else:
+        sys.exit('找不到 APK：%s（用 --apk 指定），也没有解包目录：%s'
+                 % (args.apk, EXTRACTED_ASSETS))
 
-    z = zipfile.ZipFile(args.apk)
-    names = sorted(os.path.basename(n)[:-4] for n in z.namelist()
-                   if re.match(r'assets/[\w\-]+\.csv$', n))
+    names = csv_names(args.apk)
     if args.hymn:
         names = [n for n in names if n == args.hymn or n.lstrip('0') == args.hymn.lstrip('0')]
     print(f'CSV 文件数 = {len(names)}')
@@ -334,7 +371,7 @@ def main():
     metas, all_rows, all_cells = [], [], []
     stats = dict(cell_kinds={}, bad_lens=[], warns=[], align_bad=[])
     for name in names:
-        text = z.read(f'assets/{name}.csv').decode('utf-8-sig')
+        text = read_csv(name, args.apk)
         meta, rows, cells, lens, warn = build_hymn(name, text)
         if meta['hymn_number'] is None:
             stats['bad_lens'].append((name, '编号无法解析'))
