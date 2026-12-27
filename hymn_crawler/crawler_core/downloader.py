@@ -213,8 +213,15 @@ def verify_file_integrity(filepath):
 
 def _verify_and_sync(probe_report):
     """对 probe_report 中所有 completed / partial 的诗歌做文件完整性校验，
-       然后将 download_status + integrity_status 同步到数据库"""
+       然后将 download_status + integrity_status 同步到数据库
+
+    换版已裁定「保留本地旧版」的诗歌（`replacement_decisions.json` 的 keep_local）跳过 ——
+    它们的探测条目是官网新版，按它算期望集合会把本地旧版判成 missing/failed。
+    """
     from .config import MAP_FILE
+    from .sync import load_replacement_decisions
+
+    keep_local = set(load_replacement_decisions())
 
     # 构建 dir_map
     dir_map = {}
@@ -231,6 +238,8 @@ def _verify_and_sync(probe_report):
 
     for m in probe_report:
         h = m["hymn_number"]
+        if str(h) in keep_local:
+            continue  # 换版已裁定保留本地 → 不按官网新版清单判完整性
         dir_name = dir_map.get(h)
         if not dir_name:
             m["integrity_status"] = "unchecked"
@@ -300,6 +309,9 @@ def _verify_and_sync(probe_report):
 def _update_download_status(probe_report):
     """根据本地文件是否存在，更新 probe_report 每条记录的 download_status"""
     from .config import MAP_FILE
+    from .sync import load_replacement_decisions
+
+    keep_local = set(load_replacement_decisions())
 
     dir_map = {}
     if os.path.exists(MAP_FILE):
@@ -313,6 +325,8 @@ def _update_download_status(probe_report):
 
     for m in probe_report:
         h = m["hymn_number"]
+        if str(h) in keep_local:
+            continue  # 换版已裁定保留本地 → 不改写其 download_status
         dir_name = dir_map.get(h)
         if not dir_name:
             m["download_status"] = "dir_missing"

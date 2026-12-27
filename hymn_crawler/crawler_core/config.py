@@ -52,6 +52,8 @@ FINAL_REPORT = os.path.join(DATA_DIR, "final_report.txt")
 API_CACHE_DIR = os.path.join(SAVE_ROOT, "api_cache")
 # 换版（整首诗被官网替换）的人工对账清单 —— sync/report 生成，人工确认后再处理
 REPLACEMENT_REVIEW = os.path.join(DATA_DIR, "replacement_review.json")
+# 换版「人工裁定」文件（与实体出版诗歌本核对后的结论）：keep_local = 保留本地旧版
+REPLACEMENT_DECISIONS = os.path.join(DATA_DIR, "replacement_decisions.json")
 
 
 def _env_int(name, default):

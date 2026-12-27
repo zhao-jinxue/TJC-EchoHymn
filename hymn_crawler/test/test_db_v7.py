@@ -256,6 +256,13 @@ class TestEngineIsolation:
 
 # ================= 2026-12-27 规则：换版人工对账 / 标题以 PDF 为准 / URL 变化 =================
 
+def tmp_path_decisions():
+    """换版裁定文件临时路径（避免碰仓库 data/）"""
+    import tempfile
+
+    return os.path.join(tempfile.mkdtemp(), "replacement_decisions.json")
+
+
 def _state_of(rec, **over):
     """用一条 API 记录造「库内状态」（默认与 rec 一致）"""
     state = {"api_raw": api_raw_json(rec), "updated_at": rec["updated_at"],
@@ -301,6 +308,20 @@ class TestReplacementClassification:
                        "has_chorus": True, "audio": [], "title": "", "verse_1": ""}}
         assert sync.pending_downloads([rec], state, probe_entries=[]) != []
         assert sync.pending_downloads([rec], state, probe_entries=[], exclude_nos=["2"]) == []
+
+    def test_decided_keep_local_goes_to_decided_list(self, monkeypatch):
+        """已人工裁定「保留本地旧版」（replacement_decisions.json）→ 归 decided，不再挂待办"""
+        from crawler_core import config as cfg
+
+        p = tmp_path_decisions()
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump({"keep_local": {"2": {"basis": "实体出版诗歌本"}}}, f, ensure_ascii=False)
+        monkeypatch.setattr(cfg, "REPLACEMENT_DECISIONS", p)
+        base = _api_rec("2")
+        new = _api_rec("2", name="新標題", updated_at="2024-01-01T00:00:00.000000Z")
+        result = sync.plan([new], {"2": _state_of(base)})
+        assert result["replacement"] == []
+        assert [c["no"] for c in result["replacement_decided"]] == ["2"]
 
     def test_url_changes_detected(self):
         rec = _api_rec("2")

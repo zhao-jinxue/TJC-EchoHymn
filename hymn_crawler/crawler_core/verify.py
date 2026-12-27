@@ -220,10 +220,23 @@ def main():
     print("\n📂 [2/5] 多媒体资源对账（按类型聚合）...")
 
     # 预期资源: 优先用 probe_report.json 的探测清单；缺失时退回 DB 路径
+    from .sync import load_replacement_decisions
+
+    keep_local = set(load_replacement_decisions())   # 换版已裁定保留本地（实体书为准）
     expected = defaultdict(list)  # hymn -> [(type_group, abs_path)]
     for h in sorted(db_nums):
         dir_path = dirs.get(h) or (SAVE_ROOT + "/" + url_map.get(h, ""))
         if not os.path.isdir(dir_path):
+            continue
+        if str(h) in keep_local:
+            # 官网换版条目是「另一首诗」→ 期望集合改按库内本地版（PDF + 音频）
+            db_paths = load_db_paths().get(h, {})
+            for label, rel in (("五线谱", db_paths.get("staff")), ("简谱", db_paths.get("numbered"))):
+                if rel:
+                    expected[h].append((label, os.path.join(ROOT, rel)))
+            for ver, rel in (db_paths.get("audio") or {}).items():
+                if not str(ver).startswith("_") and rel:
+                    expected[h].append((VERSION_GROUP_MAP.get(ver, ver), os.path.join(ROOT, rel)))
             continue
         entry = probe_map.get(h, {})
         # 五线谱 / 简谱

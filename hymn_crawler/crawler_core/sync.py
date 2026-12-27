@@ -61,6 +61,25 @@ def replacement_reasons(rec, state):
     return reasons
 
 
+def load_replacement_decisions():
+    """换版人工裁定（`config.REPLACEMENT_DECISIONS`）→ {no: info}（仅 keep_local）
+
+    与实体出版的诗歌本核对后的结论：`keep_local` 的编号 = **保留本地旧版**，
+    官网换版内容不采纳（落库/下载/校验都跳过）。
+    """
+    from .config import REPLACEMENT_DECISIONS
+
+    if not os.path.exists(REPLACEMENT_DECISIONS):
+        return {}
+    try:
+        with open(REPLACEMENT_DECISIONS, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    keep = data.get("keep_local") if isinstance(data, dict) else None
+    return keep if isinstance(keep, dict) else {}
+
+
 def url_changes(records, db_state):
     """官网资源 URL 变化（本地已有文件、未自动覆盖）→ 供人工核对/换版判定
 
@@ -122,7 +141,9 @@ def plan(records, db_state):
         {"new": [no...], "changed": [{"no", "db", "api", "notes"}...],
          "same": [no...], "site_only": [no...], "watermark": W}
     """
-    result = {"new": [], "changed": [], "replacement": [], "same": [], "site_only": [], "watermark": ""}
+    result = {"new": [], "changed": [], "replacement": [], "replacement_decided": [],
+              "same": [], "site_only": [], "watermark": ""}
+    decided = load_replacement_decisions()
     api_nos = set()
 
     for rec in records or []:
@@ -153,7 +174,11 @@ def plan(records, db_state):
             if reasons:
                 # 换版候选：不自动落库（人工对账，见 REPLACEMENT_REVIEW）
                 item["replacement"] = reasons
-                result["replacement"].append(item)
+                if str(no) in decided:
+                    # 已人工裁定「保留本地旧版」（实体书为准）→ 不再挂待办，但仍不落库/不下载
+                    result["replacement_decided"].append(item)
+                else:
+                    result["replacement"].append(item)
             else:
                 result["changed"].append(item)
         else:
@@ -219,8 +244,9 @@ def report(records=None, db_state=None, use_cache=None):
     records = api_client.fetch_all(use_cache=use_cache) if records is None else records
     db_state = load_db_state() if db_state is None else db_state
     diff = plan(records, db_state)
-    # 换版候选（人工对账中）→ 暂不下载
-    replace_nos = [item["no"] for item in diff.get("replacement") or []]
+    # 换版候选（人工对账中）与已裁定「保留本地旧版」→ 都不下载
+    replace_nos = [item["no"] for item in
+                   (diff.get("replacement") or []) + (diff.get("replacement_decided") or [])]
     pending = pending_downloads(records, db_state, exclude_nos=replace_nos)
     changes = url_changes(records, db_state)
 
@@ -230,6 +256,7 @@ def report(records=None, db_state=None, use_cache=None):
     print(f"  API 记录: {len(records)} | DB 记录: {len(db_state)} | 水位 W = {diff['watermark'] or '—'}")
     print(f"  新增: {len(diff['new'])} | 变更(可自动落库): {len(diff['changed'])} | "
           f"换版(需人工对账): {len(diff.get('replacement') or [])} | "
+          f"换版(已裁定保留本地): {len(diff.get('replacement_decided') or [])} | "
           f"未变: {len(diff['same'])} | 仅本地(官网已下架): {len(diff['site_only'])}")
     if diff["new"]:
         print(f"  新增编号: {diff['new'][:20]}{' …' if len(diff['new']) > 20 else ''}")
@@ -240,6 +267,8 @@ def report(records=None, db_state=None, use_cache=None):
             print(f"    - #{item['no']} {item['db']} → {item['api']}{notes}")
     for item in diff.get("replacement") or []:
         print(f"  ⚠️ 换版待人工对账 #{item['no']}：{'；'.join(item['replacement'])}（本次不落库/不下载）")
+    for item in diff.get("replacement_decided") or []:
+        print(f"  ✅ 换版已裁定保留本地 #{item['no']}：{'；'.join(item['replacement'])}（不落库/不下载；见 replacement_decisions.json）")
     if diff["site_only"]:
         print(f"  仅本地编号（留档不删）: {diff['site_only']}")
     if changes:
@@ -251,11 +280,14 @@ def report(records=None, db_state=None, use_cache=None):
     return {"plan": diff, "pending": pending, "url_changes": changes}
 
 
-def replacement_numbers(use_cache=None):
-    """当前「换版候选」编号集合（下载前排除用）"""
+def replacement_numbers(use_cache=None, include_decided=True):
+    """当前「换版候选 / 已裁定保留本地」编号集合（下载前排除用）"""
     records = api_client.fetch_all(use_cache=use_cache, progress=False)
     diff = plan(records, load_db_state())
-    return {item["no"] for item in diff.get("replacement") or []}
+    out = {item["no"] for item in diff.get("replacement") or []}
+    if include_decided:
+        out |= {item["no"] for item in diff.get("replacement_decided") or []}
+    return out
 
 
 def write_replacement_review(records, db_state, diff, changes=None):
@@ -307,15 +339,35 @@ def write_replacement_review(records, db_state, diff, changes=None):
             },
             "url_changes": [c for c in (changes or []) if c.get("no") == no],
         })
+    decisions = load_replacement_decisions()
+    decided = []
+    for item in diff.get("replacement_decided") or []:
+        no = item["no"]
+        rec = by_no.get(no) or {}
+        state = db_state.get(no) or {}
+        exp = api_client.to_db_record(rec) if rec else {}
+        decided.append({
+            "no": no,
+            "reasons": item.get("replacement") or [],
+            "decision": "keep_local",
+            "decision_info": decisions.get(str(no)),
+            "db_title": state.get("title"),
+            "api_title": exp.get("title"),
+            "api_updated_at": rec.get("updated_at"),
+        })
     payload = {"generated_at": _time.strftime("%Y-%m-%d %H:%M:%S"),
                "note": "换版（官网整首替换/改标题）须人工对账实体书籍后再决定是否落库；"
-                       "本清单仅报告，不自动改库、不自动下载",
-               "count": len(items), "items": items}
+                       "本清单仅报告，不自动改库、不自动下载。"
+                       "已裁定的（keep_local，见 replacement_decisions.json）列在 decided 里，"
+                       "不再计入 items。",
+               "count": len(items), "items": items,
+               "decided_count": len(decided), "decided": decided}
     os.makedirs(os.path.dirname(REPLACEMENT_REVIEW), exist_ok=True)
     with open(REPLACEMENT_REVIEW, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    if items:
-        print(f"📝 换版人工对账清单已写出：{REPLACEMENT_REVIEW}（{len(items)} 首）")
+    if items or decided:
+        print(f"📝 换版对账清单已写出：{REPLACEMENT_REVIEW}"
+              f"（待定 {len(items)} 首 / 已裁定保留本地 {len(decided)} 首）")
     return payload
 
 

@@ -118,8 +118,9 @@ hymn_crawler/
 
 - **Python 3.10+**（本机：`E:\PythonEnv\.venv\Scripts\python.exe`）
 - 主依赖：`pip install -r config/requirements.txt`（`requests` / `urllib3` / `beautifulsoup4` / `Pillow` / `mutagen`）
-- 系统工具：`poppler`（`pdftoppm` / `pdfinfo`，仅转图阶段需要）；`ffmpeg`（仅响度归一化需要，
-  EchoHymn 侧已备 `_shots/ffmpeg/ffmpeg.exe`）
+- 系统工具：`poppler`（`pdftoppm` / `pdfinfo`，仅转图阶段需要；2026-12-27 已装 → `E:\Tools\poppler-26.09.0\Library\bin`，
+  已加入用户 PATH。**注意必须放在纯 ASCII 路径**——装在含中文的用户目录下 poppler 会报 `nameToUnicode` I/O 错）；
+  `ffmpeg`（仅响度归一化需要，EchoHymn 侧已备 `_shots/ffmpeg/ffmpeg.exe`）
 - 保底引擎（可选）：`pip install -r config/requirements-selenium.txt` + Chrome/chromedriver（**默认路径不需要**）
 
 ### 运行
