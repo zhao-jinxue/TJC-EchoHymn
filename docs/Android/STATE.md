@@ -1,8 +1,23 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-27 ｜ **阶段**：**M5 发布（v2.1.3 · 补齐 3 首缺失音频：103/107 人聲版 · 249 鋼琴版 · 3 人聲版）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.3`** / **`android-v2.1.3-phone`**（指向 `e56cf07`）
+**更新**：2026-12-27 ｜ **阶段**：**M5 发布（v2.1.4 · 官网新增 22 首四部合唱类 110 条音频（vocal 659→769）+ 换版三首按实体书裁定不换版）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.4`** / **`android-v2.1.4-phone`**（指向本轮提交）
 
 ## 当前
+
+- **2026-12-27（二十一）官网 474 首双向核对 → 新增 22 首四部合唱类 110 条音频（v2.1.4）**：
+  ① **实时官网 API 逐首比对**（474 首全量）：自动落库 3 首（#159 源考 / #320 作曲 / #196）、**换版 3 首按实体书裁定不换版**
+  （#349 救主正在等待、#383 將有一天、#439 時刻交託主 → `hymn_crawler/data/replacement_decisions.json` 的 `keep_local`；
+  #349 已把库内被 2026-09 换版污染的歌词/作者/源考**还原为旧诗**，副歌取自旧五线谱 PDF 文本层）；
+  ② **下载 110 条新音频**（22 首 × `四部合唱版` + `四部合唱-1~4部版`，≈140 MB）→ 响度归一化（量测 157 / 施加 127 / 0 失败）、
+  时长入库、`checksums.json` 重建（3743 文件）；`--step 5` 校验 **2179 / 2179（100%）**；
+  DB 新增 `youtube_urls` / `tags` 两列（470 / 1 首有值，`db.backfill_meta_columns()` 回填）；
+  ③ **口径**：**vocal 包 659 → 769**（`vocal-part1` 486 + `vocal-part2` 283）→ `kDesktopPackExpectedCounts['vocal']`、
+  `MainActivity.CATEGORY_META`「人声音频」、`build_android_installer.ps1` 包说明、`full_ui_action_test_cases.md` 同步；
+  `assetVersion` 11 → **12**（`db_bootstrap.dart`）；`data/tjc_hymn.db` 已 `sync_db_asset.ps1` 同步进资产库；
+  ④ **产物**：版本 **v2.1.4+40**；重建 6 个数据包（scores 948 / piano 237+237 / vocal **486+283** / chords 472 + `SHA256SUMS.txt`）+
+  `EchoHymn-v2.1.4.apk`（54.8 MB）+ `EchoHymn_Setup_v2.1.4.exe`（108.3 MB，数据包 4.02 GB）；旧 v2.1.3 产物已删；
+  ⑤ **验证**：`hymn_crawler` pytest 134 passed · `flutter analyze` 0 · `flutter test` **217/217** · 打包干跑 vocal 769 / piano 474。
+
 
 - **2026-12-27（二十）chords 自检补测 + 微信合集更新检查脚本与规则**：
   ① `desktop_pack_import_test` 补 chords 自检断言（`1_和弦.png` 缺失归 `chords`、`expected 472`）；

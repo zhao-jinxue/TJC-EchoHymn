@@ -632,15 +632,16 @@ Map<String, int> tallyPresentByKind(Iterable<String> kindPathKeys) {
 /// 数值与 Android `CATEGORY_META` 完全一致（**改数据包口径必须两边同步**）：
 /// - 扫描图 **948** = 474 首 × （简谱 + 五线谱），单包 `scores-all`
 /// - 钢琴音频 **474** = `piano-0-237` + `piano-238-474`
-/// - 人声音频 **659** = `vocal-part1` 398 + `vocal-part2` 261（**全量**：人聲版 +
-///   四部合唱版 + 四部合唱-1~4部版 + 7 首鋼琴音源替代，同曲内容去重后）；
+/// - 人声音频 **769** = `vocal-part1` 486 + `vocal-part2` 283（**全量**：人聲版 +
+///   四部合唱版 + 四部合唱-1~4部版 + 7 首鋼琴音源替代，同曲内容去重后；
+///   2026-12-27 官网新增 22 首四部合唱类 5 条音频 → 659 → 769）；
 ///   其中**可播**只有 474 条（合唱分部版不进可播白名单）
 /// - 和弦谱 **472** = 单包 `chords-all`（每首 1 张；8 首占 2 页的已上下拼成一张）
 ///   —— 2026-12-27 补：Windows 自检此前只列 3 类、漏和弦谱（Android `CATEGORY_META` 已有）
 const Map<String, int> kDesktopPackExpectedCounts = {
   'scores': 948,
   'piano': 474,
-  'vocal': 659,
+  'vocal': 769,
   'chords': 472,
 };
 

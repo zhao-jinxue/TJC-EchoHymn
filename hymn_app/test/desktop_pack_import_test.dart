@@ -133,10 +133,10 @@ void main() {
       // 2026-12-27：和弦谱自检（第 4 类）
       expect(byKind['chords']!.missing, 1);
       expect(byKind['chords']!.corrupt, 0);
-      // 分类口径与 Android 一致（948 / 474 / 659 / 472）
+      // 分类口径与 Android 一致（948 / 474 / 769 / 472）
       expect(byKind['scores']!.expected, 948);
       expect(byKind['piano']!.expected, 474);
-      expect(byKind['vocal']!.expected, 659);
+      expect(byKind['vocal']!.expected, 769);
       expect(byKind['chords']!.expected, 472);
 
       expect(report.details, contains('缺失：Hymn_Downloads/A/1_五线谱.png'));
@@ -181,7 +181,7 @@ void main() {
   test('kDesktopPackExpectedCounts 与 Android CATEGORY_META 同口径', () {
     expect(kDesktopPackExpectedCounts['scores'], 948);
     expect(kDesktopPackExpectedCounts['piano'], 474);
-    expect(kDesktopPackExpectedCounts['vocal'], 659);
+    expect(kDesktopPackExpectedCounts['vocal'], 769);
     // 2026-12-27：补 chords（Windows 自检此前漏了和弦谱）
     expect(kDesktopPackExpectedCounts['chords'], 472);
   });
