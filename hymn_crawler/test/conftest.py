@@ -1,9 +1,9 @@
 """测试隔离护栏（2026-12-27 迁入 EchoHymn 时新增）
 
 背景：`crawler_core` 的写入型函数默认参数会落到 `config.DB_PATH` / `config.SAVE_ROOT`
-（= EchoHymn 的真实数据 `data/tjc_hymn.db` / `data/Hymn_Downloads`）。迁入当天
-`test_audio_duration.py` 漏 mock `run_step_scores`，真实 `sync_scores()` 解析 474 份
-PDF 并往真实库写了 `hymn_score*` 五表（33 s，+4.1 MB）。
+（= EchoHymn 的真实数据 `data/tjc_hymn.db` / `data/Hymn_Downloads`）。2026-12-27 迁入当天
+`test_audio_duration.py` 曾漏 mock 一个写库步骤，真实流水线解析了 474 份 PDF 并往真实库
+写了 5 张表（33 s，+4.1 MB）—— 该步骤（简谱曲谱）现已整体移除，护栏继续保留以防再犯。
 
 本 conftest 在整个测试会话前后比对 `data/tjc_hymn.db` 的大小与修改时间：**被改动即视为
 测试失败**（exitstatus≠0），并提示恢复命令。用例若确需写库，必须传 `db_path=` 或 monkeypatch。

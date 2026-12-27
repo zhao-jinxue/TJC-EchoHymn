@@ -416,23 +416,23 @@ class TestCrawlerApiWiring:
                 return ret
             return _fn
 
-        # 2026-12-27（迁入 EchoHymn 时修复）：原用例漏 mock `run_step_scores` → 真实
-        # `sync_scores()` 会落到 config.DB_PATH（EchoHymn 的真实库）解析 474 份 PDF 并写
-        # `hymn_score*` 五表；同时补上 `run_step_loudness`（新增的响度归一化步骤）。
+        # 2026-12-27（迁入 EchoHymn 时修复）：原用例漏 mock `run_step_scores`（简谱曲谱步骤，
+        # 已随简谱管线移除）→ 真实 `sync_scores()` 曾落到 config.DB_PATH 写真库；同时补上
+        # `run_step_loudness`（新增的响度归一化步骤）与流水线末尾顺序断言。
         for name, ret in (("run_step1", [{"x": 1}]), ("run_step2", None), ("run_probe", []),
                           ("run_download", []), ("run_step4", None), ("run_step5", None),
                           ("run_step7", None), ("run_step6", None), ("run_step_audio", None),
-                          ("run_step_scores", None), ("run_step_loudness", None)):
+                          ("run_step_loudness", None)):
             monkeypatch.setattr(crawler_api, name, record(name, ret))
         monkeypatch.setattr(crawler_api, "_ask_yes_no", lambda *a, **kw: True)
 
         crawler_api.run_step10_full("api")
-        assert called[-2:] == ["run_step_audio", "run_step_scores"]
-        assert "run_step_loudness" not in called  # 无新下载音频 → 不触发归一化
+        assert called[-1] == "run_step_audio"  # 无新下载音频 → 不触发归一化，止于音频时长
+        assert "run_step_loudness" not in called
 
         called.clear()
         crawler_api._dispatch("7", "api", 0, True)
-        assert called[-2:] == ["run_step_audio", "run_step_scores"]
+        assert called[-1] == "run_step_audio"
         assert "run_download" in called
         assert "run_step_loudness" not in called  # run_download 返回 [] → 同样跳过
 
@@ -442,7 +442,7 @@ class TestCrawlerApiWiring:
 
         seen = []
         for name in ("run_step1", "run_step2", "run_step4", "run_step5",
-                     "run_step7", "run_step6", "run_step_audio", "run_step_scores"):
+                     "run_step7", "run_step6", "run_step_audio"):
             monkeypatch.setattr(crawler_api, name, lambda *a, **kw: [])
         # run_probe 必须返回非空报告，run_step10_full 才会调 run_download
         monkeypatch.setattr(crawler_api, "run_probe", lambda *a, **kw: [{"hymn_number": "389"}])

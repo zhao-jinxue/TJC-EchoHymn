@@ -39,7 +39,7 @@ API_CATEGORY_URL = BASE_URL + "/api/hymn/category/{}"
 CRAWLER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_ROOT = os.path.dirname(CRAWLER_DIR)
 PATH_BASE = os.environ.get("CRAWL_DATA_ROOT") or os.path.join(REPO_ROOT, "data")
-# 兼容旧引用：audio_duration / downloader / jianpu_sync / pdf_score 以 SCRIPT_DIR 作相对路径基准
+# 兼容旧引用：audio_duration / downloader 以 SCRIPT_DIR 作相对路径基准
 SCRIPT_DIR = PATH_BASE
 SAVE_ROOT = os.path.join(PATH_BASE, "Hymn_Downloads")
 DB_PATH = os.path.join(PATH_BASE, "tjc_hymn.db")

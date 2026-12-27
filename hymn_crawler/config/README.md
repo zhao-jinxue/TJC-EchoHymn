@@ -5,7 +5,7 @@
 
 | 文件 | 用途 | 在根目录的执行方式 |
 | --- | --- | --- |
-| `requirements.txt` | 主依赖（纯 API 路径：requests / urllib3 / beautifulsoup4 / Pillow） | `pip install -r config/requirements.txt` |
+| `requirements.txt` | 主依赖（纯 API 路径：requests / urllib3 / beautifulsoup4 / Pillow / mutagen；原 olefile/opencc/pymupdf/fontTools 已随简谱管线移除） | `pip install -r config/requirements.txt` |
 | `requirements-selenium.txt` | 保底引擎依赖（selenium；另需 Chrome + chromedriver） | `pip install -r config/requirements-selenium.txt` |
 | `pytest.ini` | 测试配置（`selenium` 标记注册） | `python -m pytest -c config/pytest.ini test/ -q` |
 | `ruff.toml` | 风格门禁（排除历史独立脚本 `tool/**`、`test/test_step*.py`） | `python -m ruff check --config config/ruff.toml .` |

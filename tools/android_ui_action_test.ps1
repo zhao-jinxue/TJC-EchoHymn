@@ -9,7 +9,7 @@
 
     判定口径（遵循项目规则）：
       · 主判据 = **确定性证据**：UI 语义树文本 / 节点 bounds（尺寸、重叠）/ logcat 溢出与崩溃；
-      · 视觉模型只做**描述性复核**（`-Vision`，需 `DEEPSEEK_API_KEY` 或 `DASHSCOPE_API_KEY`），
+      · 视觉模型只做**描述性复核**（`-Vision`，需 `DEEPSEEK_API_KEY`；模型 `deepseek-flash`），
         不改变 OK / NG 结论。
 
     轮次：
@@ -563,11 +563,6 @@ if (-not $NoVision) {
         $script:VisionBase = 'https://api.deepseek.com'
         $script:VisionKey = $env:DEEPSEEK_API_KEY
         $script:VisionModel = 'deepseek-flash'
-    }
-    elseif ($env:DASHSCOPE_API_KEY) {
-        $script:VisionBase = 'https://dashscope.aliyuncs.com/compatible-mode/v1'
-        $script:VisionKey = $env:DASHSCOPE_API_KEY
-        $script:VisionModel = 'qwen-vl-plus'
     }
 }
 # 关键截图做视觉复核（其余靠确定性断言，控制耗时与费用）
@@ -3300,7 +3295,7 @@ function Write-Report {
         $out.Add('')
     }
     if ($vision.Count -eq 0) {
-        $out.Add('（未启用：需 `DEEPSEEK_API_KEY` 或 `DASHSCOPE_API_KEY`，或使用了 `-NoVision`）')
+        $out.Add('（未启用：需 `DEEPSEEK_API_KEY`，或使用了 `-NoVision`）')
     }
     else {
         $out.Add("| 编号 | 视觉描述（$($script:VisionModel)） |")
@@ -3440,7 +3435,7 @@ if ($RandomActions -gt 0) {
 
 if ($ReviewOnly) {
     if (-not $script:VisionKey) {
-        Write-Host '[NG] -ReviewOnly 需要视觉 API Key（DEEPSEEK_API_KEY 或 DASHSCOPE_API_KEY）' -ForegroundColor Red
+        Write-Host '[NG] -ReviewOnly 需要视觉 API Key（DEEPSEEK_API_KEY）' -ForegroundColor Red
         exit 2
     }
     $rows = @()

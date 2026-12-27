@@ -14,4 +14,4 @@
 - **2026-12-27 迁入 EchoHymn 后**：DB 与下载资源统一在 **`<repo>/data/`** ——
   `data/tjc_hymn.db`、`data/Hymn_Downloads/`（由 `crawler_core/config.py` 的 `PATH_BASE` / `DB_PATH` /
   `SAVE_ROOT` 单源提供）；本目录只放**爬虫自身产物**（`probe_report.json` / `final_report.txt` /
-  `jianpu_report.txt` / 运行时的 `loudness_report.json`）。
+  运行时的 `loudness_report.json`）。原 `jianpu_report.txt` 已随简谱管线移除而删除。

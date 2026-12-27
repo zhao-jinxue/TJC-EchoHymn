@@ -53,8 +53,13 @@
 ## hymn_crawler 爬虫模块（2026-12-27 迁入）
 
 - **位置** `hymn_crawler/`（原独立仓库 WSL `/home/zjx/hymn_crawler` 整体并入，改由本仓库管理）；
-  入口 `hymn_crawler/crawler_api.py`（`--step 1-14`：`10` 全量同步 / `4` 下载 / `11` 音频时长 /
-  `12` 简谱曲谱 / `13` PPT 简谱 / `14` 响度归一化）。
+  入口 `hymn_crawler/crawler_api.py`（`--step 1-12`：`10` 全量同步 / `4` 下载 / `11` 音频时长 /
+  `12` 响度归一化）。
+- **简谱（jianpu）处理已整体移除（2026-12-27）**：v8 PPT 带简谱歌词（`ppt_jianpu.py` / `hymn_jianpu*`）与
+  v9 官方简谱曲谱（`pdf_score.py` / `pdf_jianpu.py` / `jianpu_sync.py` / `hymn_score*` /
+  `hymn_codepoint_map`）连同 `tool/{extract_jianpu,build_score,show_score,show_jianpu,show_pdf_align}.py`、
+  OCR 脚本（`qwen_ocr.py` 等）与对应测试**全部删除**；谱面数据由本仓库自身的
+  `jianpu_score/jianpu_row/jianpu_cell` 三表（APK CSV 网格）与 `tools/import_apk_csv.py` 等负责。
 - **数据落点唯一**：`data/tjc_hymn.db` + `data/Hymn_Downloads/`，由 `hymn_crawler/crawler_core/config.py`
   的 `PATH_BASE` / `SAVE_ROOT` / `DB_PATH` 单源提供；库内路径 `Hymn_Downloads/<目录>/<文件>`、
   **`/` 分隔**（`naming.db_rel_path`）。**禁止**在 `hymn_crawler/` 下再建 DB 或 `Hymn_Downloads/`。
@@ -107,10 +112,9 @@
   Key 取 `DEEPSEEK_API_KEY`；图片以 `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}`
   放进 **user** 消息（放 system/assistant 会 400）；单图 ≤32 MiB、边长 ≤8192px；
   同一张图多次复用 → Files API 的 `file_id`。
-- 备选（DeepSeek 不可用时回退）千问视觉 API：
-  - **API Key**: `sk-ws-H.ERYHIXX.YbcV.MEQCIFSKscDGWSC2htlmg-1hUm1FKjhrTuFKkiDu8ngtXju_AiBsc7CYNLwCkGcC2R4fp9jBSFcywArzuwSxVnDFt54eBA`
-  - base URL `https://dashscope.aliyuncs.com/compatible-mode/v1`，模型 `qwen-vl-plus` / `qwen-vl-max`
-- **项目注意**：谱面差异的**判定**必须用确定性证据（`tools/score_selftest.py` 的元素级比对），
+- **不使用千问 API**（2026-12-27 起）：千问（DashScope / Qwen-VL）通道已全部弃用——
+  DeepSeek 已支持图片输入，看图任务只走 `deepseek-flash`。
+- **项目注意**：谱面差异的**判定**必须用确定性证据（`tools/jianpu_csv_selftest.py` 的元素级比对），
   视觉模型只用来生成/总结差异描述，不作为最终判据。
 
 ## 会话日志强制流程（Cline + DeepSeek API 开发记录，2026-08-17 建立）

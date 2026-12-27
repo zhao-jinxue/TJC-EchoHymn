@@ -94,10 +94,13 @@ lib/platform/                          ← 平台相关能力的唯一落点
 
 原为独立仓库（WSL `/home/zjx/hymn_crawler`，自管 git），2026-12-27 整体并入本仓库、改由本仓库管理。
 
-- **代码**：`crawler_core/`（API 客户端 · 下载 · 探针 · 校验 · DB 迁移 · 简谱/时长/响度）、
-  `crawler_api.py`（统一入口，`--step 1-14`）、`tool/`（数据处理工具）、`test/`（pytest，221 用例）、
+- **代码**：`crawler_core/`（API 客户端 · 下载 · 探针 · 校验 · DB 迁移 · 音频时长/响度）、
+  `crawler_api.py`（统一入口，`--step 1-12`）、`tool/`（数据处理工具）、`test/`（pytest）、
   `config/`（依赖与门禁配置）、`legacy/`（Selenium 保底入口）、`docs/`（爬虫自身文档）、
   `data/`（爬虫产物 `probe_report.json` / `final_report.txt` / `loudness_report.json`）。
+- **简谱（jianpu）不在此模块（2026-12-27 移除）**：原 v8 PPT 带简谱歌词 / v9 官方简谱 PDF 曲谱两条管线
+  （`ppt_jianpu.py`、`pdf_jianpu.py`、`pdf_score.py`、`jianpu_sync.py`、对应 `tool/`、OCR 脚本与测试）已删除；
+  谱面数据统一由本仓库 `jianpu_score/jianpu_row/jianpu_cell` 三表 + `tools/import_apk_csv.py` 等负责。
 - **数据落点（关键）**：`crawler_core/config.py` 是唯一真源 ——
   `SAVE_ROOT=<repo>/data/Hymn_Downloads`、`DB_PATH=<repo>/data/tjc_hymn.db`、
   库内路径基准 `PATH_BASE=<repo>/data`（库内存 `Hymn_Downloads/<目录>/<文件>`，**`/` 分隔**）。
@@ -105,7 +108,7 @@ lib/platform/                          ← 平台相关能力的唯一落点
   环境变量 `CRAWL_DATA_ROOT` 覆盖基准目录。
 - **音频归一化**：官网原始音频 ≈ −23 LUFS，App 内既有音频已归一化到 ≈ −15 LUFS →
   爬虫下载的音频必须归一化。实现 = 复用 `tools/normalize_audio_loudness.py`（唯一口径），
-  适配层 `crawler_core/loudness.py`，入口 `python -m crawler_core.loudness` 或 `crawler_api.py --step 14`；
+  适配层 `crawler_core/loudness.py`，入口 `python -m crawler_core.loudness` 或 `crawler_api.py --step 12`；
   下载步骤（Step 4 / 菜单 4、7 / Step 10）结束后**自动**对本次新下载音频所在目录做增量归一化，
   原文件备份到 `_shots/audio_orig/`（与既有备份同址），已达标文件 |增益| < 0.3 dB 自动跳过（幂等）。
 - **测试**：`cd hymn_crawler; python -m pytest -c config/pytest.ini test -q`
