@@ -11,6 +11,7 @@ import '../app_feature.dart';
 import '../models/hymn.dart';
 import '../models/jianpu_grid.dart';
 import '../models/jianpu_pagination.dart';
+import '../platform/screen_awake.dart';
 import '../services/audio_service.dart';
 import '../services/app_paths.dart';
 import '../services/chinese_convert_service.dart';
@@ -105,6 +106,12 @@ class _HymnDisplayState extends State<HymnDisplay> {
   Duration _pos = Duration.zero;
   Duration _playerDur = Duration.zero;
 
+  /// 最近一次播放状态（屏幕常亮判定用，2026-12-29）
+  PlayerStatus _status = PlayerStatus.idle;
+
+  /// 上一次已下发给原生的「屏幕常亮」状态（去重，避免每次 build 都发通道消息）
+  bool _awakeSent = false;
+
   /// 上一次分页归属的「诗歌 + 音频版本」键，变化即复位到第 1 页
   String? _pageKey;
 
@@ -138,7 +145,9 @@ class _HymnDisplayState extends State<HymnDisplay> {
     };
     _statusSub = widget.audio.statusStream.listen((s) {
       if (!mounted) return;
+      _status = s;
       setState(() {});
+      _syncScreenAwake();
       if (s == PlayerStatus.error) _showAudioError();
     });
     // 进度/时长驱动自动翻页。positionStream 每秒推送一次，
@@ -164,7 +173,27 @@ class _HymnDisplayState extends State<HymnDisplay> {
     _statusSub?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
+    // 离开主内容区（应用退出 / 页面销毁）→ 释放屏幕常亮
+    if (_awakeSent) {
+      _awakeSent = false;
+      ScreenAwake.setEnabled(false);
+    }
     super.dispose();
+  }
+
+  /// 屏幕常亮同步（**仅 Android**；2026-12-29 用户要求）
+  ///
+  /// 只在「歌词模式 + 翻页为自动 + 正在播放」时请求常亮（其余场景全部释放：
+  /// 暂停、切到谱面模式、切到手动翻页、换歌待载等）。值未变化不发通道消息。
+  void _syncScreenAwake() {
+    if (!ScreenAwake.isSupportedPlatform) return;
+    final want = kHasAudio &&
+        _mode == DisplayMode.lyrics &&
+        _auto &&
+        _status == PlayerStatus.playing;
+    if (want == _awakeSent) return;
+    _awakeSent = want;
+    ScreenAwake.setEnabled(want, reason: '歌词模式自动翻页播放中');
   }
 
   String get currentModeName => _mode.name;
@@ -325,6 +354,8 @@ class _HymnDisplayState extends State<HymnDisplay> {
     final hymn = widget.audio.currentHymn;
     _resetPageIfNeeded(hymn);
     _ensureJianpu(hymn);
+    // 模式 / 翻页方式变化后同步屏幕常亮（值未变时不发通道消息；仅 Android 生效）
+    _syncScreenAwake();
     return Container(
       color: AppColors.pageBg,
       child: Column(
@@ -871,8 +902,31 @@ class _HymnDisplayState extends State<HymnDisplay> {
             ),
           Expanded(
             child: LayoutBuilder(
-              builder: (context, constraints) =>
-                  _buildLyricPage(hymn, page, constraints),
+              builder: (context, constraints) {
+                final pageView = _buildLyricPage(hymn, page, constraints);
+                // 2026-12-29（用户要求，**仅移动端**）：歌词翻页切到「手动」后，在歌词区
+                // 左右滑动即可翻页（只换小节，不切诗歌）；「自动」模式下仍由播放进度驱动，
+                // 滑动无效（Windows 桌面保持原样，不挂手势）。
+                final swipe = !_auto && multiPage && isMobile;
+                if (!swipe) return pageView;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onHorizontalDragEnd: (d) {
+                    final v = d.primaryVelocity ?? 0;
+                    // 向左滑（速度 < 0）= 下一页；向右滑 = 上一页
+                    if (v <= -_swipeVelocity) {
+                      LogService.instance
+                          .info(LogTag.action, '歌词区左滑 → 下一页（手动翻页）');
+                      _turnPage(1);
+                    } else if (v >= _swipeVelocity) {
+                      LogService.instance
+                          .info(LogTag.action, '歌词区右滑 → 上一页（手动翻页）');
+                      _turnPage(-1);
+                    }
+                  },
+                  child: pageView,
+                );
+              },
             ),
           ),
         ],
@@ -1129,6 +1183,10 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// 内容区顶部工具行高度（翻页条胶囊 + Android 字号按钮都能放下）
   static const double _contentToolbarHeight = 38;
 
+  /// 歌词区左右滑动翻页的最小速度（px/s，2026-12-29）：轻扫即翻，
+  /// 慢拖 / 纵向滚动不触发（纵向滚动仍由内部 SingleChildScrollView 处理）。
+  static const double _swipeVelocity = 250;
+
   /// 内容区顶部工具行（2026-12-06 用户选择「方案 B」）
   ///
   /// 布局：左 = 翻页条「‹ 第 N / M 节 ›」（多页才出现）；右 = Android 歌词字号 A− / A+。
@@ -1277,10 +1335,11 @@ class _HymnDisplayState extends State<HymnDisplay> {
   /// **高度 28dp**（2026-11-18 用户要求：原 56dp 太高，取一半即可）；
   /// 不出现播放、暂停、进度、时间、音量 —— lite 没有播放能力（§3.1.15）。
   Widget _buildBrowseBar(Hymn? hymn) {
+    // 2026-12-29：标题格式与主界面一致（`1 颂赞独一真神`；无音频形态同样口径）
     final title = hymn == null
         ? '未选择诗歌'
-        : '第 ${hymn.hymnNumber} 首《'
-            '${ChineseConvertService.instance.toSimplified(hymn.title)}》';
+        : '${hymn.hymnNumber} '
+            '${ChineseConvertService.instance.toSimplified(hymn.title)}';
     return Container(
       color: AppColors.playBarBg,
       padding: const EdgeInsets.symmetric(horizontal: 4),

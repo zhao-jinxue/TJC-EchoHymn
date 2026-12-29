@@ -33,9 +33,10 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
 ({String title, List<GuideLine> lines}) _start() => (
       title: '打开与关闭手册',
       lines: [
-        const GuideLine('打开：顶栏右侧「⋮」→「用户手册」，或「设置」→「用户手册」。'),
-        const GuideLine('关闭：点右上角「✕」，或点页面空白处。'),
+        const GuideLine('打开：顶栏右侧「⋮」→「用户手册」。'),
+        const GuideLine('关闭：点右上角「←」，或按系统返回键。'),
         const GuideLine('页面底部「启动时显示本手册」开关，控制每次启动是否自动打开。'),
+        const GuideLine('手册最底部「关于」：显示本应用版本号、当前音频形态与数据来源致谢。'),
       ],
     );
 
@@ -43,8 +44,8 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       title: '主界面',
       lines: [
         const GuideLine('左上角「☰」：打开诗歌列表、分类、我的歌单。'),
-        const GuideLine('中间标题：当前诗歌，如「第 1 首《颂赞独一真神》」。'),
-        const GuideLine('右上角「🔍」：搜索；「⋮」：用户手册、设置、关于。'),
+        const GuideLine('中间标题：当前诗歌，如「1 颂赞独一真神」（编号 + 歌名）。'),
+        const GuideLine('右上角「🔍」：搜索；「⋮」：诗歌源考、设置、用户手册。'),
         const GuideLine('标题下方按钮：左边是音频，右边是显示模式（歌词 / 简谱 / 五线谱）。'),
       ],
     );
@@ -53,7 +54,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
       title: '歌词、简谱、五线谱与和弦',
       lines: [
         const GuideLine('点「歌词 / 简谱 / 五线谱 / 和弦」切换内容（「和弦」在该首有和弦谱时出现）。'),
-        const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动。'),
+        const GuideLine('歌词：一页一节，顶部「＜ 第 N / M 节 ＞」翻页；翻页方式为「手动」时，在歌词上左右滑动也能翻页（只换小节，不换诗歌）。'),
         const GuideLine('点播放条最右侧「自动」后，歌词会随播放进度自动翻页（翻页时刻与每一节唱完对齐，前奏与节间停顿期间不翻页）。'),
         const GuideLine('简谱、五线谱：显示该首的谱面图片；双指捏合缩放，单指拖动，双击复位。'),
         const GuideLine('和弦：和弦标记 + 简谱数字 + 歌词的图片（两页的诗歌已拼成一张）；同样可缩放拖动、双击复位。'),
@@ -65,7 +66,7 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
 ({String title, List<GuideLine> lines}) _reading() => (
       title: '阅读与浏览',
       lines: [
-        const GuideLine('顶部「＜ 第 N / M 节 ＞」翻页，也可以在歌词上左右滑动切节。'),
+        const GuideLine('顶部「＜ 第 N / M 节 ＞」翻页；「手动」翻页时在歌词上左右滑动也可切换小节。'),
         const GuideLine('顶部右侧「A− / A+」调歌词字号，共 6 档：80% / 100% / 125% / 150% / 175% / 200%（设置自动记住）。'),
         const GuideLine('底部「上一首 / 下一首」切换诗歌。'),
       ],
@@ -139,9 +140,12 @@ List<({String title, List<GuideLine> lines})> androidManualSections() {
         const GuideLine('深色下谱面显示：暗化、原色、反色三选一（仅深色配色下生效）。'),
         if (kHasAudio)
           const GuideLine('默认音频版本：鋼琴版 / 人聲版，点选即作为默认播放版本。'),
+        if (kHasAudio)
+          const GuideLine('自动播放：开关（默认打开）。打开时切换诗歌、切换音频版本、搜索命中、本首播放完都会自动开始播放；关闭后这些情况都不会自动播放，需要点播放键才出声。'),
+        if (kHasAudio)
+          const GuideLine('屏幕常亮：歌词模式 + 翻页为「自动」+ 正在播放时屏幕保持常亮；其它情况按系统设置息屏。'),
         const GuideLine('数据导入：选择扫描图 / 人声 / 钢琴 / 和弦谱的压缩包，程序自动识别类型并导入（见下一节）。'),
         const GuideLine('素材自检：点一次后请等待转圈结束，结果按类型分条列出「完整版应有 / 现有 / 缺失 / 损坏」与状态结论。'),
-        const GuideLine('启动时显示手册：控制每次启动是否自动打开本手册。'),
       ],
     );
 

@@ -73,8 +73,8 @@ pwsh -NoProfile -File tools\android_ui_action_test.ps1 -Round lite -Package com.
 | I02 | 3 档字号逐一切换；断言文本 bounds 高度递增（可用 `Get-LyricAreaMetrics` 同思路或设置页文本节点高度） |
 | I03 | 点「数据导入」（单一入口，2026-12-06 起；旧的三分类按钮与「选择目录」已移除）→ 断言 `dumpsys activity activities` 出现 DocumentsUI → `input keyevent 4` 返回设置页 |
 | I04 | 点「素材自检」→ 断言弹窗出现（总量 + 按类型三行）；lite（无素材）记「已校验 0 / 暂无导入记录 / 三类：完整 N 个 · 未导入」 |
-| I05 | 点「用户手册」→ 断言 9 节标题存在 → 返回 |
-| I06 | 点「关于」→ 记录版本号与**形态文案**（lite 口径） |
+| I05 | ⋮ →「用户手册」打开全屏手册 → 断言章节标题存在 → 返回 |
+| I06 | ⋮ →「用户手册」滚到底 → 记录「关于」段的版本号与**形态文案**（lite 口径） |
 | I07 | 返回主界面 → 断言设置已生效（改一个主题后回主界面验色）+ `state.json` 已落盘 |
 
 > 断言失败的处置：**先怀疑脚本定位/等待不足**（加 `Wait-Ui`、延长 `SettleMs`），再怀疑产品；

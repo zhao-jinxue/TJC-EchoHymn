@@ -143,6 +143,8 @@ class AppStateService {
     double lyricScale = 1.0,
     bool manualOnStart = true,
     bool lyricAutoMode = true,
+    /// 自动播放（设置 → 播放；默认 true；2026-12-29）
+    bool autoPlay = true,
     String closeAction = '',
   }) {
     final data = <String, Object>{
@@ -161,6 +163,7 @@ class AppStateService {
       'lyricScale': lyricScale,
       'manualOnStart': manualOnStart,
       'lyricAutoMode': lyricAutoMode,
+      'autoPlay': autoPlay,
       'closeAction': closeAction,
     };
     // 排队执行（进程级串行），且异常不影响后续写入
@@ -171,7 +174,13 @@ class AppStateService {
 
   /// 仅更新 manualOnStart 单键：读文件 → 改该键 → 原子写回。
   /// 挂接同一串行写队列，不影响其他字段（用户手册弹窗独立持久化用）。
-  Future<void> updateManualOnStart(bool value) {
+  Future<void> updateManualOnStart(bool value) => _updateSingleKey('manualOnStart', value);
+
+  /// 仅更新 `autoPlay` 单键（设置页「自动播放」开关即时落盘，2026-12-29）
+  Future<void> updateAutoPlay(bool value) => _updateSingleKey('autoPlay', value);
+
+  /// 单键更新（读 → 改 → 原子写回，挂同一串行写队列；不影响其它字段）
+  Future<void> _updateSingleKey(String key, Object value) {
     _writeChain = _writeChain.then((_) async {
       final file = File(_statePath);
       Map<String, Object> data = {};
@@ -183,7 +192,7 @@ class AppStateService {
           // 旧文件损坏：按空对象处理后补上本次键（M02 语义：不崩、回退默认）
         }
       }
-      data['manualOnStart'] = value;
+      data[key] = value;
       const encoder = JsonEncoder.withIndent('  ');
       await _writeAtomically(encoder.convert(data));
     }).catchError((_) {});
@@ -221,6 +230,7 @@ class AppStateService {
         lyricScale: (json['lyricScale'] as num?)?.toDouble() ?? 1.0,
         manualOnStart: (json['manualOnStart'] as bool?) ?? true,
         lyricAutoMode: (json['lyricAutoMode'] as bool?) ?? true,
+        autoPlay: (json['autoPlay'] as bool?) ?? true,
         closeAction: (json['closeAction'] as String?) ?? '',
       );
     } catch (_) {
@@ -268,6 +278,9 @@ class AppState {
   /// 歌词翻页模式：true=自动（跟随播放进度），false=手动（按钮翻页）
   final bool lyricAutoMode;
 
+  /// 自动播放（设置 → 播放；默认 true；2026-12-29）
+  final bool autoPlay;
+
   /// 关闭按钮行为：''=未选择（首次点击关闭时弹窗询问）、
   /// 'exit'=直接关闭、'tray'=最小化到系统托盘（v1.8.0）
   final String closeAction;
@@ -293,6 +306,7 @@ class AppState {
     this.fontSizeLevel = '',
     this.manualOnStart = true,
     this.lyricAutoMode = true,
+    this.autoPlay = true,
     this.closeAction = '',
     this.scoreDarkMode = 'dim',
     this.lyricScale = 1.0,

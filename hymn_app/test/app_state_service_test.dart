@@ -55,6 +55,7 @@ void main() {
       lyricScale: lyricScale,
       manualOnStart: false,
       lyricAutoMode: false,
+      autoPlay: false,
       closeAction: 'exit',
     );
   }
@@ -72,6 +73,7 @@ void main() {
     expect(st.playlistIndex, 2);
     expect(st.manualOnStart, isFalse);
     expect(st.lyricAutoMode, isFalse);
+    expect(st.autoPlay, isFalse);
     expect(st.closeAction, 'exit');
   });
 
@@ -121,7 +123,20 @@ void main() {
     expect(st.displayMode, '');
     expect(st.scoreDarkMode, 'dim');
     expect(st.lyricAutoMode, isTrue);
+    expect(st.autoPlay, isTrue);
     expect(st.lyricScale, 1.0);
+  });
+
+  test('updateAutoPlay 只改 autoPlay 单键，其它字段保留', () async {
+    final svc = AppStateService();
+    await save(svc);
+    await svc.updateAutoPlay(true);
+    await AppStateService.debugFlushWritesForTest();
+    final st = await svc.load();
+    expect(st.autoPlay, isTrue);
+    expect(st.hymnNumber, '3');
+    expect(st.appTheme, 'warmGold');
+    expect(st.manualOnStart, isFalse);
   });
 
   test('updateManualOnStart 只改单键，其它字段保留', () async {

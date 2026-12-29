@@ -1,9 +1,22 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-28 ｜ **阶段**：**M6 歌词同步打磨（v2.1.4 · 歌词翻页时刻表「ASR 强力模式」全量 179 条写入）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.4`** / **`android-v2.1.4-phone`**
+**更新**：2026-12-29 ｜ **阶段**：**Android 体验优化（v2.1.5 · 歌词滑动翻页 / 标题格式 / ⋮「用户手册」/ 屏幕常亮 / 自动播放开关）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.5`** / **`android-v2.1.5-phone`**
 
 ## 当前
 
+- **2026-12-29 五项 Android 体验优化（不改 Windows）**：① 歌词翻页切「手动」后，歌词区**左右滑**翻页（只换小节、不换诗歌；自动模式仍随播放进度）；
+  ② 手机顶栏/导航条/设置预览标题改为「**1 颂赞独一真神**」（桌面顶栏仍「第 N 首《名称》」）；
+  ③ ⋮ 菜单 = 诗歌源考 / 设置 / **用户手册**（原「关于」与「设置」重复）→ 设置页**移除「帮助」「关于」**两组，
+  帮助并入全屏手册底部「启动时显示本手册」，关于内容成为手册**底部「关于」段**（版本 + 形态 + 致谢）；
+  ④ 屏幕常亮补齐：新通道 **`echo_hymn/screen_awake`**（`MainActivity.kt` 的 `FLAG_KEEP_SCREEN_ON`）+ `lib/platform/screen_awake.dart`，
+  仅「歌词模式 + 翻页=自动 + 正在播放」时开启（暂停 / 切谱面 / 切手动 / 离开页面即释放）；
+  ⑤ 设置 → 播放 新增「**自动播放**」开关（默认开，`state.json.autoPlay`）：关闭后切换诗歌 / 切换音频版本 / 搜索命中 /
+  本首播完都**不自动起播**（只能点播放键），正在播放时切歌仍保持播放（`models/autoplay_policy.dart` 统一闸门在 `AudioService.playHymn`）。
+  配套：`test/autoplay_policy_test.dart`（+5）、`app_state_service_test.dart`（+2，共 **225/225**）、`flutter analyze` 0；
+  手册两端文本（Android `android_manual_sections.dart`）· `UI_CONFIRMATION_ANDROID.md` §3.1.7/§3.1.8 · `CODE_REFERENCE.md` §2.2.3；
+  `tools/android_ui_action_test.ps1` 标题正则 / ⋮ 菜单 / `Open-Manual` / I05 / I06 同步。
+  **模拟器实测**（`echohymn_phone36` x86_64 + lite x64 包 + 投放第 1 首钢琴/人声音频 → `full`）：五项逐条通过（截图见 `_shots/android/v215_*.png`）。
+  ⚠️ 模拟器必须 `-TargetPlatform android-x64` 出包（arm64 包装不上：`libflutter.so is for EM_AARCH64`）。
 - **2026-12-29 补修第 445 首《恩典大過我罪愆》（ASR 人工放行机制 `apply --allow`）**：
   用户问「445 修复了吗」——① 该首 **原先没修**：medium 完全听不清（页匹配率 `0.081/0.129/0.419/0.065`），
   被质量门拦下，DB 仍是旧表 `[59.8, 113.0, 166.2]` 且 `conf=0.47 < 0.5` → App 实际走「扣前奏等分」

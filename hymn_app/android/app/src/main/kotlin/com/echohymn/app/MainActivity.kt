@@ -14,6 +14,7 @@ import android.os.Looper
 import android.os.Process
 import android.util.Log
 import android.view.KeyEvent
+import android.view.WindowManager
 // NG-8（2026-12-01）：audio_service 要求宿主 Activity 共享 FlutterEngine 给 AudioService，
 // 否则 AudioService.init 抛 PlatformException（"The Activity class ... is wrong or has not
 // provided the correct FlutterEngine"）→ 媒体会话/前台服务/通知卡片全部不成立。
@@ -51,6 +52,10 @@ class MainActivity : AudioServiceActivity() {
 
     // 蓝牙输出设备断开 → 自动暂停（2026-12-25）：通道名（监听实现见 AudioRouteMonitor.kt）
     private val audioRouteChannelName = "echo_hymn/audio_route"
+
+    // 屏幕常亮（2026-12-29）：歌词模式自动翻页播放时保持常亮（FLAG_KEEP_SCREEN_ON）。
+    // Dart 侧：platform/screen_awake.dart
+    private val screenAwakeChannelName = "echo_hymn/screen_awake"
 
     // 数据包（zip）导入
     private var packPickResult: MethodChannel.Result? = null
@@ -220,6 +225,34 @@ class MainActivity : AudioServiceActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // ---- 屏幕常亮（2026-12-29）----
+        // 仅「歌词模式 + 翻页=自动 + 正在播放」时由 Dart 侧打开；其余场景关闭。
+        // 与 AudioContextAndroid.stayAwake 的区别：那个只保证息屏后音频不中断，
+        // 并不会阻止系统按「息屏时间」关屏 —— 用户反馈的「歌词自动播放时照样息屏」。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, screenAwakeChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setKeepScreenOn" -> {
+                        val on = call.argument<Boolean>("on") == true
+                        val reason = call.argument<String>("reason") ?: ""
+                        runOnUiThread {
+                            try {
+                                if (on) {
+                                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                                } else {
+                                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                                }
+                                Log.i(TAG, "keepScreenOn=$on reason=$reason")
+                            } catch (e: Exception) {
+                                Log.w(TAG, "keepScreenOn failed: $e")
+                            }
+                        }
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

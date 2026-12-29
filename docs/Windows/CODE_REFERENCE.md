@@ -197,6 +197,21 @@ Dart 动作语义（`AudioService.handleMediaControlAction`）：
 **不变量**：未播放时 `pause` 不产生任何副作用；通道入参不可信（`MediaControlPolicy.parseAction`
 缺字段 / 类型不符 / 未知动作 → `null` 丢弃）；lite 不注册（Dart 只在 `kHasAudio` 时 `start`）。
 
+#### 2.2.3 平台 MethodChannel —— `echo_hymn/screen_awake`（屏幕常亮，2026-12-29，仅 Android）
+
+**歌词模式 + 翻页=自动 + 正在播放** 时让屏幕保持常亮（`FLAG_KEEP_SCREEN_ON`），其余场景释放。
+Dart 侧封装 `lib/platform/screen_awake.dart`（`ScreenAwake.setEnabled`，幂等：值未变化不发消息、失败只记日志）；
+调用方 `lib/widgets/hymn_display.dart` 的 `_syncScreenAwake()`（播放状态 / 模式 / 翻页方式变化时同步，`dispose` 释放）。
+**仅 Android**（`Platform.isAndroid`）—— 桌面与其它平台不接（Windows 由系统电源策略管理，行为零变化）。
+
+| 方向 | Method | 参数 | 说明 |
+| --- | --- | --- | --- |
+| Dart→Native | `setKeepScreenOn` | `{on: bool, reason: String}` | `true` → `window.addFlags(FLAG_KEEP_SCREEN_ON)`；`false` → `clearFlags`（`MainActivity.kt`，主线程执行并打 `Log.i(TAG=EchoHymn, "keepScreenOn=…")`） |
+
+**不变量**：开启条件恒为「歌词模式 + 翻页=自动 + 状态=playing + 有音频能力」；暂停 / 切谱面 / 切手动翻页 /
+离开主内容区即释放。与 `AudioContextAndroid.stayAwake: true` 的区别：后者只保证**息屏后音频不中断**
+（不阻止系统按「息屏时间」关屏）。
+
 ### 2.3 数据契约 —— SQLite 表（`data/tjc_hymn.db`）
 
 | 表 | 用途 | 关键列 |

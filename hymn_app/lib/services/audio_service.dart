@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 
 import '../models/hymn.dart';
 import '../models/audio_complement.dart';
+import '../models/autoplay_policy.dart';
+import '../models/playback_prefs.dart';
 import '../models/audio_route_policy.dart';
 import '../models/audio_version_whitelist.dart';
 import '../models/media_control_policy.dart';
@@ -215,6 +217,18 @@ class AudioService {
 
     // 播放完成 → 自动下一首（唯一通道，避免与状态流双触发）
     _player.onPlayerComplete.listen((_) {
+      // 「自动播放」关闭时**不自动切下一首**（停在本首，等用户点播放键；2026-12-29）
+      if (!AutoPlayPolicy.shouldAdvanceOnComplete(
+        autoPlayEnabled: PlaybackPrefs.instance.autoPlay,
+      )) {
+        final h = _currentHymn;
+        LogService.instance.info(
+          LogTag.play,
+          '播放结束：自动播放已关闭 → 不自动播放下一首',
+          detail: '停在第 ${h?.hymnNumber ?? '-'} 首《${h?.title ?? '-'}》',
+        );
+        return;
+      }
       playNext();
     });
 
@@ -481,7 +495,31 @@ class AudioService {
   }
 
   /// 播放指定诗歌；[version] 指定音频版本（缺省用当前版本或默认）
-  Future<void> playHymn(Hymn hymn, {int? index, String? version}) async {
+  ///
+  /// [userInitiated] = true 表示**用户明确要播放**（播放条播放键 / 蓝牙媒体键播放）：
+  /// 此时忽略「自动播放」开关。非手动路径（列表点歌 / 搜索命中 / 切版本 / 上一首·下一首）
+  /// 在开关关闭时按 [AutoPlayPolicy] 处理：只切换、不起播（2026-12-29）。
+  Future<void> playHymn(
+    Hymn hymn, {
+    int? index,
+    String? version,
+    bool userInitiated = false,
+  }) async {
+    // 「自动播放」开关（设置 → 播放；默认开）：关闭后不得自动起播
+    final playingNow = _player.state == PlayerState.playing;
+    if (!AutoPlayPolicy.shouldStart(
+      autoPlayEnabled: PlaybackPrefs.instance.autoPlay,
+      playingNow: playingNow,
+      userInitiated: userInitiated,
+    )) {
+      LogService.instance.info(
+        LogTag.play,
+        '自动播放已关闭 → 只切换到该首（不自动起播）：第 ${hymn.hymnNumber} 首《${hymn.title}》',
+        detail: '（设置 → 播放 → 自动播放，需手动点播放键才出声）',
+      );
+      await loadHymn(hymn, index: index, version: version);
+      return;
+    }
     _currentHymn = hymn;
     // 换歌 / 重播 / 加载失败：进度与总时长先归零（缓存 + 流），避免 UI 残留上一首（NG-5）
     _resetProgress();
@@ -633,7 +671,7 @@ class AudioService {
     await playHymn(h, index: _currentIndex, version: version);
   }
 
-  Future<void> playAt(int index) async {
+  Future<void> playAt(int index, {bool userInitiated = false}) async {
     // K17：快速连续点击「上一首/下一首」防抖（250ms），避免并发播放操作错乱
     final now = DateTime.now();
     if (now.difference(_lastSwitchAt) < const Duration(milliseconds: 250)) {
@@ -641,13 +679,14 @@ class AudioService {
     }
     _lastSwitchAt = now;
     if (index < 0 || index >= _playlist.length) return;
-    await playHymn(_playlist[index], index: index);
+    await playHymn(_playlist[index], index: index, userInitiated: userInitiated);
   }
 
   Future<void> togglePlayPause() async {
     if (_currentHymn == null) {
       if (_playlist.isNotEmpty) {
-        await playAt(0);
+        // 用户手动点播放键：忽略「自动播放」开关
+        await playAt(0, userInitiated: true);
       }
       return;
     }
@@ -662,7 +701,8 @@ class AudioService {
           _player.state == PlayerState.completed) {
         LogService.instance
             .info(LogTag.play, '重新播放：第 ${h.hymnNumber} 首《${h.title}》');
-        await playHymn(h, index: _currentIndex);
+        // 用户手动点播放键：忽略「自动播放」开关
+        await playHymn(h, index: _currentIndex, userInitiated: true);
       } else {
         await _player.resume();
         LogService.instance
@@ -757,7 +797,8 @@ class AudioService {
     final h = _currentHymn;
     if (h == null) {
       if (_playlist.isNotEmpty) {
-        await playAt(0);
+        // 媒体键「播放」= 用户明确要播放 → 忽略「自动播放」开关
+        await playAt(0, userInitiated: true);
       } else {
         LogService.instance.info(LogTag.play, '蓝牙设备按键：播放已忽略（列表为空）');
       }
@@ -768,7 +809,7 @@ class AudioService {
         _player.state == PlayerState.completed) {
       LogService.instance
           .info(LogTag.play, '蓝牙设备按键：重新播放第 ${h.hymnNumber} 首《${h.title}》');
-      await playHymn(h, index: _currentIndex);
+      await playHymn(h, index: _currentIndex, userInitiated: true);
     } else {
       await _player.resume();
       LogService.instance

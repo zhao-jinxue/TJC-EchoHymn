@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app.dart';
+import '../app_feature.dart';
+import '../generated/app_version.dart';
 import '../services/app_state_service.dart';
 import '../services/log_service.dart';
 import 'android_manual_sections.dart';
@@ -411,6 +413,13 @@ class UserManualDialog extends StatelessWidget {
                       ),
                         _buildShortcutTable(),
                       ],
+                      // 2026-12-29（用户要求）：设置页的「关于」内容移入手机全屏手册底部
+                      // （顶栏 ⋮ →「用户手册」；设置页不再有「帮助」「关于」分组）
+                      if (fullscreen) ...[
+                        const SizedBox(height: 16),
+                        const _SectionTitle('关于'),
+                        _buildAboutBlock(),
+                      ],
                     ],
                   ),
                 ),
@@ -660,7 +669,10 @@ class UserManualDialog extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '取消后启动不再自动弹出；可随时经「？」按钮或 F1 打开',
+                  // 2026-12-29：手机全屏手册的入口是顶栏「⋮ → 用户手册」（无 F1 / ？）
+                  fullscreen
+                      ? '取消后启动不再自动弹出；可随时经「⋮ → 用户手册」打开'
+                      : '取消后启动不再自动弹出；可随时经「？」按钮或 F1 打开',
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     fontSize: 11,
@@ -673,6 +685,38 @@ class UserManualDialog extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// 「关于」内容（2026-12-29 从设置页移入手机全屏手册底部）
+  ///
+  /// 版本号来自 pubspec 单源（`tools/gen_app_version.ps1` 生成），禁止硬编码；
+  /// 「形态」为运行时能力检测口径（lite=读谱版 / piano / vocal / full）。
+  Widget _buildAboutBlock() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'EchoHymn · 聆听赞美诗   v$kAppVersion（build $kAppBuild）',
+          style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '形态：${kAudioVariant.displayName}（${kAudioVariant.id}）'
+          '${kHasAudio ? '' : ' · 无播放功能'}',
+          style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '数据来源与致谢：《生命诗歌》诗歌数据与音频；简谱/五线谱扫描图与网格'
+          '由第三方 TJC APK 逆向复原，仅用于个人学习与敬拜。',
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.5,
+            color: AppColors.textTertiary,
+          ),
+        ),
+      ],
     );
   }
 

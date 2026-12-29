@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../app_feature.dart';
-import '../generated/app_version.dart';
 import '../models/hymn.dart';
+import '../models/playback_prefs.dart';
 import '../platform/pack_import.dart';
 import '../services/app_paths.dart';
 import '../services/chinese_convert_service.dart';
@@ -15,9 +15,7 @@ import '../services/media_capability_probe.dart';
 import '../theme/app_fonts.dart';
 import '../theme/app_palette.dart';
 import '../theme/score_display_prefs.dart';
-import '../widgets/manual_launcher.dart';
 import '../widgets/pack_verify_result_dialog.dart';
-import '../widgets/user_manual_dialog.dart';
 
 /// 设置页（`ANDROID_PLAN §3.1.7` / 确认单 3.1.7）
 ///
@@ -70,8 +68,6 @@ class SettingsPage extends StatelessWidget {
                     // 素材导入（SAF；仅 Android 且有音频能力的变体才有意义，
                     // 但 lite 也需要扫描图 → 全部 Android 变体都显示）
                     if (Platform.isAndroid) const _DataToolsSection(),
-                    _buildHelpSection(context),
-                    _buildAboutSection(),
                   ],
                 ),
               ),
@@ -346,8 +342,9 @@ class SettingsPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '第 ${hymn.hymnNumber} 首《'
-                                '${ChineseConvertService.instance.toSimplified(hymn.title)}》',
+                                // 2026-12-29：标题格式与主界面一致（「1 颂赞独一真神」）
+                                '${hymn.hymnNumber} '
+                                '${ChineseConvertService.instance.toSimplified(hymn.title)}',
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
@@ -415,6 +412,45 @@ class SettingsPage extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 12),
+        // 自动播放开关（2026-12-29 用户要求）：默认开。关闭后切换诗歌 / 切换音频版本 /
+        // 搜索命中 / 本首播完都不自动起播，只能手动点播放键。
+        ValueListenableBuilder<bool>(
+          valueListenable: PlaybackPrefs.instance.autoPlayNotifier,
+          builder: (context, on, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '自动播放',
+                        style: TextStyle(
+                            fontSize: 14, color: AppColors.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        on
+                            ? '切换诗歌 / 切换音频版本 / 搜索命中 / 本首播完 → 自动开始播放'
+                            : '已关闭：以上情况都不自动播放，需点播放键才出声',
+                        style: TextStyle(
+                            fontSize: 11, color: AppColors.textTertiary),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(
+                  value: on,
+                  onChanged: (v) {
+                    PlaybackPrefs.instance.set(v);
+                    onSaveState();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
         // NG-6 方案 A（2026-12-01）：这两项能力**没有开关**，播放时自动生效
         // （前台服务 + 通知卡片见 main.dart 的 AudioServiceConfig；常亮见
         // AudioService._applyAndroidAudioContext 的 stayAwake=true）
@@ -424,8 +460,8 @@ class SettingsPage extends StatelessWidget {
           subtitle: '播放时自动启用（前台服务 + 通知卡片）',
         ),
         _autoRow(
-          title: '屏幕常亮（歌词 / 谱面页）',
-          subtitle: '播放时自动常亮',
+          title: '屏幕常亮（歌词自动翻页时）',
+          subtitle: '歌词模式 + 翻页为「自动」+ 正在播放 → 屏幕保持常亮（其余按系统设置息屏）',
         ),
         const SizedBox(height: 8),
         _divider(),
@@ -464,109 +500,6 @@ class SettingsPage extends StatelessWidget {
 
   // 素材自检实现同样在 `_DataToolsSectionState._verify`（文件末尾）。
 
-  // ---------- 帮助 ----------
-  Widget _buildHelpSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionTitle('帮助'),
-        SizedBox(
-          height: 48,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '用户手册',
-                    style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    LogService.instance.info(LogTag.action, '设置页打开用户手册');
-                    showManualPage(context);
-                  },
-                  child: const Text('打开'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        ValueListenableBuilder<bool>(
-          valueListenable: ManualPrefs.instance.showOnStartNotifier,
-          builder: (context, on, _) => SizedBox(
-            height: 48,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '启动时显示手册',
-                      style:
-                          TextStyle(fontSize: 14, color: AppColors.textPrimary),
-                    ),
-                  ),
-                  Switch(
-                    value: on,
-                    onChanged: (v) {
-                      ManualPrefs.instance.set(v);
-                      onSaveState();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        _divider(),
-      ],
-    );
-  }
-
-  // ---------- 关于 ----------
-  Widget _buildAboutSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _sectionTitle('关于'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 版本号来自 pubspec 单源（tools/gen_app_version.ps1 生成），禁止再硬编码
-              Text(
-                'EchoHymn · 聆听赞美诗   v$kAppVersion（build $kAppBuild）',
-                style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              // 形态（I06 口径）：运行时能力检测优先（lite=读谱版 / piano / vocal / full）
-              // 本页整体在 MediaCapabilityProbe.importTick 的 ValueListenableBuilder 内 → 导入后即时刷新
-              Text(
-                '形态：${kAudioVariant.displayName}（${kAudioVariant.id}）'
-                '${kHasAudio ? '' : ' · 无播放功能'}',
-                style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '数据来源与致谢：《生命诗歌》诗歌数据与音频；简谱/五线谱扫描图与网格'
-                '由第三方 TJC APK 逆向复原，仅用于个人学习与敬拜。',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.5,
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
-    );
-  }
 }
 
 

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show SystemNavigator;
 import '../app.dart';
 import '../app_feature.dart';
 import '../models/hymn.dart';
+import '../models/playback_prefs.dart';
 import '../services/app_state_service.dart';
 import '../services/audio_handler.dart';
 import '../services/audio_service.dart';
@@ -241,6 +242,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _showRight = state.showRight;
         // 恢复"启动时显示用户手册"偏好（手册弹窗底部勾选框控制）
         ManualPrefs.instance.restoreFrom(state.manualOnStart);
+        // 恢复"自动播放"开关（设置 → 播放；默认开；2026-12-29）
+        PlaybackPrefs.instance.restoreFrom(state.autoPlay);
         // 恢复关闭按钮行为偏好（''=首次点击时弹窗询问）
         _closeAction = state.closeAction;
       });
@@ -385,6 +388,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       lyricScale: _lyricScale,
       manualOnStart: ManualPrefs.instance.showOnStart,
       lyricAutoMode: _lyricAutoMode,
+      autoPlay: PlaybackPrefs.instance.autoPlay,
       closeAction: _closeAction,
     );
   }
@@ -755,10 +759,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final hymn = _audio?.currentHymn;
     // 单音频版的替代音频标记（§1.4 ⑤）：让用户知道这首不是本包的原生版本
     final substituted = _audio?.isSubstitutedVersion ?? false;
-    // 标题只显示「第 N 首《名称》」—— 不额外加任何前缀（2026-11-17 用户澄清）
+    // 标题格式（2026-12-29 用户要求，**仅手机壳**）：`1 颂赞独一真神`
+    // （编号 + 空格 + 歌名，与左栏诗歌列表行同一形态；不再带「第 … 首《》」外壳）。
+    // 桌面顶栏 `_buildTopBar()` 保持「第 N 首《名称》」，不受本改动影响。
     final title = hymn != null
-        ? '第 ${hymn.hymnNumber} 首《'
-            '${ChineseConvertService.instance.toSimplified(hymn.title)}》'
+        ? '${hymn.hymnNumber} '
+            '${ChineseConvertService.instance.toSimplified(hymn.title)}'
             '${substituted ? '（替代音频）' : ''}'
         : 'EchoHymn · 聆听赞美诗';
     // 顶栏高度：竖屏 56 / 横屏 48（ANDROID_PLAN §3.0.1 令牌 bar.top）
@@ -810,8 +816,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             tooltip: '更多',
             onSelected: (v) {
               LogService.instance.info(LogTag.action, '顶栏菜单：$v');
-              if (v == 'settings' || v == 'about') {
+              if (v == 'settings') {
                 _openSettings();
+              } else if (v == 'manual') {
+                // 2026-12-29：「关于」并入用户手册（手册底部「关于」段）
+                LogService.instance.info(LogTag.action, '顶栏菜单：打开用户手册');
+                showManualPage(context);
               } else if (v == 'source') {
                 LogService.instance.info(LogTag.action,
                     _showRight ? '收起右侧栏目' : '展开右侧栏目');
@@ -822,11 +832,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 _saveState();
               }
             },
-            // §3.1.7 定稿：⋮ 菜单 = 诗歌源考 / 设置 / 关于（手册·配色·字号已收进设置页）
+            // 2026-12-29 用户要求：⋮ 菜单 = 诗歌源考 / 设置 / 用户手册
+            // （原「关于」与「设置」打开同一画面 → 「关于」改为「用户手册」，
+            //   帮助与关于内容并入手册页；设置页不再有「帮助」「关于」分组）
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'source', child: Text('诗歌源考')),
               PopupMenuItem(value: 'settings', child: Text('设置')),
-              PopupMenuItem(value: 'about', child: Text('关于')),
+              PopupMenuItem(value: 'manual', child: Text('用户手册')),
             ],
           ),
         ],

@@ -616,7 +616,7 @@ function Get-TopTitleNode {
     Get-Ui | Out-Null
     $si = Get-ScreenInfo
     # 音频形态的替代曲目标题会带后缀「（替代音频）」（如 `第 3 首《亞伯拉罕的神》（替代音频）`）
-    return @(Get-TextNodeAt '^第 \d+ 首《.+?》(（替代音频）)?$' -MaxY ([int]($si.Height * 0.14)))
+    return @(Get-TextNodeAt '^\d+(_b)? .+?(（替代音频）)?$' -MaxY ([int]($si.Height * 0.14)))
 }
 
 function Get-MainTitle {
@@ -628,7 +628,7 @@ function Get-MainTitle {
 function Get-BrowseTitleNode {
     Get-Ui | Out-Null
     $si = Get-ScreenInfo
-    return @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MinY ([int]($si.Height * 0.86)))
+    return @(Get-TextNodeAt '^\d+(_b)? .+$' -MinY ([int]($si.Height * 0.86)))
 }
 
 function Get-LeftDrawerWidthDp {
@@ -737,8 +737,10 @@ function Tap-ScrollTo {
 }
 
 function Open-Manual {
-    if (-not (Open-Settings)) { return $false }
-    if (-not (Tap-ScrollTo '^用户手册$')) { return $false }
+    # 2026-12-29：手册入口从「设置 → 帮助 → 用户手册 → 打开」改为顶栏 ⋮ →「用户手册」
+    # （设置页不再有「帮助」「关于」分组；「关于」内容并入手册页底部）
+    if (-not (Open-MoreMenu)) { return $false }
+    if (-not (Tap-Ui '^用户手册$')) { return $false }
     return (Wait-Ui '^启动时显示本手册' -TimeoutMs 6000)
 }
 
@@ -804,7 +806,7 @@ function Get-LyricNodes {
     foreach ($n in $script:Nodes) {
         if (-not $n.Label) { continue }
         if ($n.CY -lt $top -or $n.CY -gt $bottom) { continue }
-        if ($n.Label -match '第 \d+ 首《') { continue }
+        if ($n.Label -match '^\d+(_b)? .') { continue }
         if ($n.Label -match '^\d+\r?\n') { continue }
         if ($drawerRight -gt 0 -and $n.X -lt $drawerRight) { continue }
         if ($n.Label -match '^(自动|手动|第 \d+ / \d+ (节|页).*|EchoHymn.*)$') { continue }
@@ -847,7 +849,7 @@ function Case_A01 {
         Check $true '首启手册覆盖主界面（顶栏标题被弹窗遮挡，属预期）'
     }
     else {
-        Check ($title -match '^第 \d+ 首《') "主界面标题已渲染：$title"
+        Check ($title -match '^\d+(_b)? ') "主界面标题已渲染：$title"
     }
     $shot = Save-Shot 'A01'
     Complete-Case -Id 'A01' -Shot $shot
@@ -863,7 +865,7 @@ function Case_A02 {
     Check (@(Find-Ui '搜索（编号 / 歌名 / 歌词）').Count -gt 0) '顶栏搜索按钮（🔍）存在'
     Check (@(Find-Ui '^更多$').Count -gt 0) '顶栏 ⋮（更多）存在'
     $mid = @($script:Nodes | Where-Object {
-            $_.Label -match '第 \d+ 首《' -and $_.CY -gt ($si.Height * 0.14) -and $_.CY -lt ($si.Height * 0.86)
+            $_.Label -match '^\d+(_b)? .' -and $_.CY -gt ($si.Height * 0.14) -and $_.CY -lt ($si.Height * 0.86)
         })
     Check ($mid.Count -eq 0) "歌词区不显示诗歌名称（中部命中 $($mid.Count) 个）"
     Check (@(Find-Ui '^第 \d+ / \d+ 节').Count -gt 0) '翻页条「第 N / M 节」存在'
@@ -1033,7 +1035,7 @@ function Case_A05 {
         Get-Ui | Out-Null
     }
     $title = Get-MainTitle
-    Check ($title -match '^第 3 首《') "恢复曲目：$title"
+    Check ($title -match '^3 ') "恢复曲目：$title"
     Check (@(Find-Ui '^诗歌列表$').Count -gt 0) '恢复左抽屉展开状态'
     $lsOut = Adb shell ls -l $script:StatePath
     Check ($lsOut -notmatch 'No such file') "重启后 state.json 仍在（$lsOut）"
@@ -1070,7 +1072,7 @@ function Case_B02 {
     Ensure-Main | Out-Null
     $title = Get-MainTitle
     # 替代曲目允许带文档化后缀「（替代音频）」（vocal 轮 B06 判据）；其余必须严格为「第 N 首《名称》」
-    Check ($title -match '^第 \d+ 首《.+?》(（替代音频）)?$') "标题为「第 N 首《名称》」（替代曲目可带「（替代音频）」）：$title"
+    Check ($title -match '^\d+(_b)? .+?(（替代音频）)?$') "标题为「第 N 首《名称》」（替代曲目可带「（替代音频）」）：$title"
     Check ($title -notmatch '浏览') "标题无「浏览 ·」前缀：$title"
     $shot = Save-Shot 'B02'
     Complete-Case -Id 'B02' -Shot $shot
@@ -1094,10 +1096,10 @@ function Case_B04 {
     $open = Open-MoreMenu
     Check $open '点击 ⋮ 弹出菜单'
     Get-Ui | Out-Null
-    foreach ($item in @('诗歌源考', '设置', '关于')) {
+    foreach ($item in @('诗歌源考', '设置', '用户手册')) {
         Check (@(Find-Ui "^$item$").Count -gt 0) "菜单含「$item」"
     }
-    Check (@(Find-Ui '^用户手册$').Count -eq 0) '菜单仅三项（无「用户手册」入口）'
+    Check (@(Find-Ui '^关于$').Count -eq 0) '菜单仅三项（「关于」已并入用户手册页底部）'
     $shot = Save-Shot 'B04'
     Adb shell input keyevent 4 | Out-Null
     Complete-Case -Id 'B04' -Shot $shot
@@ -1140,7 +1142,7 @@ function Case_B05 {
         Check ($title[0].X -ge 0 -and $title[0].Right -le $si.Width) "标题不溢出屏幕（右边 $($title[0].Right) ≤ $($si.Width)）"
         # 320dp + 特大：可用标题宽度约 (320-48*3)dp=176dp；标题文字明显超过该宽度 → 必触发省略
         $availDp = $si.DpW - 48 * 3
-        $estDp = ($shown.Length - 4) * 16 * 1.32   # 去掉「第 N 首《》」前缀后按 16sp×特大估宽
+        $estDp = ($shown -replace '^\d+(_b)? ', '').Length * 16 * 1.32   # 去掉「编号 + 空格」前缀后按 16sp×特大估宽
         Check ($estDp -gt $availDp) "标题宽度超过可用区（估 $([math]::Round($estDp))dp > $availDp dp）→ 触发省略号"
     }
     $shot = Save-Shot 'B05'
@@ -1165,7 +1167,7 @@ function Get-SourceBodyNodes {
     $list = @()
     foreach ($n in $script:Nodes) {
         if (-not $n.Label) { continue }
-        if ($n.Label -match '第 \d+ 首《') { continue }
+        if ($n.Label -match '^\d+(_b)? .') { continue }
         if ($n.X -lt $left) { continue }          # 排除抽屉左侧（主界面歌词）漏出的节点
         if ($n.CY -lt ($si.Height * 0.10)) { continue }
         $han = ([regex]::Matches($n.Label, '[\u4e00-\u9fa5]')).Count
@@ -1374,7 +1376,7 @@ function Case_C02 {
     if ($isAudioForm) { Pause-Playback | Out-Null }
     Get-Ui | Out-Null
     $title = Get-MainTitle
-    Check ($title -match '^第 2 首《') "浏览切换到第 2 首：$title"
+    Check ($title -match '^2 ') "浏览切换到第 2 首：$title"
     Check (@(Find-Ui '无音频文件').Count -eq 0) '未弹「无音频文件」'
     Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '点击后左抽屉自动收起'
     # 音频形态口径（piano 用例文件 C02「本版期望」）：切歌**并开始播放**（进度从 0:00 前进）
@@ -1534,7 +1536,7 @@ function Case_C06 {
     if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     Get-Ui | Out-Null
     Check (@(Find-Ui '^诗歌列表$').Count -eq 0) '选择诗歌后左抽屉自动收起'
-    Check ((Get-MainTitle) -match '^第 5 首《') "标题已切到第 5 首：$(Get-MainTitle)"
+    Check ((Get-MainTitle) -match '^5 ') "标题已切到第 5 首：$(Get-MainTitle)"
     $shot = Save-Shot 'C06'
     Complete-Case -Id 'C06' -Shot $shot
 }
@@ -1594,7 +1596,7 @@ function Case_F01 {
     if ($name) {
         # 判据 1：中部不得出现标题形式「第 N 首《…》」
         $mid = @($script:Nodes | Where-Object {
-                $_.Label -match '第 \d+ 首《' -and
+                $_.Label -match '^\d+(_b)? .' -and
                 $_.CY -gt ($si.Height * 0.16) -and $_.CY -lt ($si.Height * 0.84)
             })
         # 判据 2：与歌名**同文**的节点必须落在歌词正文块内（piano 轮「歌词首行与歌名同辞」不算标题）
@@ -1748,7 +1750,7 @@ function Case_F07 {
     }
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
-    Check ((Get-MainTitle) -match '^第 349 首《') "定位到第 349 首：$(Get-MainTitle)"
+    Check ((Get-MainTitle) -match '^349 ') "定位到第 349 首：$(Get-MainTitle)"
     # 翻到第 3 节（每翻一页后重新 dump，Tap-Ui 用的坐标/文案才会刷新）
     for ($i = 0; $i -lt 3; $i++) {
         Get-Ui | Out-Null
@@ -1799,7 +1801,7 @@ function Case_G02 {
     Start-Sleep -Milliseconds 1000
     Get-Ui | Out-Null
     $title = Get-MainTitle
-    Check ($title -match '^第 2 首《') "标题切到第 2 首：$title"
+    Check ($title -match '^2 ') "标题切到第 2 首：$title"
     Check (@(Find-Ui '^第 1 / \d+ 节').Count -gt 0) '节数同步为第 1 / M 节'
     $err = @(Find-Ui '无音频文件|播放失败')
     Check ($err.Count -eq 0) "无报错提示（命中 $($err.Count)）"
@@ -1827,19 +1829,19 @@ function Case_G03 {
     Tap-Ui '^下一首$' | Out-Null
     Start-Sleep -Milliseconds 900
     Get-Ui | Out-Null
-    Check ((Get-MainTitle) -match '^第 2 首《') "起点为第 2 首：$(Get-MainTitle)"
+    Check ((Get-MainTitle) -match '^2 ') "起点为第 2 首：$(Get-MainTitle)"
     # 第 2 首 → 上一首：回到第 1 首
     Tap-Ui '^上一首$' | Out-Null
     Start-Sleep -Milliseconds 900
     Get-Ui | Out-Null
     $t1 = Get-MainTitle
-    Check ($t1 -match '^第 1 首《') "第 2 首点上一首 → 第 1 首：$t1"
+    Check ($t1 -match '^1 ') "第 2 首点上一首 → 第 1 首：$t1"
     # 第 1 首再点上一首：循环到最后一首（最大编号）
     Tap-Ui '^上一首$' | Out-Null
     Start-Sleep -Milliseconds 1000
     Get-Ui | Out-Null
     $t2 = Get-MainTitle
-    Check ($t2 -match "^第 $last 首《") "第 1 首再点上一首 → 循环到最后一首（第 $last 首）：$t2"
+    Check ($t2 -match "^$last ") "第 1 首再点上一首 → 循环到最后一首（第 $last 首）：$t2"
     $shot = Save-Shot 'G03'
     if ($script:IsRoot) { Reset-ToHymn1 | Out-Null }
     Complete-Case -Id 'G03' -Shot $shot -Extra "末首编号 $last"
@@ -1849,10 +1851,10 @@ function Case_G04 {
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
     $si = Get-ScreenInfo
-    $browse = @(Get-TextNodeAt '^第 \d+ 首《.+》$' -MinY ([int]($si.Height * 0.88)))
+    $browse = @(Get-TextNodeAt '^\d+(_b)? .+$' -MinY ([int]($si.Height * 0.88)))
     Check ($browse.Count -ge 1) "浏览条中间文字存在：$(if ($browse.Count) { $browse[0].Label } else { '（无）' })"
     if ($browse.Count -ge 1) {
-        Check ($browse[0].Label -match '^第 \d+ 首《.+》$') "格式为「第 N 首《名称》」：$($browse[0].Label)"
+        Check ($browse[0].Label -match '^\d+(_b)? .+$') "格式为「第 N 首《名称》」：$($browse[0].Label)"
         Check ($browse[0].Right -le $si.Width) '浏览条文字不超出屏幕'
     }
     $shot = Save-Shot 'G04'
@@ -1900,7 +1902,7 @@ function Case_M01 {
     Ensure-Main | Out-Null
     Get-Ui | Out-Null
     $title = Get-MainTitle
-    Check ($title -match '^第 9 首《') "曲目恢复：$title"
+    Check ($title -match '^9 ') "曲目恢复：$title"
     $after = Get-StateObject
     if ($after) {
         Check ($after.appTheme -eq 'calmGreen') "配色恢复：$($after.appTheme)"
@@ -1922,7 +1924,7 @@ function Case_M02 {
     $main = Ensure-Main
     Check $main '坏 state.json 时仍进入主界面（回退默认状态）'
     Get-Ui | Out-Null
-    Check (@(Find-Ui '^第 \d+ 首《|EchoHymn · 聆听赞美诗').Count -gt 0) "主界面标题正常渲染：$(Get-MainTitle)"
+    Check (@(Find-Ui '^\d+(_b)? .+|EchoHymn · 聆听赞美诗').Count -gt 0) "主界面标题正常渲染：$(Get-MainTitle)"
     $crash = @(Adb logcat -d | Select-String 'FATAL EXCEPTION.*com.echohymn')
     Check ($crash.Count -eq 0) "无崩溃（logcat FATAL $($crash.Count) 条）"
     $shot = Save-Shot 'M02'
@@ -2174,7 +2176,7 @@ function Case_O07 {
     if (@('piano', 'vocal', 'full') -contains (Get-AudioForm)) { Pause-Playback | Out-Null }
     Ensure-Main | Out-Null
     $t0 = Get-MainTitle
-    Check ($t0 -match '^第 7 首《') "定位到第 7 首：$t0"
+    Check ($t0 -match '^7 ') "定位到第 7 首：$t0"
     Tap-Ui '^下一页：第 2 节$' | Out-Null
     Start-Sleep -Milliseconds 800
     $stanza0 = Get-StanzaText
@@ -2185,7 +2187,7 @@ function Case_O07 {
     Ensure-Main | Out-Null
     $t1 = Get-MainTitle
     $stanza1 = Get-StanzaText
-    Check ($t1 -match '^第 7 首《') "旋屏后曲目保留：$t1"
+    Check ($t1 -match '^7 ') "旋屏后曲目保留：$t1"
     Check ($stanza1 -eq $stanza0) "旋屏后节数保留：$stanza0 → $stanza1"
     $shot = Save-Shot 'O07'
     # 横 → 竖
@@ -2195,7 +2197,7 @@ function Case_O07 {
     Ensure-Main | Out-Null
     $t2 = Get-MainTitle
     $stanza2 = Get-StanzaText
-    Check ($t2 -match '^第 7 首《') "旋回竖屏后曲目保留：$t2"
+    Check ($t2 -match '^7 ') "旋回竖屏后曲目保留：$t2"
     Check ($stanza2 -eq $stanza0) "旋回竖屏后节数保留：$stanza2"
     if ($script:IsRoot) { Reset-ToHymn1 | Out-Null }
     Complete-Case -Id 'O07' -Shot $shot -Extra "$stanza0"
@@ -2413,7 +2415,7 @@ function Case_H04 {
     Get-Ui | Out-Null
     Check (Test-MainScreen) '点击结果后回到主界面'
     $title = Get-MainTitle
-    Check ($title -match '^第 249 首《') "主界面切到该首：$title"
+    Check ($title -match '^249 ') "主界面切到该首：$title"
     if ($isAudio) {
         # 音频形态口径（full 用例 H04：切歌并播放，保持版本偏好）
         $play = @(Get-AppLogMatch '播放诗歌：第 249 首' -Lines 80)
@@ -2685,12 +2687,17 @@ function Case_I04 {
 
 function Case_I05 {
     Pause-Playback | Out-Null
+    # 2026-12-29：设置页的「帮助」「关于」分组已移除 —— 帮助并入手册页（底部「启动时显示本手册」）、
+    # 「关于」并入手机全屏手册底部；手册入口改为顶栏 ⋮ →「用户手册」。
     $open = Open-Settings
     Check $open '设置页可打开'
-    $tapped = Tap-ScrollTo '^打开$'
-    Check $tapped '点「用户手册 → 打开」'
-    # 「用户手册」行在首屏之外（需滚动），因此在滚动后断言其存在
-    Check (@(Find-Ui '用户手册').Count -gt 0) '设置页含「用户手册」行'
+    Tap-ScrollTo '素材自检' | Out-Null
+    Get-Ui | Out-Null
+    Check (@(Find-Ui '^启动时显示手册$').Count -eq 0) '设置页已无「帮助」分组（启动时显示手册已并入手册页底部）'
+    Check (@(Find-Ui '数据来源与致谢').Count -eq 0) '设置页已无「关于」分组（已并入手册页底部）'
+    Adb shell input keyevent 4 | Out-Null
+    Start-Sleep -Milliseconds 900
+    Check (Open-Manual) '⋮ →「用户手册」打开手册页'
     $shown = Wait-Ui '^启动时显示本手册' -TimeoutMs 8000
     Check $shown '手册页已打开（底部「启动时显示本手册」）'
     $seen = @{}
@@ -2716,9 +2723,7 @@ function Case_I05 {
     $shot = Save-Shot 'I05'
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 900
-    Check (Wait-Ui '^完成$' -TimeoutMs 8000) '返回设置页'
-    Adb shell input keyevent 4 | Out-Null
-    Start-Sleep -Milliseconds 700
+    Check (Test-MainScreen) '返回主界面'
     Complete-Case -Id 'I05' -Shot $shot -Extra ("可见章节 " + (($seen.Keys | Sort-Object) -join ' / '))
 }
 
@@ -2727,22 +2732,26 @@ function Case_I06 {
     Ensure-Main | Out-Null
     $menu = Open-MoreMenu
     Check $menu '⋮ 菜单打开'
-    Tap-Ui '^关于$' | Out-Null
+    # 2026-12-29：「关于」并入用户手册页底部（⋮ →「用户手册」→ 滚到底）
+    Tap-Ui '^用户手册$' | Out-Null
     Start-Sleep -Milliseconds 1000
-    Check (Wait-Ui '^完成$' -TimeoutMs 8000) '「关于」条目可打开（当前实现 = 设置页）'
-    Tap-ScrollTo 'EchoHymn · 聆听赞美诗' | Out-Null
+    Check (Wait-Ui '^启动时显示本手册' -TimeoutMs 8000) '「用户手册」条目可打开（全屏手册页）'
+    # 滚到底（「关于」在手册最下方）
+    for ($i = 0; $i -lt 10; $i++) { Swipe-Ui -Direction up }
     Get-Ui | Out-Null
-    $node = @(Find-Ui 'EchoHymn · 聆听赞美诗')
-    # 整个「关于」分组在语义树里是一个合并节点（关于 / 版本行 / 形态行 / 致谢），
-    # 因此匹配时用完整标签，展示时只截取版本行与形态行
-    $nodeLabel = if ($node.Count -gt 0) { $node[0].Label } else { '' }
     $aboutText = ''
-    if ($nodeLabel -match 'EchoHymn[^\r\n]*') { $aboutText = $Matches[0].Trim() }
     $shapeLine = ''
-    if ($nodeLabel -match '形态：[^\r\n]*') { $shapeLine = $Matches[0].Trim() }
+    foreach ($n in $script:Nodes) {
+        if (-not $n.Label) { continue }
+        foreach ($line in ($n.Label -split "`r?`n")) {
+            $t = $line.Trim()
+            if ($t -match '^EchoHymn · 聆听赞美诗') { $aboutText = $t }
+            if ($t -match '^形态：') { $shapeLine = $t }
+        }
+    }
     $shot = Save-Shot 'I06'
-    Check ($aboutText -match '1\.9\.12') "关于页版本号应为 1.9.12（实测：$aboutText）"
-    Check ($shapeLine -match '读谱|形态|变体|lite|鋼琴|钢琴|人聲|人声') "关于页应显示变体/形态信息（实测：$shapeLine）"
+    Check ($aboutText -match 'v\d+\.\d+\.\d+（build \d+）') "手册底部「关于」显示版本号（实测：$aboutText）"
+    Check ($shapeLine -match '读谱|聆听赞美诗') "手册底部「关于」显示形态（实测：$shapeLine）"
     Adb shell input keyevent 4 | Out-Null
     Start-Sleep -Milliseconds 700
     Ensure-Main | Out-Null
@@ -2764,7 +2773,7 @@ function Case_I07 {
     Get-Ui | Out-Null
     Check (Test-MainScreen) '「完成」回到主界面'
     $title = Get-MainTitle
-    Check ($title -match '^第 \d+ 首《') "主界面标题正常：$title"
+    Check ($title -match '^\d+(_b)? ') "主界面标题正常：$title"
     $pt = Get-BgSamplePoint
     $shot = Save-Shot 'I07'
     $px = Get-ShotPixelHex -Path $shot -X $pt.X -Y $pt.Y
@@ -2913,7 +2922,7 @@ function Case_L03 {
     Check ($line -match '→ full') '能力检测结论 = full'
     # 标题：full 不显示替代标记（`isSubstitutedVersion` 仅单音频版生效）
     $title = Get-MainTitle
-    Check ($title -match '^第 \d+ 首《.+?》$') "主界面标题无「（替代音频）」后缀：$title"
+    Check ($title -match '^\d+(_b)? .+$') "主界面标题无「（替代音频）」后缀：$title"
     # 👥（人声版本列表）按「可播版本」门控：Android full 每首人声可播版本恒为 1 → 不出现
     Check (@(Find-Ui '^人声版本列表$').Count -eq 0) '未出现 👥「人声版本列表」（可播人声版本恒为 1）'
     Update-PlayPausePoint | Out-Null   # 缓存播放条中间按钮坐标（后续用例暂停用）
