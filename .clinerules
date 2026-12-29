@@ -230,3 +230,24 @@
 - **当前状态（2026-12-27）**：缺口 **vocal 8 首**（`389` 四部合唱互补；`178/255/268/274_b/308/386/387` 鋼琴互补）、
   **piano 0 首**。合集内 `178/255/268/274_b/308` 只有「伴奏 + 4 个分声部」（无整曲演唱），`386/387/389` 超出合集
   （只到 374）→ 当前**无可补**；合集若新增/补录，按上面整套流程处理。
+
+## 歌词自动翻页时刻表（ASR 强力模式，2026-12-28 建立）
+
+- **数据**：`tjc_hymn.audio_marks` = `{"<版本>": {"marks": [秒, …], "conf": 0.0~0.95, "src": "asr"}}`。
+  `marks[k]` = 第 k 页（正歌第 k 节 + 副歌）**唱完的时刻**（有停顿落在停顿起点，连唱落在换句处），
+  长度恒为 `页数 − 1`；`conf < 0.5` → App `marksOf` 返回 null、退回「扣前奏等分」。
+  **`鋼琴版` 不参与**（纯乐器无歌词）。
+- **工具**：`tools/asr_page_marks.py`（`run` / `report` / `apply` / `selftest`）。
+  `run` = faster-whisper（CPU int8，`medium` 主 + `large-v3-turbo` 补）逐首转写 → 歌词强制对齐（带状 NW）
+  → 每页起始锚点 + 页内最后一个可信词 → 吸附人声停顿；ASR 结果缓存 `_shots/asr_cache/`（`--force` 重跑）。
+- **质量门**（不达标**不写库**、沿用旧表）：锚点齐全 + `min(页匹配率) ≥ 0.30` + 分页时长均匀度 ≥ 0.75
+  + `conf ≥ 0.5`。写库后**必须**：`tools/sync_db_asset.ps1` 同步 DB 资产 → `db_bootstrap.dart` 的
+  `assetVersion` **+1** → 会话日志 + `docs/Android/STATE.md` 记录。
+- **触发时机**：用户反馈某首翻页不准 · 新增/替换人声类音频后 · 发版前抽查（`report` 看变化最大与未达标清单）。
+- **依赖（本机）**：`pip install faster-whisper zhconv`；模型目录 `_shots/fw_models/medium` 与
+  `_shots/fw_models/large-v3-turbo`（CTranslate2 格式，从 **ModelScope** 取：`pengzhendong/faster-whisper-medium` /
+  `pengzhendong/faster-whisper-large-v3-turbo`，后者需连 `vocabulary.json` + `preprocessor_config.json`）。
+  **HuggingFace 直连不可用、GitHub 不可达**；FunASR Paraformer/seaco 与 silero-vad 实测对**歌唱**无效，勿再试。
+- **口径**：翻页时刻 = 上一页唱完（不是下一页起唱）——393 副歌 46.0 s 唱完、下一节 60.9 s 才起唱，
+  用户要的是 **46.6**（不是 52.8 也不是 60.9）。
+
