@@ -18,6 +18,10 @@ dependencies:
   sqlite3: ^2.4.0
   sqlite3_flutter_libs: ^0.5.24
   audio_service: ^0.18.19
+  # rxdart 是 audio_service 的传递依赖；0.28.0 的 backpressure.dart 在新 Dart SDK 下报
+  # 「field promotion is only available in Dart 3.2」→ 编译失败（Windows release / flutter test）。
+  # 钉在 0.27.7（audio_service 允许 >=0.26.0 <0.29.0）绕开。
+  rxdart: 0.27.7
 dev_dependencies:
   flutter_test:
     sdk: flutter

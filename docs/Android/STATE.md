@@ -24,8 +24,10 @@
   ④ **配套**：`data/tjc_hymn.db` → `sync_db_asset.ps1` → `assetVersion` 12 → **13**；
   新增 `test/audio_marks_parse_test.dart`（+2）；`.clinerules` 新增「歌词自动翻页时刻表（ASR 强力模式）」规则节；
   `ANDROID_PLAN` 时刻表来源行 + `UI_CONFIRMATION` 自动翻页段同步。
-  ⑤ **验证**：`asr_page_marks.py selftest` **12/12** · `flutter analyze` 0 · `flutter test`
-  （新增 2 条通过；**7 个既有用例文件在本机 Failed to load** = rxdart 0.28.0 与当前 Dart SDK 不兼容的既有环境问题）。
+  ⑤ **顺带修掉的构建阻塞**：传递依赖 `rxdart 0.28.0` 在新 Dart SDK 下编译失败（Windows release 构建 + 7 个
+  用例文件 Failed to load）→ `hymn_app/pubspec.yaml` **钉 `rxdart: 0.27.7`** → `flutter test` **219/219**、
+  `flutter build windows --release` 通过。
+  ⑥ **验证**：`asr_page_marks.py selftest` **12/12** · `flutter analyze` 0 · `flutter test` **219/219**（+2）。
   **未发版**（版本号不变，下次构建/自动发布即带新库）。
 
 - **2026-12-27（二十二）和弦谱图片净边修复（472 张全量审计 · 370 张实际重裁）**：
