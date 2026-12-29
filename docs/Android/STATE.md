@@ -17,6 +17,9 @@
   `tools/android_ui_action_test.ps1` 标题正则 / ⋮ 菜单 / `Open-Manual` / I05 / I06 同步。
   **模拟器实测**（`echohymn_phone36` x86_64 + lite x64 包 + 投放第 1 首钢琴/人声音频 → `full`）：五项逐条通过（截图见 `_shots/android/v215_*.png`）。
   ⚠️ 模拟器必须 `-TargetPlatform android-x64` 出包（arm64 包装不上：`libflutter.so is for EM_AARCH64`）。
+  **发布**：版本 **v2.1.5+41**，tag `v2.1.5` / `android-v2.1.5-phone`（commit `42c98b2`）；自动发布双平台 OK；
+  `installer/output/windows/EchoHymn_Setup_v2.1.5.exe`（108.4 MB / `445C842C…CC527`）·
+  `installer/output/android/EchoHymn-v2.1.5.apk`（54.8 MB / `4421183a…cfe7c`，6 个数据包复用）。
 - **2026-12-29 补修第 445 首《恩典大過我罪愆》（ASR 人工放行机制 `apply --allow`）**：
   用户问「445 修复了吗」——① 该首 **原先没修**：medium 完全听不清（页匹配率 `0.081/0.129/0.419/0.065`），
   被质量门拦下，DB 仍是旧表 `[59.8, 113.0, 166.2]` 且 `conf=0.47 < 0.5` → App 实际走「扣前奏等分」
