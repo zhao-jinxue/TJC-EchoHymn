@@ -243,6 +243,10 @@
 - **质量门**（不达标**不写库**、沿用旧表）：锚点齐全 + `min(页匹配率) ≥ 0.30` + 分页时长均匀度 ≥ 0.75
   + `conf ≥ 0.5`。写库后**必须**：`tools/sync_db_asset.ps1` 同步 DB 资产 → `db_bootstrap.dart` 的
   `assetVersion` **+1** → 会话日志 + `docs/Android/STATE.md` 记录。
+- **某首没修？** 先看 `_shots/asr_marks/all_final.json` 里该条的 `quality_ok / ratios`：多半是 `medium` 听不清 →
+  用 **`--models _shots\fw_models\large-v3 --hymn <编号>`** 复跑（单首 ≈2.5 min CPU，缓存按模型分开存）；
+  转写词表核对结构成立后，可 `apply --report-name <该次报告> --allow "编号|版本"` **人工放行**
+  （未达标也写，`conf` 封顶 0.70）。例：2026-12-29 第 445 首即此路径。
 - **触发时机**：用户反馈某首翻页不准 · 新增/替换人声类音频后 · 发版前抽查（`report` 看变化最大与未达标清单）。
 - **依赖（本机）**：`pip install faster-whisper zhconv`；模型目录 `_shots/fw_models/medium` 与
   `_shots/fw_models/large-v3-turbo`（CTranslate2 格式，从 **ModelScope** 取：`pengzhendong/faster-whisper-medium` /

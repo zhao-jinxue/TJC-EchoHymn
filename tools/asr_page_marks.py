@@ -676,12 +676,16 @@ def cmd_apply(args):
         else args.report_name
     with open(path, encoding='utf-8') as f:
         rep = json.load(f)
+    allow = set(x.strip() for x in (getattr(args, 'allow', '') or '').split(',') if x.strip())
     con = sqlite3.connect(args.db)
-    n_ok = n_skip = 0
+    n_ok = n_skip = n_force = 0
     for key, r in sorted(rep['items'].items()):
-        if not r.get('quality_ok'):
+        forced = key in allow
+        if not r.get('quality_ok') and not forced:
             n_skip += 1
             continue
+        if forced and not r.get('quality_ok'):
+            n_force += 1
         num, ver = r['num'], r['ver']
         row = con.execute('select %s from tjc_hymn where hymn_number=?' % COLUMN,
                           (num,)).fetchone()
@@ -691,13 +695,16 @@ def cmd_apply(args):
             obj = json.loads(row[0]) if row[0] else {}
         except Exception:  # noqa: BLE001
             obj = {}
-        obj[ver] = dict(marks=r['marks'], conf=r['conf'], src='asr')
+        # 未达标但人工放行（--allow）的条目：置信度封顶 0.70（App 仍会用，但留余量）
+        conf = r['conf'] if r.get('quality_ok') else min(r['conf'], 0.70)
+        obj[ver] = dict(marks=r['marks'], conf=conf, src='asr')
         con.execute('update tjc_hymn set %s=? where hymn_number=?' % COLUMN,
                     (json.dumps(obj, ensure_ascii=False), num))
         n_ok += 1
     con.commit()
     con.close()
-    print('已写入 %s：%d 条 audio_marks（未达标跳过 %d 条）' % (args.db, n_ok, n_skip))
+    print('已写入 %s：%d 条 audio_marks（未达标跳过 %d 条，人工放行 %d 条）'
+          % (args.db, n_ok, n_skip, n_force))
     print('⚠️ 记得同步 assetVersion（hymn_app/lib/services/db_bootstrap.dart）+ DB 资产副本')
     return 0
 
@@ -804,6 +811,8 @@ def main():
     p2.add_argument('--report-name', default='report.json')
     p3 = sub.add_parser('apply', help='把达标条目写入 DB 的 audio_marks')
     p3.add_argument('--report-name', default='report.json')
+    p3.add_argument('--allow', default='',
+                    help='人工放行的条目（`编号|版本`，逗号分隔）；未达标也写，conf 封顶 0.70')
     sub.add_parser('selftest', help='纯函数自测')
     args = ap.parse_args()
     if args.cmd == 'run':

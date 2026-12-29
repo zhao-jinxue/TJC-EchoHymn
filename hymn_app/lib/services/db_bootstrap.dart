@@ -43,7 +43,7 @@ class DbBootstrap {
   /// v11（2026-12-27）：第 3 首补入 `人聲版`（合集 `003 演唱` → `3_人聲版.mp3`，
   /// `audio_durations` 122.93）→ 缺口互补 8 首（人声版 389 四部合唱 + 7 首鋼琴）。
   /// 重拷前会先快照个人歌单、装完回写（见 [snapshotPlaylists] / [restorePlaylists]）。
-  static const int assetVersion = 13;
+  static const int assetVersion = 14;
 
   static const String _versionFileName = 'db_version.txt';
 
