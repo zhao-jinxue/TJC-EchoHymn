@@ -51,6 +51,13 @@
   保证同一 commit 的 Windows / Android 产物对齐。提交后核对 `release/auto-release-summary.log`。
 - **installer（Inno Setup 安装包）不在 commit 流程内**：仅在定版本打 tag 后跑 `tools/build_installer.ps1`
   （+ `tools/verify_installer.ps1` 校验），产物在 `installer/output/`（不入库）。
+- **⚠️ Android 主体包只能是 `full` flavor**（`applicationId = com.echohymn.app`）：lite/piano/vocal 带
+  `applicationIdSuffix`（`.lite` 等，装成**另一个包名**），且 `--dart-define=AUDIO_VARIANT=lite` 会让
+  `main()` 的构建期 `kHasAudio=false` → **媒体会话 / 前台服务 / 通知权限整体被跳过**（无常驻通知、
+  后台被限权、蓝牙耳机断开不暂停）——2026-12-30 v2.1.5 事故。`tools/build_android_installer.ps1`
+  已加 aapt2 护栏（核对 `com.echohymn.app`，不符直接 throw）；手工传 `-Apk` 请用自动发布产出的
+  `EchoHymn-full-<ver>-<sha>.apk`（`build_android_release.ps1 -Variant lite -TargetPlatform android-x64`
+  这类包**仅限模拟器自测**，绝不进安装包）。
 - **换机后启用钩子**：`pwsh -NoProfile -File tools/install_git_hooks.ps1`（设置 `core.hooksPath=tools/git-hooks`）。
 - **目录职责**：`hymn_app/` 是唯一应用工程（`windows/`、`android/`、`ohos/` 宿主目录互不参与对方构建）；
   `lib/platform/` 是平台专属能力的唯一落点；`release/` 按平台分层；`installer/` 仅 Windows 且仅 tag 产出。

@@ -20,7 +20,13 @@
   **验证**：`flutter analyze` 0 · `flutter test` 225/225 · `aapt2` 核对新 APK `com.echohymn.app 2.1.6(42)` ·
   模拟器（x86_64）两轮：full 包 → `media_session active=true state=PLAYING(3)` + 通知 `NO_CLEAR|FOREGROUND_SERVICE`
   + `AudioService isForeground=true`；lite 包 → 启动弹出通知权限请求、允许后同样有会话/通知/前台服务。
-  版本 **v2.1.6+42**，tag `v2.1.6` / `android-v2.1.6-phone`。
+  版本 **v2.1.6+42**，tag `v2.1.6` / `android-v2.1.6-phone`（commit `d3d6b88`）；自动发布双平台 OK；
+  安装包：`installer/output/android/EchoHymn-v2.1.6.apk`（54.8 MB，**com.echohymn.app** / 42，
+  SHA256 `c59f9e04…d1b4c`，源 = `EchoHymn-full-v2.1.6-d3d6b88.apk`，已过 flavor 护栏）·
+  `installer/output/windows/EchoHymn_Setup_v2.1.6.exe`（108.4 MB / `DF97FBCC…1B09`）；旧 v2.1.5 两件已删。
+  ⚠️ **打包铁律**：Android 主体包只能是 **full flavor**（`com.echohymn.app`）；lite/piano/vocal 带
+  applicationId 后缀，`main()` 的构建期 `kHasAudio` 会是 false（≠ lite 的自建测试包才会触发）——
+  现已有 `build_android_installer.ps1` 的 aapt2 护栏拦住。
 - **2026-12-29 五项 Android 体验优化（不改 Windows）**：① 歌词翻页切「手动」后，歌词区**左右滑**翻页（只换小节、不换诗歌；自动模式仍随播放进度）；
   ② 手机顶栏/导航条/设置预览标题改为「**1 颂赞独一真神**」（桌面顶栏仍「第 N 首《名称》」）；
   ③ ⋮ 菜单 = 诗歌源考 / 设置 / **用户手册**（原「关于」与「设置」重复）→ 设置页**移除「帮助」「关于」**两组，
