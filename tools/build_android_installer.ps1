@@ -29,6 +29,43 @@ if (-not $Apk) {
 if (-not (Test-Path $Apk)) {
     throw "APK 不存在：$Apk（请先跑 tools\build_android_release.ps1 -Variant full）"
 }
+
+# 主体包必须是 **full flavor**（applicationId = com.echohymn.app）。
+# 2026-12-30 事故（v2.1.5）：误把 lite flavor 的包当主体包发出去 —— 该包 applicationId 是
+# `com.echohymn.app.lite`，且 `--dart-define=AUDIO_VARIANT=lite` → main() 里判 kHasAudio=false →
+# **媒体会话 / 前台服务 / 通知权限整体被跳过** → 播放时没有常驻通知、后台进程被系统限权、
+# 蓝牙耳机断开不暂停。这里加双保险：优先用 aapt2 核对包名，拿不到 aapt2 时按文件名兜底。
+function Get-ApkPackageName([string]$Path) {
+    $cands = @()
+    foreach ($base in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, 'D:\Android\Sdk')) {
+        if (-not $base) { continue }
+        $bt = Join-Path $base 'build-tools'
+        if (Test-Path $bt) { $cands += @(Get-ChildItem $bt -Directory | Sort-Object Name -Descending) }
+    }
+    foreach ($d in $cands) {
+        $aapt = Join-Path $d.FullName 'aapt2.exe'
+        if (-not (Test-Path $aapt)) { $aapt = Join-Path $d.FullName 'aapt.exe' }
+        if (-not (Test-Path $aapt)) { continue }
+        $line = & $aapt dump badging $Path 2>$null | Select-String -Pattern "^package: name='([^']+)'" |
+            Select-Object -First 1
+        if ($line -and $line.Matches.Count -gt 0) { return $line.Matches[0].Groups[1].Value }
+    }
+    return ''
+}
+$pkgName = Get-ApkPackageName $Apk
+if ($pkgName) {
+    if ($pkgName -ne 'com.echohymn.app') {
+        throw ("主体包必须是 full flavor（applicationId=com.echohymn.app），当前包名 = {0}" +
+            "（{1}）。lite/piano/vocal flavor 带 applicationId 后缀，不是主体包：" +
+            "会缺媒体会话 / 前台服务 / 通知权限。请改传 release 的 EchoHymn-full-*.apk" +
+            " 或 build\app\outputs\flutter-apk\app-full-release.apk") -f $pkgName, $Apk
+    }
+    Write-Host "[OK] 主体包核对：$pkgName（full flavor）" -ForegroundColor Green
+} elseif ($Apk -match '(?i)(-lite-|lite-release|app-piano|-piano-|app-vocal|-vocal-)') {
+    throw "主体包疑似非 full flavor（$Apk）—— 不得把 lite / piano / vocal 包当主体包"
+} else {
+    Write-Host '[WARN] 未能用 aapt2 核对包名（未找到 build-tools），按文件名放行' -ForegroundColor Yellow
+}
 $pubspec = Get-Content (Join-Path $Root 'hymn_app\pubspec.yaml') -Encoding UTF8 |
     Select-String -Pattern '^version:\s*([0-9.]+)\+' | Select-Object -First 1
 $ver = if ($pubspec) { $pubspec.Matches[0].Groups[1].Value } else { '0.0.0' }

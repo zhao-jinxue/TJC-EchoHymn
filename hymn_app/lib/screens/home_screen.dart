@@ -15,6 +15,7 @@ import '../services/chinese_convert_service.dart';
 import '../services/log_service.dart';
 import '../services/media_bootstrap.dart';
 import '../services/media_capability_probe.dart';
+import '../services/media_session.dart';
 import '../services/sqlite_repository.dart';
 import '../platform/window_controls.dart';
 import '../theme/app_fonts.dart';
@@ -174,6 +175,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (_repo == null) return;
     // force: true —— 桌面也参与探测（导入的素材要立刻反映到界面）
     await MediaCapabilityProbe.detectAndApply(_allHymns, force: true);
+    // 2026-12-30：导入素材后运行时形态可能由 lite 变成 piano/vocal/full →
+    // 把媒体会话（通知 / 前台服务 / 蓝牙按键）补上，免重启生效。
+    if (Platform.isAndroid && kHasAudio && kMediaHandler == null) {
+      await ensureMediaSession();
+      final h = kMediaHandler;
+      if (h != null) {
+        _audio?.attachMediaHandler(h);
+        LogService.instance
+            .info(LogTag.system, '素材导入后已接上媒体会话（通知栏/锁屏/蓝牙可控）');
+      }
+    }
     if (!mounted) return;
     setState(() {});
     LogService.instance.info(
@@ -191,6 +203,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // 2026-11-13：主体 APK 无内置素材 → 首启按前十首检测钢琴/人声/扫描图，
       // 据此决定 UI 形态（full / piano / vocal / lite）。桌面固定构建期变体。
       await MediaCapabilityProbe.detectAndApply(allHymns);
+      // 2026-12-30：媒体会话按**运行时能力**初始化 —— 构建期若是 lite 等 flavor 但实际有
+      // 音频素材（`main()` 的快路径会跳过），在此补初始化（通知 / 前台服务 / 蓝牙按键）。
+      if (Platform.isAndroid && kHasAudio && kMediaHandler == null) {
+        await ensureMediaSession();
+      }
       final audio = AudioService();
       // Android：关联媒体会话（通知栏/锁屏/蓝牙；D-2）
       final mediaHandler = kMediaHandler;

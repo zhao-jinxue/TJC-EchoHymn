@@ -2,15 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:audio_service/audio_service.dart' as media;
 import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'app_feature.dart';
-import 'platform/notification_permission.dart';
 import 'services/app_state_service.dart';
-import 'services/audio_handler.dart';
 import 'services/log_service.dart';
+import 'services/media_session.dart';
 import 'theme/app_fonts.dart';
 import 'theme/app_palette.dart';
 import 'theme/score_display_prefs.dart';
@@ -23,41 +21,14 @@ Future<void> main() async {
   LogService.instance.info(LogTag.system, '应用启动');
 
   // Android：初始化媒体会话（通知栏 / 锁屏 / 蓝牙控制 + 前台服务；ANDROID_PLAN §6 D-2）
-  // **lite（无音频版）不初始化**：§3.1.15 要求播放能力完全不存在（无媒体通知/前台服务/音频焦点）。
+  // **lite（无音频形态）不初始化**：§3.1.15 要求播放能力完全不存在（无媒体通知/前台服务/音频焦点）。
+  //
+  // 2026-12-30：初始化逻辑抽到 `services/media_session.dart`（`ensureMediaSession`）——
+  // 这里只是**快路径**（构建期 `kHasAudio == true`，即 full 主体包）；若构建期是 lite 等
+  // 其它 flavor 但运行时检测到音频，`HomeScreen` 会在能力探测后再补一次
+  // （v2.1.5 曾因把 lite flavor 包当主体包 → 这里整体被跳过 → 无通知、无前台服务）。
   if (Platform.isAndroid && kHasAudio) {
-    try {
-      // Android 13+ 必须**运行时**授予通知权限，否则媒体通知 importance=NONE 不显示
-      // （走自建通道 echohymn/permission；不用 permission_handler —— 它会破坏 Windows 构建）
-      final granted = await NotificationPermission.ensureGranted();
-      LogService.instance.info(
-        LogTag.system,
-        '通知权限: ${granted ? '已授予' : '未授予（已发起请求，允许后下次启动生效）'}',
-      );
-    } catch (e, st) {
-      LogService.instance.exception('请求通知权限失败', e, st);
-    }
-    try {
-      kMediaHandler = await media.AudioService.init<EchoHymnAudioHandler>(
-        builder: EchoHymnAudioHandler.new,
-        config: const media.AudioServiceConfig(
-          androidNotificationChannelId: 'com.echohymn.app.playback',
-          androidNotificationChannelName: 'EchoHymn 播放',
-          // NG-9（2026-12-03）：`true` 会在切歌瞬时的 PAUSED 触发 stopForeground →
-          // 新曲 PLAYING 时插件再 startForegroundService，但此时应用已在后台，
-          // 被 Android 12+ 的后台 FGS 启动限制拒绝（ForegroundServiceStartNotAllowedException）
-          // → 无 FGS 的后台应用取不到音频焦点 → 后续曲目被系统静音（息屏约 6 分钟即无声）。
-          // 改为 false：暂停/切歌不退出前台，FGS 常驻，焦点与播放保持。
-          // 注意：插件断言 `!androidNotificationOngoing || androidStopForegroundOnPause`，
-          // 故 androidNotificationOngoing 必须同置 false（前台服务下通知本来就不可划掉）。
-          androidNotificationOngoing: false,
-          androidStopForegroundOnPause: false,
-        ),
-      );
-      LogService.instance
-          .info(LogTag.system, '媒体会话初始化完成（通知栏/锁屏/蓝牙可控）');
-    } catch (e, st) {
-      LogService.instance.exception('媒体会话初始化失败（不影响播放）', e, st);
-    }
+    await ensureMediaSession();
   }
 
   // 恢复上次配色（state.json 的 appTheme；缺失/非法回退默认晨光蓝）

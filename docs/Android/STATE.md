@@ -1,9 +1,26 @@
 # Android 开发状态（唯一续接入口）
 
-**更新**：2026-12-29 ｜ **阶段**：**Android 体验优化（v2.1.5 · 歌词滑动翻页 / 标题格式 / ⋮「用户手册」/ 屏幕常亮 / 自动播放开关）** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.5`** / **`android-v2.1.5-phone`**
+**更新**：2026-12-30 ｜ **阶段**：**v2.1.6 修复 v2.1.5 打包用错 flavor（主体包必须 full）+ 媒体会话按运行时能力初始化** ｜ **分支**：`main` ｜ **封板**：tag **`v2.1.6`** / **`android-v2.1.6-phone`**
 
 ## 当前
 
+- **2026-12-30 v2.1.5 真机复测两处问题（同根因：主体包误用 lite flavor）→ v2.1.6 修复**：
+  ① 真机「播放时没有常驻媒体通知」②「关闭系统蓝牙会暂停，但耳机 / 车载自己断开（系统蓝牙仍开）不暂停」。
+  **根因（打包失误）**：v2.1.5 的 `installer/output/android/EchoHymn-v2.1.5.apk` 是 **lite flavor**
+  （`aapt2 dump badging` → `com.echohymn.app.lite`，`--dart-define=AUDIO_VARIANT=lite`），
+  而 `main.dart` 当时的判据是**构建期** `kHasAudio` → 启动即 false → **通知权限申请 + `audio_service` 媒体会话/前台服务整体被跳过**
+  → 无通知；且无前台服务 → HyperOS 息屏/后台限权 → 原生蓝牙断开上报送不到 Dart（只能在前台「关系统蓝牙」时靠 becoming-noisy 暂停）。
+  （自动发布产出的正确主体包是 `EchoHymn-full-v2.1.5-42c98b2.apk` = `com.echohymn.app`。）
+  **修复**：① `tools/build_android_installer.ps1` 加护栏 —— 默认取 `app-full-release.apk`，用 `aapt2` 核对
+  `applicationId == com.echohymn.app`（不符直接 `throw`；无 aapt2 时按文件名拒绝 lite/piano/vocal）；
+  ② 媒体会话抽成 `lib/services/media_session.dart` 的 **`ensureMediaSession()`（幂等）**，`main()` 只作快路径，
+  `HomeScreen._init()`（**探测后**）与 `_onImportTick()`（导入素材后）按**运行时能力**补初始化并 `attachMediaHandler`（lite 形态仍不注册）；
+  ③ `AudioRouteMonitor.kt`：轮询每拍刷新 `bluetoothOutputConnected`、`wasBt/nowBt` 日志、非蓝牙场景不误报
+  （注：想改用 `AudioManager.getDevicesForAttributes()` 取「活动输出」在 compileSdk 36 公开 SDK 里编译不过 → 仍用 `getDevices`）。
+  **验证**：`flutter analyze` 0 · `flutter test` 225/225 · `aapt2` 核对新 APK `com.echohymn.app 2.1.6(42)` ·
+  模拟器（x86_64）两轮：full 包 → `media_session active=true state=PLAYING(3)` + 通知 `NO_CLEAR|FOREGROUND_SERVICE`
+  + `AudioService isForeground=true`；lite 包 → 启动弹出通知权限请求、允许后同样有会话/通知/前台服务。
+  版本 **v2.1.6+42**，tag `v2.1.6` / `android-v2.1.6-phone`。
 - **2026-12-29 五项 Android 体验优化（不改 Windows）**：① 歌词翻页切「手动」后，歌词区**左右滑**翻页（只换小节、不换诗歌；自动模式仍随播放进度）；
   ② 手机顶栏/导航条/设置预览标题改为「**1 颂赞独一真神**」（桌面顶栏仍「第 N 首《名称》」）；
   ③ ⋮ 菜单 = 诗歌源考 / 设置 / **用户手册**（原「关于」与「设置」重复）→ 设置页**移除「帮助」「关于」**两组，

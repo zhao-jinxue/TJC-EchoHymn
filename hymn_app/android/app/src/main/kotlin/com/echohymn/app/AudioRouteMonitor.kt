@@ -23,12 +23,23 @@ import io.flutter.plugin.common.MethodChannel
  *
  * **三路原生信号互补**（都可触发，Dart 侧按 2 秒去重）：
  * 1. [AudioManager.registerAudioDeviceCallback]`onAudioDevicesRemoved` —— 蓝牙输出设备被移除
- *    （**精准区分蓝牙 / 有线**：只看被移除设备的类型）；
+ *    （**精准区分蓝牙 / 有线**：只看被移除设备的类型；2026-12-30 起还记录 `wasBt/nowBt` 日志，
+ *    且「此前没有蓝牙输出时」不误报）；
  * 2. `ACTION_AUDIO_BECOMING_NOISY` —— 官方建议媒体应用响应的广播；**只要此前的输出里有蓝牙**
  *    就按蓝牙断开处理（2026-12-25 加固：原实现还要求「此刻已无蓝牙输出」，但广播常常先于
  *    设备列表更新到达 → 会被误跳过）；
- * 3. **播放中的轮询兜底**（[POLL_INTERVAL_MS]）：`getDevices(GET_DEVICES_OUTPUTS)` 里蓝牙输出
- *    从「有」变「无」→ 通知（防个别 ROM 的设备回调 / 广播漏发）。仅播放中轮询。
+ * 3. **播放中的轮询兜底**（[POLL_INTERVAL_MS]）：设备列表里蓝牙输出从「有」变「无」→ 通知
+ *    （防个别 ROM 的设备回调 / 广播漏发），并且**每拍刷新 `bluetoothOutputConnected`**
+ *    （2026-12-30：原先只在 start/added/removed 更新，漏掉一次 added 会造成 becoming-noisy
+ *    分支被 `wasBt=false` 跳过 → 真实断开被误判为「忽略」）。仅播放中轮询。
+ *
+ * **2026-12-30 真机反馈「关闭系统蓝牙会暂停、但耳机 / 车载自己断开（系统蓝牙仍开）时不暂停」**：
+ * 根因**不在本文件**——那一版的安装包误用了 lite flavor（`com.echohymn.app.lite`），
+ * `main()` 判 `kHasAudio=false` → **媒体会话与前台服务没初始化** → 真机（HyperOS）在息屏 /
+ * 后台时对进程限权，原生上报无法送达 Dart 侧；详见 `lib/services/media_session.dart` 与
+ * `tools/build_android_installer.ps1`（已加 full flavor 护栏）。
+ * 注：`AudioManager.getDevicesForAttributes()`（取「当前活动输出」）在 compileSdk 36 公开 SDK
+ * 里不可用（编译报 Unresolved reference），故判据仍用 `getDevices(GET_DEVICES_OUTPUTS)`。
  *
  * **「蓝牙设备」类型（2026-12-25 加固：Android 17 新增了 3 个 BLE 类型）**：
  * 7 SCO / 8 A2DP / 23 HEARING_AID(ASHA) / 26 BLE_HEADSET / 27 BLE_SPEAKER / 30 BLE_BROADCAST /
@@ -101,8 +112,13 @@ internal object AudioRouteMonitor {
         devices.joinToString("|") { "${it.type}:${it.productName ?: ""}" }
 
     /**
-     * 当前输出设备列表里是否有蓝牙设备。
+     * 当前**输出设备列表**里是否有蓝牙设备。
      * **返回 null = 查询失败**（调用方按「未知」处理，绝不把失败当成「蓝牙已断开」）。
+     *
+     * 备注（2026-12-30）：`AudioManager.getDevicesForAttributes()`（「当前活动输出」）在
+     * compileSdk 36 的公开 SDK 里**不可用**（编译报 Unresolved reference），故仍用
+     * `getDevices(GET_DEVICES_OUTPUTS)`；真机「耳机 / 车载断开不暂停」的根因是
+     * **没有前台服务导致后台进程被限权**（见 `media_session.dart`），不是本判据。
      */
     private fun hasBluetoothOutput(am: AudioManager): Boolean? {
         val devices = try {
@@ -150,10 +166,13 @@ internal object AudioRouteMonitor {
             if (app != null) {
                 val am = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 val btNow = hasBluetoothOutput(am)
-                if (btNow != null && bluetoothOutputConnected && !btNow) {
-                    bluetoothOutputConnected = false
-                    Log.i(TAG, "audio route poll: bluetooth output gone")
-                    notifyOutputLost("bluetooth-device-gone", "")
+                if (btNow != null) {
+                    if (bluetoothOutputConnected && !btNow) {
+                        Log.i(TAG, "audio route poll: bluetooth output gone")
+                        notifyOutputLost("bluetooth-device-gone", "")
+                    }
+                    // 每拍刷新标志：既用于下一次「有→无」判定，也供 becoming-noisy 分支参考
+                    bluetoothOutputConnected = btNow
                 }
             }
             if (monitoring && playing) {
@@ -184,9 +203,16 @@ internal object AudioRouteMonitor {
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
                 Log.i(TAG, "audio devices removed: ${devicesSummary(removedDevices)}")
                 val removedBt = removedDevices.firstOrNull { isBluetoothDevice(it) } ?: return
+                val wasBt = bluetoothOutputConnected
                 hasBluetoothOutput(am)?.let { bluetoothOutputConnected = it }
                 val name = removedBt.productName?.toString() ?: ""
-                Log.i(TAG, "bluetooth output removed: type=${removedBt.type} name=$name")
+                Log.i(TAG, "bluetooth output removed: type=${removedBt.type} name=$name" +
+                    " wasBt=$wasBt nowBt=$bluetoothOutputConnected")
+                // 只有「此前输出里有蓝牙」才算蓝牙断开（有线耳机拔出 → wasBt=false → 不暂停）
+                if (!wasBt) {
+                    Log.i(TAG, "bluetooth output removed but wasBt=false: ignored")
+                    return
+                }
                 notifyOutputLost("bluetooth-device-removed", name)
             }
         }
