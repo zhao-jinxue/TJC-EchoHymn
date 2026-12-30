@@ -21,6 +21,10 @@
   模拟器（x86_64）两轮：full 包 → `media_session active=true state=PLAYING(3)` + 通知 `NO_CLEAR|FOREGROUND_SERVICE`
   + `AudioService isForeground=true`；lite 包 → 启动弹出通知权限请求、允许后同样有会话/通知/前台服务。
   版本 **v2.1.6+42**，tag `v2.1.6` / `android-v2.1.6-phone`（commit `d3d6b88`）；自动发布双平台 OK；
+  ⚠️ 真机若装过 v2.1.5 误发包（`com.echohymn.app.lite`，桌面上会出现**两个同名 EchoHymn 图标**——
+  manifest `android:label` 各 flavor 都是 `EchoHymn`、图标相同），需**手动卸载 `.lite` 那一个**
+  （设置 → 应用管理 → 搜 EchoHymn → 两条里看包名 / 版本 2.1.5；或 `adb uninstall com.echohymn.app.lite`）；
+  正版 `com.echohymn.app` 的素材与歌单不受影响（两个包名各自独立数据）。
   安装包：`installer/output/android/EchoHymn-v2.1.6.apk`（54.8 MB，**com.echohymn.app** / 42，
   SHA256 `c59f9e04…d1b4c`，源 = `EchoHymn-full-v2.1.6-d3d6b88.apk`，已过 flavor 护栏）·
   `installer/output/windows/EchoHymn_Setup_v2.1.6.exe`（108.4 MB / `DF97FBCC…1B09`）；旧 v2.1.5 两件已删。
